@@ -48,6 +48,13 @@ if config_env() == :prod do
       For example: ecto://USER:PASS@HOST/DATABASE
       """
 
+  config :reportes_cm, ReportesCm.Vault,
+    key:
+      System.get_env("VAULT_KEY") ||
+        raise(
+          "environment variable VAULT_KEY is missing (base64 de 32 bytes: openssl rand -base64 32)"
+        )
+
   maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
   config :reportes_cm, ReportesCm.Repo,

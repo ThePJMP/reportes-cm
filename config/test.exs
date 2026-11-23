@@ -64,3 +64,5 @@ config :reportes_cm, ReportesCm.AI.Anthropic,
   api_key: "sk-test",
   model: "test-model",
   req_options: [plug: {Req.Test, ReportesCm.AI.Anthropic}]
+
+config :reportes_cm, ReportesCm.Vault, key: "XID6egXZIfYlUUSHkLvIdhjZz8XDTu9qj8blpuCFgf4="
