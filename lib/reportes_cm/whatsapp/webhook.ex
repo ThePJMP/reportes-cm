@@ -29,6 +29,7 @@ defmodule ReportesCm.WhatsApp.Webhook do
          message_id: id,
          chat_id: chat,
          sender: payload["participant"] || chat,
+         name: get_in(payload, ["_data", "pushName"]),
          text: body,
          received_at: DateTime.from_unix!(ts)
        }}

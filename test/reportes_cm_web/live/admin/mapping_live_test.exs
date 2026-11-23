@@ -159,4 +159,24 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     assert %{status: :received} =
              Ash.get!(ReportesCm.Reports.Report, role_report.id, authorize?: false)
   end
+
+  test "admin authorizes and revokes a leader", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+
+    leader =
+      Setup.request_leader!(%{organization_id: org.id, chat_id: "1@lid", name: "Ana"},
+        authorize?: false
+      )
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/mapping")
+    assert has_element?(view, "#leader-#{leader.id}", "Pendiente")
+
+    view |> element("#leader-#{leader.id} button", "Autorizar") |> render_click()
+    assert %{status: :authorized} = Ash.get!(Setup.Leader, leader.id, authorize?: false)
+
+    view |> element("#leader-#{leader.id} button", "Revocar") |> render_click()
+    assert %{status: :revoked} = Ash.get!(Setup.Leader, leader.id, authorize?: false)
+    refute has_element?(view, "#leader-#{leader.id}")
+  end
 end

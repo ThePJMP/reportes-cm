@@ -25,5 +25,11 @@ defmodule ReportesCm.Setup do
     resource ReportesCm.Setup.RoleMapping do
       define :create_role_mapping, action: :create
     end
+
+    resource ReportesCm.Setup.Leader do
+      define :request_leader, action: :request
+      define :authorize_leader, action: :authorize
+      define :revoke_leader, action: :revoke
+    end
   end
 end
