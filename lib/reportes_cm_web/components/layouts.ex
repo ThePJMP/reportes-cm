@@ -41,6 +41,7 @@ defmodule ReportesCmWeb.Layouts do
   @nav [
     dashboard: {"Resumen", "/admin", "hero-squares-2x2", nil},
     leaders: {"Líderes", "/admin/leaders", "hero-user-group", :leaders},
+    campuses: {"Campus", "/admin/campuses", "hero-map-pin", nil},
     review: {"Revisión", "/admin/review", "hero-inbox", :review},
     config: {"Configuración", "/admin/config", "hero-adjustments-horizontal", nil},
     organization: {"Organización", "/admin/organization", "hero-building-office", nil},

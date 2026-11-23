@@ -41,6 +41,7 @@ defmodule ReportesCmWeb.Router do
       live "/admin/onboarding", Admin.OnboardingLive
       live "/admin", Admin.DashboardLive
       live "/admin/leaders", Admin.MappingLive, :leaders
+      live "/admin/campuses", Admin.CampusesLive
       live "/admin/review", Admin.MappingLive, :review
       live "/admin/config", Admin.MappingLive, :config
     end
