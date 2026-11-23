@@ -7,6 +7,8 @@ defmodule ReportesCm.Setup do
       define :get_organization_by_session, action: :read, get_by: [:waha_session]
     end
 
+    resource ReportesCm.Setup.Settings
+
     resource ReportesCm.Setup.Category do
       define :upsert_category, action: :upsert
     end
