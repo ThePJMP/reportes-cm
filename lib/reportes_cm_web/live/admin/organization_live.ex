@@ -129,8 +129,8 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} active={:organization}>
-      <div class="mx-auto max-w-2xl py-10">
+    <Layouts.app flash={@flash} active={:organization} counts={assigns[:nav_counts] || %{}}>
+      <div class="">
         <.link
           id="open-wizard"
           navigate={~p"/admin/onboarding"}

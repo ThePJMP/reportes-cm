@@ -31,7 +31,7 @@ defmodule ReportesCmWeb.LiveUserAuth do
 
   def on_mount(:live_admin_required, _params, _session, socket) do
     case socket.assigns[:current_user] do
-      %{admin: true} -> {:cont, socket}
+      %{admin: true} -> {:cont, assign(socket, :nav_counts, ReportesCm.AdminSummary.counts())}
       nil -> {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/sign-in")}
       _ -> {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/")}
     end
