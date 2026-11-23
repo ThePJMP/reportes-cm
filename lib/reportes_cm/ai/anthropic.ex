@@ -2,9 +2,10 @@ defmodule ReportesCm.AI.Anthropic do
   @moduledoc """
   Cliente mínimo de la API de mensajes de Anthropic. Sin reintentos (los hace Oban).
 
-  Opciones (`opts` o `config :reportes_cm, #{inspect(__MODULE__)}`): `:api_key`
-  (config de la instalación, de `ANTHROPIC_API_KEY` en runtime.exs), `:model` y
-  `:req_options`.
+  Llave y modelo salen de los ajustes en BD (`Setup.Settings`, los sube el admin);
+  `opts` y `config :reportes_cm, #{inspect(__MODULE__)}` (`:api_key`, `:model`,
+  `:req_options`; p. ej. de `ANTHROPIC_*`) tienen prioridad: sirven en tests y para
+  forzar un valor por entorno.
   """
 
   require Logger
@@ -18,13 +19,26 @@ defmodule ReportesCm.AI.Anthropic do
   def supported_models, do: @supported_models
 
   @doc "Modelo configurado (`ANTHROPIC_MODEL` vía runtime.exs) o el default."
-  def model, do: Application.get_env(:reportes_cm, __MODULE__, [])[:model] || @default_model
+  def model do
+    Application.get_env(:reportes_cm, __MODULE__, [])[:model] || db_setting(:anthropic_model) ||
+      @default_model
+  end
 
-  @doc "Falla al arrancar si el modelo configurado no está entre los soportados."
+  defp db_setting(field) do
+    case ReportesCm.Setup.Settings.current() do
+      nil -> nil
+      row -> Map.get(row, field)
+    end
+  end
+
+  @doc "Falla al arrancar si el modelo de entorno no está entre los soportados."
   def validate_config! do
-    if model() not in @supported_models do
+    # Solo el modelo de entorno: al arrancar la BD aún no está disponible.
+    env_model = Application.get_env(:reportes_cm, __MODULE__, [])[:model] || @default_model
+
+    if env_model not in @supported_models do
       raise ArgumentError,
-            "ANTHROPIC_MODEL=#{inspect(model())} no está soportado; usa uno de: " <>
+            "ANTHROPIC_MODEL=#{inspect(env_model)} no está soportado; usa uno de: " <>
               Enum.join(@supported_models, ", ")
     end
 
@@ -34,6 +48,8 @@ defmodule ReportesCm.AI.Anthropic do
   @doc "POST /v1/messages. → `{:ok, body}` | `{:error, {:http, status}}` | `{:error, exception}`."
   def messages(params, opts \\ []) do
     cfg = Keyword.merge(Application.get_env(:reportes_cm, __MODULE__, []), opts)
+    # Prioridad: opts > config/entorno (respaldo) > BD (la sube el admin).
+    cfg = Keyword.put_new_lazy(cfg, :api_key, fn -> db_setting(:anthropic_api_key) end)
 
     req_opts =
       [
