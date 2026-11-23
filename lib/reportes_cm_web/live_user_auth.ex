@@ -37,6 +37,13 @@ defmodule ReportesCmWeb.LiveUserAuth do
     end
   end
 
+  # Asistente de configuración: abierto solo mientras no exista ningún admin.
+  def on_mount(:live_setup_or_admin, params, session, socket) do
+    if ReportesCm.Accounts.admin_exists?(),
+      do: on_mount(:live_admin_required, params, session, socket),
+      else: {:cont, assign(socket, :current_user, nil)}
+  end
+
   def on_mount(:live_no_user, _params, _session, socket) do
     if socket.assigns[:current_user] do
       {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/")}

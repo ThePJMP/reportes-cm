@@ -14,6 +14,8 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
 
   @plain ~w(name timezone cm_email waha_url waha_session report_chat_id)
   @secret ~w(cm_api_key waha_api_key waha_webhook_secret)
+  # Vacío = no tocar (la sesión se elige después; el nombre tiene valor por defecto).
+  @blank_nil ~w(name waha_session)
 
   @impl true
   def mount(_params, _session, socket), do: {:ok, load(socket)}
@@ -23,7 +25,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
     params =
       params
       |> Map.take(@plain ++ @secret)
-      |> Map.reject(fn {k, v} -> k in @secret and v == "" end)
+      |> Map.reject(fn {k, v} -> (k in @secret or k in @blank_nil) and v == "" end)
 
     result =
       case socket.assigns.org do

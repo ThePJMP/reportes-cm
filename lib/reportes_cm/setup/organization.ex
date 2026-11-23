@@ -55,13 +55,14 @@ defmodule ReportesCm.Setup.Organization do
 
   attributes do
     uuid_primary_key :id
-    attribute :name, :string, allow_nil?: false, public?: true
+    attribute :name, :string, allow_nil?: false, default: "Mi organización", public?: true
     attribute :timezone, :string, allow_nil?: false, public?: true
     attribute :cm_email, :string, public?: true
     attribute :cm_api_key, :string, sensitive?: true
     attribute :waha_url, :string, public?: true
     attribute :waha_api_key, :string, sensitive?: true
-    attribute :waha_session, :string, allow_nil?: false, public?: true
+    # Nula hasta que el admin la elige (el índice único admite varios NULL).
+    attribute :waha_session, :string, public?: true
     attribute :waha_webhook_secret, :string, sensitive?: true
     attribute :report_chat_id, :string, public?: true
     timestamps()

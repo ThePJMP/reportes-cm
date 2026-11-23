@@ -11,6 +11,23 @@ defmodule ReportesCm.Accounts do
     resource ReportesCm.Accounts.User
   end
 
+  @doc "¿Ya hay un administrador? Mientras no, el asistente de configuración está abierto."
+  def admin_exists? do
+    User |> Ash.Query.filter(admin == true) |> Ash.exists?(authorize?: false)
+  end
+
+  @doc "Crea el primer admin desde el asistente; falla si ya existe uno."
+  def create_first_admin(email, password) do
+    cond do
+      admin_exists?() -> {:error, :already_set_up}
+      not valid_email?(email) -> {:error, :invalid_email}
+      not (is_binary(password) and byte_size(password) >= 8) -> {:error, :weak_password}
+      true -> {:ok, ensure_admin!(email, password)}
+    end
+  end
+
+  defp valid_email?(e), do: is_binary(e) and Regex.match?(~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/, e)
+
   @doc """
   Crea (o promueve y cambia la contraseña de) un administrador del sistema.
   No hay registro público: esta es la forma de dar de alta usuarios.
