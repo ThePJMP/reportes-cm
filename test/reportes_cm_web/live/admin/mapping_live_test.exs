@@ -177,7 +177,10 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
 
     view |> element("#leader-#{leader.id} button", "Revocar") |> render_click()
     assert %{status: :revoked} = Ash.get!(Setup.Leader, leader.id, authorize?: false)
-    refute has_element?(view, "#leader-#{leader.id}")
+    assert has_element?(view, "#leader-#{leader.id}", "Revocado")
+
+    view |> element("#leader-#{leader.id} button", "Restaurar") |> render_click()
+    assert %{status: :authorized} = Ash.get!(Setup.Leader, leader.id, authorize?: false)
   end
 
   test "admin edits a leader's name, notes and default campus", %{conn: conn} do
