@@ -25,11 +25,14 @@ defmodule ReportesCm.AdminSummary do
       |> Ash.Query.limit(8)
       |> Ash.read!(authorize?: false)
 
+    chats = Enum.map(recent, & &1.chat_id)
+
     names =
       Leader
-      |> Ash.Query.filter(chat_id in ^Enum.map(recent, & &1.chat_id))
+      |> Ash.Query.filter(fragment("? && ?", chat_ids, ^chats))
       |> Ash.read!(authorize?: false)
-      |> Map.new(&{&1.chat_id, &1.name})
+      |> Enum.flat_map(fn l -> Enum.map(l.chat_ids, &{&1, l.name}) end)
+      |> Map.new()
 
     %{
       week: count(Report |> Ash.Query.filter(received_at >= ^since)),

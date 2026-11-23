@@ -111,7 +111,7 @@ defmodule ReportesCm.Reports.PipelineTest do
 
       org.id
       |> then(
-        &ReportesCm.Setup.request_leader!(%{organization_id: &1, chat_id: report.chat_id},
+        &ReportesCm.Setup.request_leader!(%{organization_id: &1, chat_ids: [report.chat_id]},
           authorize?: false
         )
       )

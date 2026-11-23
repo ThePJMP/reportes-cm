@@ -165,7 +165,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     org = ReportesCm.SetupFixtures.organization!()
 
     leader =
-      Setup.request_leader!(%{organization_id: org.id, chat_id: "1@lid", name: "Ana"},
+      Setup.request_leader!(%{organization_id: org.id, chat_ids: ["1@lid"], name: "Ana"},
         authorize?: false
       )
 
@@ -183,6 +183,30 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     assert %{status: :authorized} = Ash.get!(Setup.Leader, leader.id, authorize?: false)
   end
 
+  test "admin merges a pending duplicate into the real leader", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+
+    real =
+      Setup.request_leader!(%{organization_id: org.id, chat_ids: ["1@c.us"], name: "Ana"},
+        authorize?: false
+      )
+      |> Setup.authorize_leader!(authorize?: false)
+
+    dup =
+      Setup.request_leader!(%{organization_id: org.id, chat_ids: ["9@lid"]}, authorize?: false)
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/leaders")
+
+    view
+    |> form("#merge-form-#{dup.id}", %{"target_id" => real.id})
+    |> render_submit()
+
+    refute has_element?(view, "#leader-#{dup.id}")
+    assert %{chat_ids: ids} = Ash.get!(Setup.Leader, real.id, authorize?: false)
+    assert Enum.sort(ids) == ["1@c.us", "9@lid"]
+  end
+
   test "admin edits a leader's name, notes and default campus", %{conn: conn} do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     org = ReportesCm.SetupFixtures.organization!()
@@ -193,7 +217,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
       )
 
     leader =
-      Setup.request_leader!(%{organization_id: org.id, chat_id: "1@lid"}, authorize?: false)
+      Setup.request_leader!(%{organization_id: org.id, chat_ids: ["1@lid"]}, authorize?: false)
 
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/leaders")
 

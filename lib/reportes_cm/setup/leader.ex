@@ -1,8 +1,9 @@
 defmodule ReportesCm.Setup.Leader do
   @moduledoc """
   Persona que le escribe al bot por privado. Quien llega por primera vez queda
-  `:pending`; el admin la autoriza con un clic. `chat_id` es el id que manda
-  WAHA (`@c.us` o `@lid`), sin interpretarlo.
+  `:pending`; el admin la autoriza con un clic. Una persona puede tener varios
+  `chat_ids` (los que manda WAHA: `@c.us` o `@lid`, sin interpretarlos) y varios
+  `phones`, p. ej. si cambia de número o llega por las dos vías.
   """
   use Ash.Resource,
     otp_app: :reportes_cm,
@@ -17,12 +18,13 @@ defmodule ReportesCm.Setup.Leader do
   actions do
     defaults [:read, :destroy]
 
-    # No pisa el estado de quien ya existe (upsert sin campos): solo la crea si falta.
     create :request do
-      accept [:organization_id, :chat_id, :name, :phone]
-      upsert? true
-      upsert_identity :unique_chat
-      upsert_fields []
+      accept [:organization_id, :chat_ids, :name, :phones]
+    end
+
+    # Agrega ids/teléfonos sin quitar los que ya tiene (el que llama manda la unión).
+    update :attach_ids do
+      accept [:chat_ids, :phones]
     end
 
     update :authorize do
@@ -40,10 +42,10 @@ defmodule ReportesCm.Setup.Leader do
 
   attributes do
     uuid_primary_key :id
-    attribute :chat_id, :string, allow_nil?: false, public?: true
+    attribute :chat_ids, {:array, :string}, allow_nil?: false, default: [], public?: true
     attribute :name, :string, public?: true
     attribute :notes, :string, public?: true
-    attribute :phone, :string, public?: true
+    attribute :phones, {:array, :string}, allow_nil?: false, default: [], public?: true
 
     attribute :status, :atom,
       constraints: [one_of: [:pending, :authorized, :revoked]],
@@ -58,9 +60,5 @@ defmodule ReportesCm.Setup.Leader do
     belongs_to :organization, ReportesCm.Setup.Organization, allow_nil?: false
     # Campus por defecto: se usa cuando el mensaje no nombra grupo.
     belongs_to :campus, ReportesCm.Setup.Campus
-  end
-
-  identities do
-    identity :unique_chat, [:organization_id, :chat_id]
   end
 end

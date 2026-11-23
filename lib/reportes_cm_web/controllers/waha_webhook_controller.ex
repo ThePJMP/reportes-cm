@@ -2,7 +2,7 @@ defmodule ReportesCmWeb.WahaWebhookController do
   use ReportesCmWeb, :controller
 
   alias ReportesCm.{Reports, Setup}
-  alias ReportesCm.Setup.Leader
+  alias ReportesCm.Setup.{Leader, Leaders}
   alias ReportesCm.WhatsApp.{Waha, Webhook}
 
   @pending_notice "Recibí tu mensaje. Un administrador te autorizará para que puedas reportar."
@@ -51,29 +51,35 @@ defmodule ReportesCmWeb.WahaWebhookController do
     end
   end
 
-  # Primera vez: queda pendiente y se le avisa una sola vez.
+  # 1) id conocido; 2) mismo teléfono que alguien ya registrado (se suma el id);
+  # 3) primera vez: queda pendiente y se le avisa una sola vez.
   defp leader(org, message) do
-    case Ash.get(Leader, %{organization_id: org.id, chat_id: message.chat_id},
-           authorize?: false,
-           not_found_error?: false
-         ) do
-      {:ok, %Leader{} = leader} ->
+    case Leaders.find_by_chat(org.id, message.chat_id) do
+      %Leader{} = leader ->
         leader
 
-      {:ok, nil} ->
-        leader =
-          Setup.request_leader!(
-            %{
-              organization_id: org.id,
-              chat_id: message.chat_id,
-              name: message.name,
-              phone: phone(org, message.chat_id)
-            },
-            authorize?: false
-          )
+      nil ->
+        phone = phone(org, message.chat_id)
 
-        _ = Waha.send_text(org, message.chat_id, @pending_notice, message.message_id)
-        leader
+        case Leaders.find_by_phone(org.id, phone) do
+          %Leader{} = leader ->
+            Leaders.attach(leader, message.chat_id, phone)
+
+          nil ->
+            leader =
+              Setup.request_leader!(
+                %{
+                  organization_id: org.id,
+                  chat_ids: [message.chat_id],
+                  name: message.name,
+                  phones: List.wrap(phone)
+                },
+                authorize?: false
+              )
+
+            _ = Waha.send_text(org, message.chat_id, @pending_notice, message.message_id)
+            leader
+        end
     end
   end
 end

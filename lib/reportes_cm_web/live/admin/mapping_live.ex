@@ -13,7 +13,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   alias ReportesCm.Reports.Resolver
   alias ReportesCm.Reports.Workers.ParseReport
   alias ReportesCm.Setup
-  alias ReportesCm.Setup.{Campus, Category, Leader, Organization, RoleMapping}
+  alias ReportesCm.Setup.{Campus, Category, Leader, Leaders, Organization, RoleMapping}
 
   @impl true
   def mount(_params, _session, socket), do: {:ok, load(socket)}
@@ -115,6 +115,15 @@ defmodule ReportesCmWeb.Admin.MappingLive do
     attrs = %{name: if(name == "", do: nil, else: name), notes: p["notes"], campus_id: campus_id}
 
     {:noreply, set_leader(socket, id, &Setup.edit_leader!(&1, attrs, &2))}
+  end
+
+  def handle_event("merge_leader", %{"leader_id" => id, "target_id" => target_id}, socket) do
+    leaders = socket.assigns.leaders
+    source = Enum.find(leaders, &(&1.id == id))
+    target = Enum.find(leaders, &(&1.id == target_id))
+
+    if source && target, do: Leaders.merge(source, target)
+    {:noreply, load(socket)}
   end
 
   def handle_event("revoke_leader", %{"id" => id}, socket),
@@ -317,7 +326,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                   type="text"
                   name="name"
                   value={l.name}
-                  placeholder={l.chat_id}
+                  placeholder={List.first(l.chat_ids)}
                   phx-debounce="600"
                   aria-label="Nombre"
                   class="input input-sm font-medium"
@@ -340,8 +349,12 @@ defmodule ReportesCmWeb.Admin.MappingLive do
               </form>
               <div class="flex items-center justify-between">
                 <span class="flex items-center gap-2">
-                  <span :if={l.phone} id={"leader-phone-#{l.id}"} class="text-sm text-base-content/70">
-                    +{l.phone}
+                  <span
+                    :if={l.phones != []}
+                    id={"leader-phone-#{l.id}"}
+                    class="text-sm text-base-content/70"
+                  >
+                    {Enum.map_join(l.phones, ", ", &"+#{&1}")}
                   </span>
                   <span :if={l.status == :pending} class="badge badge-warning">Pendiente</span>
                   <span :if={l.status == :authorized} class="badge badge-success badge-soft">
@@ -366,6 +379,20 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                   Revocar
                 </button>
               </div>
+              <form
+                :if={l.status == :pending and Enum.any?(@leaders, &(&1.id != l.id))}
+                id={"merge-form-#{l.id}"}
+                phx-submit="merge_leader"
+                class="flex items-center gap-2"
+              >
+                <input type="hidden" name="leader_id" value={l.id} />
+                <select name="target_id" class="select select-sm flex-1" aria-label="Es el mismo que">
+                  <option :for={o <- @leaders} :if={o.id != l.id} value={o.id}>
+                    {o.name || List.first(o.chat_ids)}
+                  </option>
+                </select>
+                <button class="btn btn-sm btn-soft">Es el mismo</button>
+              </form>
             </li>
           </ul>
         </section>
