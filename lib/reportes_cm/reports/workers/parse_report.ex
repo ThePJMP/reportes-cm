@@ -21,6 +21,8 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
   end
 
   # Campus por defecto del líder que escribió (si ya se le asignó uno).
+  defp default_campus(%{review: %{"allow_other_campus" => true}}, _mapping), do: nil
+
   defp default_campus(report, mapping) do
     with %Leader{} = leader <- Leaders.find_by_chat(report.organization_id, report.chat_id),
          %{campus: %{cm_id: cm_id}} <- Ash.load!(leader, :campus, authorize?: false) do

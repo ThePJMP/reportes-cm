@@ -124,6 +124,51 @@ defmodule ReportesCm.Reports.PipelineTest do
     end
   end
 
+  describe "a report for another campus than the leader's" do
+    setup %{org: org} do
+      %{text: text, extraction: extraction} = report(5)
+      stub_claude(extraction)
+      report = receive!(org, text)
+
+      own =
+        ReportesCm.Setup.Campus
+        |> Ash.Query.filter(organization_id == ^org.id and cm_id == 221)
+        |> Ash.read_one!(authorize?: false)
+
+      org.id
+      |> then(
+        &ReportesCm.Setup.request_leader!(%{organization_id: &1, chat_ids: [report.chat_id]},
+          authorize?: false
+        )
+      )
+      |> ReportesCm.Setup.edit_leader!(%{campus_id: own.id}, authorize?: false)
+
+      stub_waha()
+      %{report: report}
+    end
+
+    test "goes to review, tells the leader, and is not posted", %{report: report} do
+      assert :ok = perform_job(ParseReport, %{"report_id" => report.id})
+
+      assert reload(report).status == :needs_review
+      assert records(report) == []
+      assert_received {:waha, _, %{"text" => text}}
+      assert text =~ "asignada"
+    end
+
+    test "an admin approval lets it through", %{report: report} do
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+
+      Ash.update!(reload(report), %{status: :received, review: %{"allow_other_campus" => true}},
+        authorize?: false
+      )
+
+      assert :ok = perform_job(ParseReport, %{"report_id" => report.id})
+      assert reload(report).status == :parsed
+      assert records(report) != []
+    end
+  end
+
   describe "a good report" do
     setup %{org: org} do
       %{text: text, extraction: extraction} = report(5)
