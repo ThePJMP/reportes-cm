@@ -124,6 +124,17 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
     ~H"""
     <Layouts.app flash={@flash}>
       <div class="mx-auto max-w-2xl py-10">
+        <.link
+          id="open-wizard"
+          navigate={~p"/admin/onboarding"}
+          class="mb-6 flex items-center justify-between rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm transition hover:bg-primary/10"
+        >
+          <span>
+            <strong class="block">¿Primera vez? Usa el asistente paso a paso</strong>
+            <span class="text-base-content/60">Esta página es para ajustes avanzados.</span>
+          </span>
+          <.icon name="hero-arrow-right" class="size-5" />
+        </.link>
         <h1 class="text-2xl font-semibold mb-2">Organización</h1>
         <p class="mb-6 text-sm">
           URL del webhook para WAHA: <code id="webhook-url">{@webhook_url}</code>
