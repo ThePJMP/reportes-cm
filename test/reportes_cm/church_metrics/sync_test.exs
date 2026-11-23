@@ -85,6 +85,16 @@ defmodule ReportesCm.ChurchMetrics.SyncTest do
              read(ServiceTime, org)
   end
 
+  test "a campus with an empty description is named by its slug (real accounts do this)", %{
+    org: org
+  } do
+    campuses = Enum.map(@campuses, &Map.put(&1, "description", ""))
+    stub_api(%{campuses: campuses, categories: @categories, service_times: @service_times})
+
+    assert {:ok, _} = Sync.run(org)
+    assert [%{name: "CJ94"}, %{name: "CJ518"}] = read(Campus, org)
+  end
+
   test "a campus with exactly one service time gets it as default", %{org: org} do
     stub_api(%{campuses: @campuses, categories: @categories, service_times: @service_times})
     {:ok, _} = Sync.run(org)

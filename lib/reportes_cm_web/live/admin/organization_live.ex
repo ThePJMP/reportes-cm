@@ -84,7 +84,14 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
   defp error_kind(:unauthorized), do: "credenciales de Church Metrics rechazadas"
   defp error_kind(:rate_limited), do: "límite de la API, intenta en un minuto"
   defp error_kind({:http, status, _}), do: "HTTP #{status}"
-  defp error_kind(_), do: "error de red"
+
+  defp error_kind(%{__exception__: true} = e) when is_struct(e, Req.TransportError),
+    do: "error de red"
+
+  defp error_kind(%{__exception__: true} = e),
+    do: e |> Exception.message() |> String.slice(0, 200)
+
+  defp error_kind(_), do: "error inesperado"
 
   defp load(socket) do
     org = Ash.read!(Organization) |> List.first()
