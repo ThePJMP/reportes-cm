@@ -7,3 +7,4 @@ test/reportes_cm/church_metrics/client_test.exs
 test/reportes_cm/church_metrics/sync_test.exs
 test/reportes_cm/reports/resolver_test.exs
 test/reportes_cm/reports/reply_test.exs
+test/reportes_cm/reports/extractor_test.exs

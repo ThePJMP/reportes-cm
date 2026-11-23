@@ -35,3 +35,6 @@ reportes_cm-*.tar
 npm-debug.log
 /assets/node_modules/
 
+
+# Secretos locales (llaves de API)
+.env
