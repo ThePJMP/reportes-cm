@@ -239,7 +239,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/review")
 
-    for key <- ~w(leaders review config organization settings) do
+    for key <- ~w(leaders campuses review config organization settings) do
       assert has_element?(view, "#nav-#{key}")
     end
 
