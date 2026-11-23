@@ -12,9 +12,8 @@ del momento del mensaje.
 | jóvenes, apoyo, anfitrión, anfitriona | Jóvenes |
 | invitado/a | Invitados |
 
-**Categorías que no aparecen en el mensaje:** si el «Total» cuadra con la suma, se
-registran en 0 (el líder no las mencionó porque no hubo). Sin total, o si no cuadra,
-no se envían y el reporte va a revisión.
+**Categorías que no aparecen en el mensaje:** se registran en 0 (el líder
+no las mencionó porque no hubo). Si trae «Total» y no cuadra con la suma, va a revisión.
 
 Cada caso tiene el texto tal cual y lo que se espera extraer (conteos crudos por rol,
 antes del mapeo a categorías de Church Metrics). `total` es el total que escribió

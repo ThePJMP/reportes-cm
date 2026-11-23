@@ -230,6 +230,19 @@ defmodule ReportesCm.Reports.PipelineTest do
     assert reload(report).status == :received
   end
 
+  test "a billing error marks the report failed with the reason, without retrying", %{org: org} do
+    Req.Test.stub(Anthropic, fn conn ->
+      Plug.Conn.send_resp(conn, 400, ~s({"error":{"message":"credit balance is too low"}}))
+    end)
+
+    report = receive!(org, report(7).text)
+    assert :ok = perform_job(ParseReport, %{"report_id" => report.id})
+
+    reloaded = reload(report)
+    assert reloaded.status == :failed
+    assert reloaded.review["error"] =~ "credit balance"
+  end
+
   test "a correction only overwrites the categories it mentions", %{org: org, ids: ids} do
     stub_claude(%{
       "is_report" => true,

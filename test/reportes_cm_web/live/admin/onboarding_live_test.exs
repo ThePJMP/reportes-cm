@@ -120,4 +120,37 @@ defmodule ReportesCmWeb.Admin.OnboardingLiveTest do
     assert config["noweb"] == %{}
     assert has_element?(view, "#webhook-ok")
   end
+
+  test "does not PUT when WAHA already has the same webhook", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!(%{waha_session: "default"})
+    secret = "s3cret"
+
+    {:ok, _} =
+      org |> Ash.Changeset.for_update(:update, %{waha_webhook_secret: secret}) |> Ash.update()
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/onboarding")
+
+    Req.Test.stub(ReportesCm.WhatsApp.Waha, fn conn ->
+      "GET" = conn.method
+
+      Req.Test.json(conn, %{
+        "config" => %{
+          "webhooks" => [
+            %{
+              "url" => "https://app.example.com/webhooks/waha",
+              "events" => ["message"],
+              "hmac" => %{"key" => secret}
+            }
+          ]
+        }
+      })
+    end)
+
+    view |> element("#step-4") |> render_click()
+    view |> form("#public-form", public: %{base: "https://app.example.com"}) |> render_change()
+    view |> element("#setup-webhook") |> render_click()
+
+    assert has_element?(view, "#webhook-ok")
+  end
 end

@@ -45,7 +45,7 @@ defmodule ReportesCm.AI.Anthropic do
     :ok
   end
 
-  @doc "POST /v1/messages. → `{:ok, body}` | `{:error, {:http, status}}` | `{:error, exception}`."
+  @doc "POST /v1/messages. → `{:ok, body}` | `{:error, {:http, status}}` | `{:error, {:permanent, status, msg}}` | `{:error, exception}`."
   def messages(params, opts \\ []) do
     cfg = Keyword.merge(Application.get_env(:reportes_cm, __MODULE__, []), opts)
     # Prioridad: opts > config/entorno (respaldo) > BD (la sube el admin).
@@ -78,10 +78,23 @@ defmodule ReportesCm.AI.Anthropic do
       {:ok, %{status: status, body: body}} ->
         # El detalle del error (p. ej. un 400 por esquema inválido) no viaja en el retorno.
         Logger.warning("Anthropic respondió #{status}: #{String.slice(body, 0, 500)}")
-        {:error, {:http, status}}
+        error(status, body)
 
       {:error, reason} ->
         {:error, reason}
     end
   end
+
+  # 400/401/403 no se arreglan reintentando (saldo, llave, permisos): `{:permanent, status, mensaje}`.
+  defp error(status, body) when status in [400, 401, 403] do
+    message =
+      case Jason.decode(body) do
+        {:ok, %{"error" => %{"message" => m}}} when is_binary(m) -> m
+        _ -> String.slice(body, 0, 200)
+      end
+
+    {:error, {:permanent, status, message}}
+  end
+
+  defp error(status, _body), do: {:error, {:http, status}}
 end

@@ -95,6 +95,33 @@ defmodule ReportesCm.ChurchMetrics.SyncTest do
     assert [%{name: "CJ94"}, %{name: "CJ518"}] = read(Campus, org)
   end
 
+  test "parent categories are stored with their children and left out of the mapping", %{org: org} do
+    categories = [
+      %{
+        "id" => 1,
+        "name" => "Asistencia",
+        "kind" => "Attendance",
+        "format" => "number",
+        "parent_id" => nil
+      },
+      %{
+        "id" => 2,
+        "name" => "Líderes",
+        "kind" => "Attendance",
+        "format" => "number",
+        "parent_id" => 1
+      }
+    ]
+
+    stub_api(%{campuses: @campuses, categories: categories, service_times: @service_times})
+    assert {:ok, _} = Sync.run(org)
+
+    assert [%{cm_id: 1, parent_cm_id: nil}, %{cm_id: 2, parent_cm_id: 1}] =
+             Enum.sort_by(read(Category, org), & &1.cm_id)
+
+    assert [%{cm_id: 2, name: "Líderes"}] = ReportesCm.Reports.Mapping.load(org).categories
+  end
+
   test "a campus with exactly one service time gets it as default", %{org: org} do
     stub_api(%{campuses: @campuses, categories: @categories, service_times: @service_times})
     {:ok, _} = Sync.run(org)

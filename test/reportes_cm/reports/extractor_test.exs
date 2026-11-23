@@ -167,5 +167,16 @@ defmodule ReportesCm.Reports.ExtractorTest do
       Req.Test.stub(Anthropic, &Plug.Conn.send_resp(&1, 529, "overloaded"))
       assert {:error, {:http, 529}} = Extractor.extract("x", mapping)
     end
+
+    test "billing/auth errors are permanent and carry the API message", %{mapping: mapping} do
+      Req.Test.stub(Anthropic, fn conn ->
+        conn
+        |> Plug.Conn.put_resp_content_type("application/json")
+        |> Plug.Conn.send_resp(400, ~s({"error":{"message":"credit balance is too low"}}))
+      end)
+
+      assert {:error, {:permanent, 400, "credit balance is too low"}} =
+               Extractor.extract("x", mapping)
+    end
   end
 end

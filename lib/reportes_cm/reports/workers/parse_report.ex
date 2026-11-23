@@ -33,6 +33,14 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
         :ignore -> update(report, Map.put(attrs, :status, :ignored))
         results -> handle_results(report, org, attrs, results)
       end
+    else
+      # Saldo, llave o permisos: reintentar no sirve. Se marca fallido con el motivo.
+      {:error, {:permanent, status, message}} ->
+        Logger.error("Anthropic rechazó el reporte (#{status}): #{message}")
+        update(report, %{status: :failed, review: %{"error" => message, "http" => status}})
+
+      other ->
+        other
     end
   end
 
@@ -91,7 +99,6 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
           "reasons" => Enum.map(r.reasons, &Atom.to_string/1),
           "sum" => r[:sum],
           "total" => r[:total],
-          "missing" => r[:missing],
           "unknown_roles" => r[:unknown_roles]
         }
       end

@@ -18,10 +18,10 @@ defmodule ReportesCm.Setup.Category do
 
     create :upsert do
       primary? true
-      accept [:organization_id, :cm_id, :name, :kind, :format, :active]
+      accept [:organization_id, :cm_id, :name, :kind, :format, :active, :parent_cm_id]
       upsert? true
       upsert_identity :unique_cm_id
-      upsert_fields [:name, :kind, :format, :active]
+      upsert_fields [:name, :kind, :format, :active, :parent_cm_id]
     end
   end
 
@@ -31,6 +31,8 @@ defmodule ReportesCm.Setup.Category do
     attribute :name, :string, allow_nil?: false, public?: true
     attribute :kind, :string, public?: true
     attribute :format, :string, public?: true
+    # Categoría padre en Church Metrics: agrupa a las hijas y no admite valores propios.
+    attribute :parent_cm_id, :integer, public?: true
     attribute :active, :boolean, allow_nil?: false, default: true, public?: true
     timestamps()
   end

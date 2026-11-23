@@ -29,10 +29,6 @@ defmodule ReportesCm.Reports.Reply do
   defp reason(:total_mismatch, %{sum: sum, total: total}),
     do: "Los números no cuadran: sumé #{sum} pero el total dice #{total}. Corrígelo y reenvía."
 
-  defp reason(:missing_categories, %{missing: missing}),
-    do:
-      "No vi #{Enum.join(missing, ", ")}. Inclúyelas (aunque sean 0) o agrega la línea «Total N»."
-
   defp reason(:unknown_role, %{unknown_roles: roles}),
     do: "No reconocí #{Enum.map_join(roles, ", ", &"«#{safe(&1)}»")}. Un admin lo va a revisar."
 

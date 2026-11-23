@@ -29,14 +29,13 @@ defmodule ReportesCm.Reports.Resolver do
     unknown_count = unknown |> Enum.map(& &1.count) |> Enum.sum()
     sum = by_category |> Map.values() |> Enum.sum() |> Kernel.+(unknown_count)
     total = group["total"]
-    missing = missing_categories(mapping, by_category)
 
     reasons =
       [
         if(is_nil(campus), do: :unknown_group),
         if(not date_ok?, do: :invalid_date),
         if(unknown != [], do: :unknown_role),
-        total_reason(total, sum, missing, correction?, unknown)
+        total_reason(total, sum)
       ]
       |> Enum.reject(&is_nil/1)
 
@@ -45,7 +44,7 @@ defmodule ReportesCm.Reports.Resolver do
        %{
          campus: campus,
          date: date,
-         values: values(mapping, by_category, total, correction?),
+         values: values(mapping, by_category, correction?),
          total: total,
          correction?: correction?
        }}
@@ -57,32 +56,20 @@ defmodule ReportesCm.Reports.Resolver do
          campus: campus,
          sum: sum,
          total: total,
-         missing: if(:missing_categories in reasons, do: missing, else: []),
          unknown_roles: Enum.map(unknown, & &1.label)
        }}
     end
   end
 
-  defp total_reason(nil, _sum, missing, correction?, unknown) do
-    if missing != [] and not correction? and unknown == [], do: :missing_categories
-  end
+  defp total_reason(nil, _sum), do: nil
+  defp total_reason(total, sum) when total != sum, do: :total_mismatch
+  defp total_reason(_total, _sum), do: nil
 
-  defp total_reason(total, sum, _missing, _correction?, _unknown) when total != sum,
-    do: :total_mismatch
+  # Lo no mencionado es 0. Una corrección solo toca lo que menciona.
+  defp values(_mapping, by_category, true), do: by_category
 
-  defp total_reason(_total, _sum, _missing, _correction?, _unknown), do: nil
-
-  # Con total que cuadra, lo no mencionado es 0. Una corrección solo toca lo que menciona.
-  defp values(mapping, by_category, total, correction?) do
-    if is_nil(total) or correction? do
-      by_category
-    else
-      Map.merge(Map.new(mapping.categories, &{&1.cm_id, 0}), by_category)
-    end
-  end
-
-  defp missing_categories(mapping, by_category),
-    do: for(c <- mapping.categories, not is_map_key(by_category, c.cm_id), do: c.name)
+  defp values(mapping, by_category, false),
+    do: Map.merge(Map.new(mapping.categories, &{&1.cm_id, 0}), by_category)
 
   # → {[{category_cm_id, count}], [%{label, count}]}
   defp split_roles(group, mapping) do

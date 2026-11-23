@@ -240,7 +240,8 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   defp blank_nil(""), do: nil
   defp blank_nil(v), do: v
 
-  defp waha_error({:http, 403}), do: "la llave de WAHA necesita el permiso de control de sesión"
+  defp waha_error({:http, status, msg}) when is_binary(msg), do: "HTTP #{status} (#{msg})"
+  defp waha_error({:http, status, _}), do: "HTTP #{status}"
   defp waha_error({:http, status}), do: "HTTP #{status}"
   defp waha_error(_), do: "no se pudo conectar"
 
