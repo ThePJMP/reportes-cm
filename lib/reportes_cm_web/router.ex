@@ -37,6 +37,7 @@ defmodule ReportesCmWeb.Router do
       # on_mount {ReportesCmWeb.LiveUserAuth, :live_no_user}
 
       live "/admin/settings", Admin.SettingsLive
+      live "/admin/organization", Admin.OrganizationLive
     end
   end
 

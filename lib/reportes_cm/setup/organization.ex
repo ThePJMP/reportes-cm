@@ -46,6 +46,7 @@ defmodule ReportesCm.Setup.Organization do
         :cm_api_key,
         :waha_url,
         :waha_api_key,
+        :waha_session,
         :waha_webhook_secret,
         :report_chat_id
       ]

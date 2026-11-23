@@ -15,3 +15,4 @@ test/reportes_cm/accounts/admin_test.exs
 test/reportes_cm/setup/settings_test.exs
 test/reportes_cm/setup/settings_test.exs
 test/reportes_cm_web/live/admin/settings_live_test.exs
+test/reportes_cm_web/live/admin/organization_live_test.exs
