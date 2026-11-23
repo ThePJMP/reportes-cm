@@ -62,4 +62,47 @@ defmodule ReportesCmWeb.Admin.OrganizationLiveTest do
     assert org.name == "Otra"
     assert org.waha_api_key == "waha-secreta-1"
   end
+
+  test "discover fills the session and group selectors from WAHA", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    ReportesCm.SetupFixtures.organization!(%{waha_session: "default"})
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/organization")
+
+    Req.Test.stub(ReportesCm.WhatsApp.Waha, fn conn ->
+      case conn.request_path do
+        "/api/sessions" ->
+          Req.Test.json(conn, [%{"name" => "default", "status" => "WORKING"}])
+
+        "/api/default/groups" ->
+          Req.Test.json(conn, [
+            %{"id" => "111@g.us", "subject" => "Grupo de pruebas"},
+            %{"id" => %{"_serialized" => "222@g.us"}, "name" => "Otro"}
+          ])
+      end
+    end)
+
+    view |> element("#discover-waha") |> render_click()
+
+    assert has_element?(view, "select#org_waha_session option", "default")
+
+    assert has_element?(
+             view,
+             "select#org_report_chat_id option[value='111@g.us']",
+             "Grupo de pruebas"
+           )
+
+    assert has_element?(view, "select#org_report_chat_id option[value='222@g.us']", "Otro")
+  end
+
+  test "when WAHA rejects the lists the fields stay as text", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    ReportesCm.SetupFixtures.organization!(%{waha_session: "default"})
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/organization")
+
+    Req.Test.stub(ReportesCm.WhatsApp.Waha, &Plug.Conn.send_resp(&1, 403, "forbidden"))
+    view |> element("#discover-waha") |> render_click()
+
+    assert has_element?(view, "input#org_waha_session")
+    assert has_element?(view, "input#org_report_chat_id")
+  end
 end
