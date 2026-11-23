@@ -3,7 +3,8 @@ defmodule ReportesCm.AI.Anthropic do
   Cliente mínimo de la API de mensajes de Anthropic. Sin reintentos (los hace Oban).
 
   Opciones (`opts` o `config :reportes_cm, #{inspect(__MODULE__)}`): `:api_key`
-  (si falta, `ANTHROPIC_API_KEY`), `:model` y `:req_options`.
+  (config de la instalación, de `ANTHROPIC_API_KEY` en runtime.exs), `:model` y
+  `:req_options`.
   """
 
   require Logger
@@ -39,7 +40,7 @@ defmodule ReportesCm.AI.Anthropic do
         method: :post,
         url: @url,
         headers: [
-          {"x-api-key", cfg[:api_key] || System.fetch_env!("ANTHROPIC_API_KEY")},
+          {"x-api-key", cfg[:api_key]},
           {"anthropic-version", "2023-06-01"}
         ],
         json: Map.put_new(params, :model, cfg[:model] || model()),
@@ -48,6 +49,12 @@ defmodule ReportesCm.AI.Anthropic do
         decode_body: false
       ] ++ (cfg[:req_options] || [])
 
+    if is_nil(cfg[:api_key]),
+      do: {:error, :missing_api_key},
+      else: request(req_opts)
+  end
+
+  defp request(req_opts) do
     case Req.request(req_opts) do
       {:ok, %{status: status, body: body}} when status in 200..299 ->
         Jason.decode(body)
