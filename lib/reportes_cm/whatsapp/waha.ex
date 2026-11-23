@@ -46,19 +46,40 @@ defmodule ReportesCm.WhatsApp.Waha do
   defp group_id(%{"_serialized" => id}) when is_binary(id), do: id
   defp group_id(_), do: nil
 
-  defp get(%{waha_url: url, waha_api_key: key}, path) do
+  defp get(creds, path), do: call(creds, :get, path, [])
+
+  defp call(%{waha_url: url, waha_api_key: key}, method, path, extra) do
     [
-      method: :get,
+      method: method,
       url: String.trim_trailing(url, "/") <> path,
       headers: [{"x-api-key", key}],
       retry: false
     ]
+    |> Keyword.merge(extra)
     |> Keyword.merge(Application.get_env(:reportes_cm, __MODULE__, [])[:req_options] || [])
     |> Req.request()
     |> case do
       {:ok, %Req.Response{status: status, body: body}} when status in 200..299 -> {:ok, body}
       {:ok, %Req.Response{status: status}} -> {:error, {:http, status}}
       {:error, error} -> {:error, error}
+    end
+  end
+
+  @doc """
+  Registra en la sesión el webhook hacia `url` (evento `message`, firma HMAC con
+  `secret`). Conserva el resto de la configuración y los demás webhooks.
+  **WAHA reinicia la sesión al cambiar su configuración.** Pide permiso de control
+  de sesión en la llave.
+  """
+  def configure_webhook(%{waha_session: session} = org, url, secret) do
+    path = "/api/sessions/#{URI.encode_www_form(session)}"
+    creds = %{waha_url: org.waha_url, waha_api_key: org.waha_api_key}
+
+    with {:ok, %{"config" => config}} <- get(creds, path) do
+      ours = %{"url" => url, "events" => ["message"], "hmac" => %{"key" => secret}}
+      others = for w <- config["webhooks"] || [], w["url"] != url, do: w
+      config = Map.put(config || %{}, "webhooks", [ours | others])
+      call(creds, :put, path, json: %{"name" => session, "config" => config})
     end
   end
 

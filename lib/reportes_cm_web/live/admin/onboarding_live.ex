@@ -29,10 +29,12 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
       assign(socket,
         steps: @steps,
         new_secret: nil,
+        webhook_ok: false,
         sync: nil,
         sessions: [],
         groups: [],
         waha_error: nil,
+        webhook_url: webhook_url(ReportesCmWeb.Endpoint.url()),
         login: nil,
         account_error: nil
       )
@@ -122,6 +124,30 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     end
   end
 
+  def handle_event("public_url", %{"public" => %{"base" => base}}, socket),
+    do: {:noreply, assign(socket, :webhook_url, webhook_url(base))}
+
+  # Registra el webhook en WAHA con la API ya conectada (reinicia la sesión).
+  def handle_event("setup_webhook", _, %{assigns: %{org: org}} = socket) do
+    secret = org.waha_webhook_secret || Base.encode16(:crypto.strong_rand_bytes(32), case: :lower)
+    {:ok, org} = upsert(org, %{waha_webhook_secret: secret})
+
+    case Waha.configure_webhook(org, socket.assigns.webhook_url, secret) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> load()
+         |> assign(webhook_ok: true)
+         |> put_flash(:info, "Webhook configurado en WAHA")}
+
+      {:error, reason} ->
+        {:noreply,
+         socket
+         |> load()
+         |> put_flash(:error, "No se pudo configurar en WAHA: #{waha_error(reason)}")}
+    end
+  end
+
   def handle_event("gen_secret", _, socket) do
     secret = Base.encode16(:crypto.strong_rand_bytes(32), case: :lower)
     {:ok, _} = upsert(socket.assigns.org, %{waha_webhook_secret: secret})
@@ -186,7 +212,6 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
       org: org,
       done: done,
       ai_set?: ai?,
-      webhook_url: ReportesCmWeb.Endpoint.url() <> "/webhooks/waha",
       models: Anthropic.supported_models(),
       model: (row && row.anthropic_model) || Anthropic.model()
     )
@@ -214,6 +239,12 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   defp present(map), do: Map.reject(map, fn {_, v} -> v == "" end)
   defp blank_nil(""), do: nil
   defp blank_nil(v), do: v
+
+  defp waha_error({:http, 403}), do: "la llave de WAHA necesita el permiso de control de sesión"
+  defp waha_error({:http, status}), do: "HTTP #{status}"
+  defp waha_error(_), do: "no se pudo conectar"
+
+  defp webhook_url(base), do: String.trim_trailing(String.trim(base), "/") <> "/webhooks/waha"
 
   defp account_error(:invalid_email), do: "Escribe un correo válido."
   defp account_error(:weak_password), do: "La contraseña necesita al menos 8 caracteres."
@@ -549,51 +580,68 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   defp step(%{step: 4} = assigns) do
     ~H"""
     <.heading
-      title="Avisa a WAHA"
-      hint="Último ajuste en WAHA: que nos envíe cada mensaje nuevo, firmado."
+      title="Conecta el webhook"
+      hint="WAHA enviará cada mensaje nuevo a la app, firmado. Lo configuramos por ti con la API."
     />
     <div class="space-y-5">
       <div :if={@sync} id="sync-result" class="rounded-lg bg-success/10 p-3 text-sm text-success">
         Sincronizado: {@sync.campuses} campus, {@sync.categories} categorías, {@sync.service_times} horarios.
       </div>
-      <div>
-        <p class="mb-1 text-sm font-medium">1. URL del webhook</p>
-        <code id="webhook-url" class="block break-all rounded-lg bg-base-200 p-3 text-sm">
-          {@webhook_url}
-        </code>
-        <p :if={String.contains?(@webhook_url, "localhost")} class="mt-1 text-xs text-warning">
-          Es una dirección local: WAHA no la alcanza. Usa un túnel o tu dominio público.
-        </p>
-      </div>
-      <div>
-        <p class="mb-1 text-sm font-medium">2. Secreto HMAC</p>
-        <%= cond do %>
-          <% @new_secret -> %>
-            <code id="new-secret" class="block break-all rounded-lg bg-base-200 p-3 text-sm">
+      <.form for={%{}} as={:public} id="public-form" phx-change="public_url">
+        <.input
+          type="text"
+          id="public_base"
+          name="public[base]"
+          value={String.replace_suffix(@webhook_url, "/webhooks/waha", "")}
+          label="URL pública de esta app"
+          phx-debounce="400"
+        />
+      </.form>
+      <p id="webhook-url" class="break-all text-xs text-base-content/60">
+        Webhook: <code>{@webhook_url}</code>
+      </p>
+      <p
+        :if={String.contains?(@webhook_url, "localhost")}
+        id="localhost-warning"
+        class="rounded-lg bg-warning/10 p-3 text-sm text-warning"
+      >
+        Es una dirección local: WAHA no puede alcanzarla. Usa un túnel (ngrok, cloudflared) o tu dominio y pégala arriba.
+      </p>
+      <p :if={@webhook_ok} id="webhook-ok" class="rounded-lg bg-success/10 p-3 text-sm text-success">
+        Listo: WAHA enviará los mensajes a esa URL.
+      </p>
+      <button
+        id="setup-webhook"
+        type="button"
+        phx-click="setup_webhook"
+        phx-disable-with="Configurando…"
+        data-confirm="WAHA reiniciará la sesión unos segundos al guardar el webhook. ¿Continuar?"
+        disabled={!(@org && @org.waha_session)}
+        class="btn btn-primary w-full"
+      >
+        <.icon name="hero-bolt" class="size-4" />
+        {if @webhook_ok or (@org && @org.waha_webhook_secret),
+          do: "Volver a configurar el webhook",
+          else: "Configurar webhook en WAHA"}
+      </button>
+      <details class="text-sm text-base-content/60">
+        <summary class="cursor-pointer">Prefiero hacerlo a mano</summary>
+        <div class="mt-3 space-y-3">
+          <button id="gen-secret" type="button" phx-click="gen_secret" class="btn btn-sm btn-soft">
+            <.icon name="hero-key" class="size-4" /> Generar secreto HMAC
+          </button>
+          <div :if={@new_secret}>
+            <code id="new-secret" class="block break-all rounded-lg bg-base-200 p-3">
               {@new_secret}
             </code>
-            <p class="mt-1 text-xs text-base-content/60">
-              Cópialo ahora y pégalo en WAHA; no volverá a mostrarse.
-            </p>
-          <% @org && @org.waha_webhook_secret -> %>
-            <p id="secret-status" class="text-sm text-success">
-              Secreto configurado. ¿Lo perdiste? Genera uno nuevo y actualízalo en WAHA.
-            </p>
-          <% true -> %>
-            <p id="secret-status" class="text-sm text-base-content/60">Aún sin secreto.</p>
-        <% end %>
-        <button id="gen-secret" type="button" phx-click="gen_secret" class="btn btn-sm btn-soft mt-2">
-          <.icon name="hero-key" class="size-4" />
-          {if @org && @org.waha_webhook_secret, do: "Generar uno nuevo", else: "Generar secreto"}
-        </button>
-      </div>
-      <div>
-        <p class="mb-1 text-sm font-medium">3. En WAHA</p>
-        <p class="text-sm text-base-content/70">
-          Sesión <strong>{(@org && @org.waha_session) || "—"}</strong> → Webhooks: pega la URL,
-          evento <code>message</code>, HMAC <code>sha512</code> con el secreto.
-        </p>
-      </div>
+            <p class="mt-1 text-xs">Cópialo ahora; no volverá a mostrarse.</p>
+          </div>
+          <p>
+            En WAHA → sesión <strong>{(@org && @org.waha_session) || "—"}</strong>
+            → Webhooks: la URL de arriba, evento <code>message</code>, HMAC <code>sha512</code>.
+          </p>
+        </div>
+      </details>
       <.nav back={3} next="Continuar" click="go" value={5} />
     </div>
     """

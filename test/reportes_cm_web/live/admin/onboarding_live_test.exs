@@ -84,4 +84,40 @@ defmodule ReportesCmWeb.Admin.OnboardingLiveTest do
     view |> form("#session-form", waha: %{waha_session: "default"}) |> render_change()
     assert has_element?(view, "select#waha_report_chat_id option[value='111@g.us']")
   end
+
+  test "configures the webhook in WAHA with the stored secret", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    ReportesCm.SetupFixtures.organization!(%{waha_session: "default"})
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/onboarding")
+    test = self()
+
+    Req.Test.stub(ReportesCm.WhatsApp.Waha, fn conn ->
+      case conn.method do
+        "GET" ->
+          Req.Test.json(conn, %{
+            "name" => "default",
+            "config" => %{"webhooks" => [%{"url" => "https://otro.test/h"}], "noweb" => %{}}
+          })
+
+        "PUT" ->
+          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          send(test, {:put, conn.request_path, Jason.decode!(body)})
+          Req.Test.json(conn, %{"ok" => true})
+      end
+    end)
+
+    view |> element("#step-4") |> render_click()
+    assert has_element?(view, "#localhost-warning")
+
+    view |> form("#public-form", public: %{base: "https://app.example.com"}) |> render_change()
+    view |> element("#setup-webhook") |> render_click()
+
+    assert_receive {:put, "/api/sessions/default", %{"config" => config}}
+    assert [ours, %{"url" => "https://otro.test/h"}] = config["webhooks"]
+    assert ours["url"] == "https://app.example.com/webhooks/waha"
+    assert ours["events"] == ["message"]
+    assert is_binary(ours["hmac"]["key"]) and ours["hmac"]["key"] != ""
+    assert config["noweb"] == %{}
+    assert has_element?(view, "#webhook-ok")
+  end
 end
