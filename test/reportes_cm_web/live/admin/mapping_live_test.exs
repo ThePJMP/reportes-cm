@@ -21,7 +21,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
   end
 
   test "anonymous users are sent to sign in", %{conn: conn} do
-    assert {:error, {:redirect, %{to: "/sign-in"}}} = live(conn, "/admin/mapping")
+    assert {:error, {:redirect, %{to: "/sign-in"}}} = live(conn, "/admin/config")
   end
 
   test "admin saves campus aliases and adds/removes a role", %{conn: conn} do
@@ -45,7 +45,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
         authorize?: false
       )
 
-    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/mapping")
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/config")
 
     view
     |> form("#campus-#{campus.id}", campus: %{aliases: " oak , SG Oa "})
@@ -144,7 +144,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
         authorize?: false
       )
 
-    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/mapping")
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/review")
     assert has_element?(view, "#review-inbox")
 
     view |> form("#pending-group-0", campus_id: campus.id) |> render_submit()
@@ -169,7 +169,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
         authorize?: false
       )
 
-    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/mapping")
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/leaders")
     assert has_element?(view, "#leader-#{leader.id}", "Pendiente")
 
     view |> element("#leader-#{leader.id} button", "Autorizar") |> render_click()
@@ -192,7 +192,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     leader =
       Setup.request_leader!(%{organization_id: org.id, chat_id: "1@lid"}, authorize?: false)
 
-    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/mapping")
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/leaders")
 
     view
     |> form("#leader-campus-#{leader.id}", campus_id: campus.id)
@@ -200,5 +200,18 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
 
     assert %{campus_id: id} = Ash.get!(Setup.Leader, leader.id, authorize?: false)
     assert id == campus.id
+  end
+
+  test "the nav links every admin section and highlights the current one", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/review")
+
+    for key <- ~w(leaders review config organization settings) do
+      assert has_element?(view, "#nav-#{key}")
+    end
+
+    assert has_element?(view, "#nav-review[aria-current=page]")
+    assert has_element?(view, "#review-empty")
+    refute has_element?(view, "#roles")
   end
 end

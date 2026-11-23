@@ -259,20 +259,44 @@ defmodule ReportesCmWeb.Admin.MappingLive do
     )
   end
 
+  defp title(:leaders), do: "Líderes"
+  defp title(:review), do: "Revisión"
+  defp title(:config), do: "Configuración"
+
+  defp subtitle(:leaders), do: "Quién puede reportar por WhatsApp y de qué campus."
+  defp subtitle(:review), do: "Lo que el bot no pudo resolver solo."
+  defp subtitle(:config), do: "Cómo se nombran campus y roles en los reportes."
+
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
+    <Layouts.app flash={@flash} active={@live_action}>
       <div class="mx-auto max-w-2xl space-y-10 py-10">
         <div>
-          <h1 class="text-2xl font-semibold">Mapeo</h1>
-          <p class="text-sm text-base-content/60">
-            Cómo se nombran campus y roles en los reportes de WhatsApp.
-          </p>
+          <h1 class="text-2xl font-semibold">{title(@live_action)}</h1>
+          <p class="text-sm text-base-content/60">{subtitle(@live_action)}</p>
         </div>
 
-        <section :if={@leaders != []} id="leaders" class="space-y-3">
-          <h2 class="text-lg font-semibold">Líderes</h2>
+        <p
+          :if={@live_action == :leaders and @leaders == []}
+          id="leaders-empty"
+          class="rounded-lg bg-base-200 p-3 text-sm"
+        >
+          Todavía nadie le ha escrito al bot. Quien le escriba por privado aparecerá aquí.
+        </p>
+
+        <p
+          :if={
+            @live_action == :review and @failed == [] and @pending_groups == [] and
+              @pending_roles == []
+          }
+          id="review-empty"
+          class="rounded-lg bg-success/10 p-3 text-sm"
+        >
+          Todo al día: no hay nada por revisar.
+        </p>
+
+        <section :if={@live_action == :leaders and @leaders != []} id="leaders" class="space-y-3">
           <p class="text-sm text-base-content/60">
             Quien le escribe al bot por privado aparece aquí; solo los autorizados pueden reportar.
           </p>
@@ -320,7 +344,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         </section>
 
         <section
-          :if={@failed != []}
+          :if={@live_action == :review and @failed != []}
           id="failed-reports"
           class="space-y-2 rounded-xl border border-error/40 bg-error/5 p-4"
         >
@@ -337,7 +361,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         </section>
 
         <section
-          :if={@pending_groups != [] or @pending_roles != []}
+          :if={@live_action == :review and (@pending_groups != [] or @pending_roles != [])}
           id="review-inbox"
           class="space-y-3 rounded-xl border border-warning/40 bg-warning/5 p-4"
         >
@@ -375,11 +399,19 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           </form>
         </section>
 
-        <p :if={@campuses == []} id="mapping-empty" class="rounded-lg bg-warning/10 p-3 text-sm">
+        <p
+          :if={@live_action == :config and @campuses == []}
+          id="mapping-empty"
+          class="rounded-lg bg-warning/10 p-3 text-sm"
+        >
           Aún no hay campus. Sincroniza con Church Metrics en el asistente.
         </p>
 
-        <section :if={@campuses != []} id="campus-aliases" class="space-y-3">
+        <section
+          :if={@live_action == :config and @campuses != []}
+          id="campus-aliases"
+          class="space-y-3"
+        >
           <h2 class="text-lg font-semibold">Alias de campus</h2>
           <p class="text-sm text-base-content/60">
             Separados por coma. Se compara el nombre exacto (sin acentos, espacios ni mayúsculas).
@@ -407,7 +439,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           </.form>
         </section>
 
-        <section id="roles" class="space-y-3">
+        <section :if={@live_action == :config} id="roles" class="space-y-3">
           <h2 class="text-lg font-semibold">Roles → categorías</h2>
           <ul id="role-list" class="divide-y divide-base-300 rounded-lg border border-base-300">
             <li :if={@roles == []} class="p-3 text-sm text-base-content/60">Sin roles todavía.</li>

@@ -19,7 +19,7 @@ corrige y se explica en el commit). Reportes reales: `test/fixtures/reportes_rea
   clientes: los reintentos son de Oban.
 
 ## Estado posterior (UI de administración)
-- `/admin/onboarding` (asistente), `/admin/organization`, `/admin/settings`, `/admin/mapping`
+- `/admin/onboarding` (asistente), `/admin/organization`, `/admin/settings`, `/admin/leaders`, `/admin/review`, `/admin/config` (un solo LiveView, `MappingLive`, por `live_action`)
   (roles, alias de campus y bandeja «Por resolver» que reprocesa reportes `:needs_review`).
 - `Waha.configure_webhook/3` no hace PUT si el webhook ya coincide; el PUT reinicia la sesión.
 - Errores HTTP de WAHA: `{:http, status, message}`.
