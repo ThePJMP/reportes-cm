@@ -98,6 +98,21 @@ defmodule ReportesCm.Reports.PipelineTest do
     end
   end
 
+  test "a template report is read without calling Claude", %{org: org} do
+    Req.Test.stub(Anthropic, fn _ -> flunk("no debía llamar a Claude") end)
+    stub_waha()
+    stub_cm()
+
+    report = receive!(org, "Reporte de asistencia CJ 518\n\n2 líderes\n5 jóvenes\n1 invitado")
+    assert :ok = perform_job(ParseReport, %{"report_id" => report.id})
+
+    report = reload(report)
+    assert report.status == :parsed
+    assert report.extraction["source"] == "parser"
+    assert report.input_tokens == 0
+    assert length(records(report)) > 0
+  end
+
   describe "a report that names no group" do
     test "uses the leader's default campus", %{org: org} do
       %{text: text, extraction: extraction} = report(5)
@@ -341,7 +356,7 @@ defmodule ReportesCm.Reports.PipelineTest do
   test "if Claude is down the job fails so Oban retries it", %{org: org} do
     Req.Test.stub(Anthropic, &Plug.Conn.send_resp(&1, 529, "overloaded"))
 
-    report = receive!(org, report(7).text)
+    report = receive!(org, "Hoy fuimos siete en CJ 518")
     assert {:error, _} = perform_job(ParseReport, %{"report_id" => report.id})
     assert reload(report).status == :received
   end
@@ -351,7 +366,7 @@ defmodule ReportesCm.Reports.PipelineTest do
       Plug.Conn.send_resp(conn, 400, ~s({"error":{"message":"credit balance is too low"}}))
     end)
 
-    report = receive!(org, report(7).text)
+    report = receive!(org, "Hoy fuimos siete en CJ 518")
     assert :ok = perform_job(ParseReport, %{"report_id" => report.id})
 
     reloaded = reload(report)

@@ -1,6 +1,6 @@
 defmodule ReportesCm.Reports.Workers.ParseReport do
   @moduledoc """
-  Claude extrae los conteos, `Resolver` decide. Deja registros pendientes y encola
+  `Parser` lee la plantilla y, si no la reconoce, Claude extrae los conteos; `Resolver` decide. Deja registros pendientes y encola
   `PublishReport`, o pide revisión, o ignora el mensaje. Si Claude falla devuelve
   `{:error, _}` y el reporte sigue `:received` para que Oban reintente.
   """
@@ -8,7 +8,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
 
   require Logger
 
-  alias ReportesCm.Reports.{Extractor, Mapping, Reply, Report, ReportRecord, Resolver}
+  alias ReportesCm.Reports.{Extractor, Mapping, Parser, Reply, Report, ReportRecord, Resolver}
   alias ReportesCm.Reports.Workers.PublishReport
   alias ReportesCm.Setup.{Leader, Leaders}
   alias ReportesCm.WhatsApp.Waha
@@ -35,7 +35,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
   defp parse(%{organization: org} = report) do
     mapping = Mapping.load(org)
 
-    with {:ok, extraction, usage} <- Extractor.extract(report.text, mapping) do
+    with {:ok, extraction, usage} <- extract(report.text, mapping) do
       attrs = %{
         extraction: extraction,
         input_tokens: usage.input_tokens,
@@ -59,6 +59,14 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
 
       other ->
         other
+    end
+  end
+
+  # Plantilla reconocida → sin IA (0 tokens); lo demás va a Claude.
+  defp extract(text, mapping) do
+    case Parser.parse(text, mapping) do
+      {:ok, extraction} -> {:ok, extraction, %{input_tokens: 0, output_tokens: 0}}
+      :fallback -> Extractor.extract(text, mapping)
     end
   end
 
