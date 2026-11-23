@@ -45,7 +45,16 @@ if model = System.get_env("ANTHROPIC_MODEL") do
   config :reportes_cm, ReportesCm.AI.Anthropic, model: model
 end
 
+# Llave de Anthropic de la instalación (en test, el stub usa la de config/test.exs).
+anthropic_key = System.get_env("ANTHROPIC_API_KEY")
+
+if config_env() != :test and anthropic_key do
+  config :reportes_cm, ReportesCm.AI.Anthropic, api_key: anthropic_key
+end
+
 if config_env() == :prod do
+  anthropic_key || raise "environment variable ANTHROPIC_API_KEY is missing"
+
   database_url =
     System.get_env("DATABASE_URL") ||
       raise """
