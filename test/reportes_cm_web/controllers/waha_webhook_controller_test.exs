@@ -49,7 +49,9 @@ defmodule ReportesCmWeb.WahaWebhookControllerTest do
 
   defp authorize!(org, chat \\ @private) do
     org
-    |> then(&Setup.request_leader!(%{organization_id: &1.id, chat_id: chat}, authorize?: false))
+    |> then(
+      &Setup.request_leader!(%{organization_id: &1.id, chat_ids: [chat]}, authorize?: false)
+    )
     |> Setup.authorize_leader!(authorize?: false)
   end
 
@@ -107,7 +109,7 @@ defmodule ReportesCmWeb.WahaWebhookControllerTest do
            )
            |> response(200)
 
-    assert [%{status: :pending, name: "Ana", chat_id: @private}] = leaders(org)
+    assert [%{status: :pending, name: "Ana", chat_ids: [@private]}] = leaders(org)
     assert reports(org) == []
     refute_enqueued(worker: ParseReport)
     assert_received {:waha, %{"chatId" => @private}}
@@ -126,13 +128,13 @@ defmodule ReportesCmWeb.WahaWebhookControllerTest do
     end)
 
     assert deliver(conn, event_for(org, chat: "99@lid")) |> response(200)
-    assert [%{chat_id: "99@lid", phone: "5219981037406"}] = leaders(org)
+    assert [%{chat_ids: ["99@lid"], phones: ["5219981037406"]}] = leaders(org)
   end
 
   test "a @c.us sender already carries the phone", %{conn: conn, org: org} do
     Req.Test.stub(ReportesCm.WhatsApp.Waha, &Req.Test.json(&1, %{}))
     assert deliver(conn, event_for(org)) |> response(200)
-    assert [%{phone: "5219981234567"}] = leaders(org)
+    assert [%{phones: ["5219981234567"]}] = leaders(org)
   end
 
   test "a revoked leader is ignored silently", %{conn: conn, org: org} do
@@ -176,5 +178,52 @@ defmodule ReportesCmWeb.WahaWebhookControllerTest do
     deliver(build_conn(), put_in(event_for(org), ["payload", "fromMe"], true))
 
     assert reports(org) == []
+  end
+
+  describe "one leader, several ids" do
+    setup do
+      Req.Test.stub(ReportesCm.WhatsApp.Waha, fn conn ->
+        case conn.method do
+          "GET" -> Req.Test.json(conn, %{"lid" => "99@lid", "pn" => "5219981234567@c.us"})
+          _ -> Req.Test.json(conn, %{})
+        end
+      end)
+    end
+
+    test "the same person arriving as @lid joins the leader that has their phone", %{
+      conn: conn,
+      org: org
+    } do
+      leader = authorize!(org)
+      Setup.attach_leader_ids!(leader, %{phones: ["5219981234567"]}, authorize?: false)
+
+      assert deliver(conn, event_for(org, chat: "99@lid")) |> response(200)
+
+      assert [%{chat_ids: ids, status: :authorized}] = leaders(org)
+      assert Enum.sort(ids) == ["5219981234567@c.us", "99@lid"]
+      assert [_report] = reports(org)
+    end
+
+    test "a second id that is already known is not added twice", %{conn: conn, org: org} do
+      authorize!(org, "99@lid")
+      assert deliver(conn, event_for(org, chat: "99@lid")) |> response(200)
+      assert [%{chat_ids: ["99@lid"]}] = leaders(org)
+    end
+
+    test "an admin merges a pending duplicate into an existing leader", %{org: org} do
+      keep = authorize!(org)
+
+      dup =
+        Setup.request_leader!(%{organization_id: org.id, chat_ids: ["7@lid"], phones: ["52199"]},
+          authorize?: false
+        )
+
+      merged = ReportesCm.Setup.Leaders.merge(dup, keep)
+
+      assert Enum.sort(merged.chat_ids) == Enum.sort([@private, "7@lid"])
+      assert merged.phones == ["52199"]
+      assert [%{id: id}] = leaders(org)
+      assert id == keep.id
+    end
   end
 end

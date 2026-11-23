@@ -10,7 +10,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
 
   alias ReportesCm.Reports.{Extractor, Mapping, Reply, Report, ReportRecord, Resolver}
   alias ReportesCm.Reports.Workers.PublishReport
-  alias ReportesCm.Setup.Leader
+  alias ReportesCm.Setup.{Leader, Leaders}
   alias ReportesCm.WhatsApp.Waha
 
   @impl Oban.Worker
@@ -22,12 +22,8 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
 
   # Campus por defecto del líder que escribió (si ya se le asignó uno).
   defp default_campus(report, mapping) do
-    with {:ok, %{campus: %{cm_id: cm_id}}} <-
-           Ash.get(Leader, %{organization_id: report.organization_id, chat_id: report.chat_id},
-             load: :campus,
-             authorize?: false,
-             not_found_error?: false
-           ) do
+    with %Leader{} = leader <- Leaders.find_by_chat(report.organization_id, report.chat_id),
+         %{campus: %{cm_id: cm_id}} <- Ash.load!(leader, :campus, authorize?: false) do
       Enum.find(mapping.campuses, &(&1.cm_id == cm_id))
     else
       _ -> nil

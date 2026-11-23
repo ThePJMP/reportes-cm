@@ -36,7 +36,7 @@ defmodule ReportesCmWeb.Admin.DashboardLiveTest do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     org = ReportesCm.SetupFixtures.organization!()
 
-    Setup.request_leader!(%{organization_id: org.id, chat_id: "1@lid", name: "Ana"},
+    Setup.request_leader!(%{organization_id: org.id, chat_ids: ["1@lid"], name: "Ana"},
       authorize?: false
     )
 
