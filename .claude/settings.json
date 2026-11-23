@@ -1,0 +1,7 @@
+{
+  "hooks": {
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": ".claude/stop-gate.sh", "timeout": 300 }] }
+    ]
+  }
+}

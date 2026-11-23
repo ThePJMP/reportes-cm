@@ -1,0 +1,5 @@
+# Tests que deben estar en verde para que el agente pueda terminar.
+# Agrega el archivo de cada paso al cerrarlo (commit del paso).
+test/reportes_cm_web/controllers/error_html_test.exs
+test/reportes_cm_web/controllers/error_json_test.exs
+test/reportes_cm_web/controllers/page_controller_test.exs
