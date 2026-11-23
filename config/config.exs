@@ -133,4 +133,7 @@ config :phoenix, :json_library, Jason
 
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
+# No registrar secretos en los logs de peticiones.
+config :phoenix, :filter_parameters, ["password", "api_key", "secret", "token"]
+
 import_config "#{config_env()}.exs"

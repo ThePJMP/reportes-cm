@@ -35,6 +35,8 @@ defmodule ReportesCmWeb.Router do
       #
       # If an authenticated user must *not* be present:
       # on_mount {ReportesCmWeb.LiveUserAuth, :live_no_user}
+
+      live "/admin/settings", Admin.SettingsLive
     end
   end
 
