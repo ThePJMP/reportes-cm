@@ -14,6 +14,12 @@ defmodule ReportesCm.Reports.Reply do
     "#{icon} #{campus.name}, #{long_date(date)}\n" <> Enum.join(parts ++ total, " · ")
   end
 
+  @doc "Mensaje para el grupo: lo mismo que la confirmación, más quién reportó (solo nombre)."
+  def group(resolution, mapping, reporter) do
+    by = if reporter, do: "\nReportó: #{safe(reporter)}", else: ""
+    captured(resolution, mapping) <> by
+  end
+
   def needs_review(review) do
     name = safe(review[:campus] && review.campus.name) || safe(review[:group]) || "tu reporte"
     reasons = Enum.map(review.reasons, &reason(&1, review))

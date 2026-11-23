@@ -9,6 +9,7 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
 
   alias ReportesCm.ChurchMetrics.Client
   alias ReportesCm.Reports.{Mapping, Reply, Report}
+  alias ReportesCm.Setup.Leaders
   alias ReportesCm.WhatsApp.Waha
 
   @impl Oban.Worker
@@ -66,15 +67,25 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
         correction?: correction?
       }
 
-      case Waha.send_text(
-             report.organization,
-             report.chat_id,
-             Reply.captured(resolution, mapping),
-             report.message_id
-           ) do
-        {:ok, _} -> :ok
-        {:error, error} -> Logger.warning("No se pudo contestar en WhatsApp: #{inspect(error)}")
-      end
+      send_text(report, report.chat_id, Reply.captured(resolution, mapping), report.message_id)
+      announce(report, resolution, mapping)
     end)
+  end
+
+  # Si el líder reportó por privado, el resumen también se publica en el grupo.
+  defp announce(%{organization: org, chat_id: chat_id} = report, resolution, mapping) do
+    group = org.report_chat_id
+
+    if group && group != chat_id do
+      name = Leaders.find_by_chat(org.id, chat_id) |> then(&(&1 && &1.name))
+      send_text(report, group, Reply.group(resolution, mapping, name), nil)
+    end
+  end
+
+  defp send_text(report, chat_id, text, reply_to) do
+    case Waha.send_text(report.organization, chat_id, text, reply_to) do
+      {:ok, _} -> :ok
+      {:error, error} -> Logger.warning("No se pudo contestar en WhatsApp: #{inspect(error)}")
+    end
   end
 end
