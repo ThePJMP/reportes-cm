@@ -9,14 +9,18 @@ defmodule ReportesCm.WhatsApp.Waha do
   end
 
   @doc """
-  Grupos de una sesión (`GET /api/{session}/groups`) → `{:ok, [%{id, name}]}`.
-  Tolera las dos formas de WAHA: `id` como texto o como `%{"_serialized" => _}`.
+  Grupos de una sesión → `{:ok, [%{id, name}]}`. Se leen de `chats/overview` y se
+  filtran los `@g.us`: en NOWEB `GET /groups` devuelve `{}` aunque haya grupos.
   """
   def list_groups(creds, session) do
-    with {:ok, body} <- get(creds, "/api/#{URI.encode_www_form(session)}/groups") do
+    with {:ok, body} <-
+           get(creds, "/api/#{URI.encode_www_form(session)}/chats/overview?limit=200") do
       groups =
-        for g <- List.wrap(body), is_map(g), id = group_id(g["id"]) do
-          %{id: id, name: g["subject"] || g["name"] || id}
+        for g <- List.wrap(body),
+            is_map(g),
+            id = group_id(g["id"]),
+            String.ends_with?(id, "@g.us") do
+          %{id: id, name: g["name"] || g["subject"] || id}
         end
 
       {:ok, Enum.sort_by(groups, &String.downcase(&1.name))}
