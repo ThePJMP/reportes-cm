@@ -40,10 +40,10 @@ defmodule ReportesCm.ChurchMetrics.HistoryTest do
       ])
     end)
 
-    assert {:ok, 3} = History.sync(org, 3, ~D[2026-11-23])
+    assert {:ok, 3} = History.sync(org, ~D[2026-11-10], ~D[2026-11-23])
     assert_received {:week, "2966"}
     assert_received {:week, "2968"}
-    assert {:ok, 3} = History.sync(org, 3, ~D[2026-11-23])
+    assert {:ok, 3} = History.sync(org, ~D[2026-11-10], ~D[2026-11-23])
 
     assert [%{campus_cm_id: 518, category_cm_id: 102, value: 12.0, timezone: "Bogota"} | _] =
              Ash.read!(CmRecord, authorize?: false)
@@ -51,9 +51,23 @@ defmodule ReportesCm.ChurchMetrics.HistoryTest do
     assert length(Ash.read!(CmRecord, authorize?: false)) == 3
   end
 
+  test "records before the start date are not imported" do
+    org = organization!()
+
+    Req.Test.stub(Client, fn conn ->
+      Req.Test.json(conn, [
+        record(1, 5, "2026-06-06T23:00:00.000Z"),
+        record(2, 6, "2026-06-07T00:00:00.000Z")
+      ])
+    end)
+
+    assert {:ok, 1} = History.sync(org, ~D[2026-06-07], ~D[2026-06-07])
+    assert [%{cm_id: 2}] = Ash.read!(CmRecord, authorize?: false)
+  end
+
   test "an API error stops the sync and is returned" do
     org = organization!()
     Req.Test.stub(Client, &Plug.Conn.send_resp(&1, 401, "no"))
-    assert {:error, :unauthorized} = History.sync(org, 2, ~D[2026-11-23])
+    assert {:error, :unauthorized} = History.sync(org, ~D[2026-11-10], ~D[2026-11-23])
   end
 end
