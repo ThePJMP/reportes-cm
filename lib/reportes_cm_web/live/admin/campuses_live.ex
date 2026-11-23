@@ -76,7 +76,22 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
         }
       end
 
-    assign(socket, org: org, rows: rows, nav_counts: ReportesCm.AdminSummary.counts())
+    markers =
+      for %{campus: c} <- rows, c.active, c.latitude && c.longitude do
+        %{
+          name: c.name,
+          lat: c.latitude,
+          lng: c.longitude,
+          detail: [c.address, c.city] |> Enum.reject(&is_nil/1) |> Enum.join(", ")
+        }
+      end
+
+    assign(socket,
+      org: org,
+      rows: rows,
+      markers: markers,
+      nav_counts: ReportesCm.AdminSummary.counts()
+    )
   end
 
   attr :name, :string, required: true
@@ -114,6 +129,29 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
             <.icon name="hero-arrow-path" class="size-4" /> Sincronizar ahora
           </button>
         </div>
+
+        <div :if={@markers != []} id="campus-map-wrap" class="space-y-1">
+          <%!-- phx-update="ignore": Leaflet maneja su propio DOM --%>
+          <div
+            id="campus-map"
+            phx-hook="CampusMap"
+            phx-update="ignore"
+            data-markers={Jason.encode!(@markers)}
+            class="h-80 w-full overflow-hidden rounded-xl border border-base-300"
+          >
+          </div>
+          <p class="text-xs text-base-content/60">
+            {length(@markers)} de {length(@rows)} campus tienen ubicación.
+          </p>
+        </div>
+
+        <p
+          :if={@markers == [] and @rows != []}
+          id="map-empty"
+          class="rounded-lg bg-base-200 p-3 text-sm"
+        >
+          Captura latitud y longitud de un campus para verlo en el mapa.
+        </p>
 
         <p :if={@rows == []} id="campuses-empty" class="rounded-lg bg-base-200 p-3 text-sm">
           Aún no hay campus. Crea uno en Church Metrics y pulsa «Sincronizar ahora».
