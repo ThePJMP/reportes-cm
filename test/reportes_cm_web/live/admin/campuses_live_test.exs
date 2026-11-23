@@ -138,4 +138,28 @@ defmodule ReportesCmWeb.Admin.CampusesLiveTest do
     view |> form("#campus-filter", %{"q" => "zzz", "filter" => "all"}) |> render_change()
     assert has_element?(view, "#campuses-none")
   end
+
+  test "inactive campuses are hidden by default", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+
+    live_c =
+      Setup.upsert_campus!(%{organization_id: org.id, cm_id: 1, name: "Vivo"}, authorize?: false)
+
+    dead =
+      Setup.upsert_campus!(%{organization_id: org.id, cm_id: 2, name: "Viejo", active: false},
+        authorize?: false
+      )
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/campuses")
+    assert has_element?(view, "#campus-row-#{live_c.id}")
+    refute has_element?(view, "#campus-row-#{dead.id}")
+
+    view |> form("#campus-filter", %{"q" => "", "filter" => "all"}) |> render_change()
+    assert has_element?(view, "#campus-row-#{dead.id}")
+
+    view |> form("#campus-filter", %{"q" => "", "filter" => "inactive"}) |> render_change()
+    assert has_element?(view, "#campus-row-#{dead.id}")
+    refute has_element?(view, "#campus-row-#{live_c.id}")
+  end
 end

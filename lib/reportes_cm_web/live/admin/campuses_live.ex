@@ -16,7 +16,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
 
   @impl true
   def mount(_params, _session, socket),
-    do: {:ok, socket |> assign(q: "", filter: "all") |> load()}
+    do: {:ok, socket |> assign(q: "", filter: "active") |> load()}
 
   @impl true
   def handle_event("sync", _, %{assigns: %{org: nil}} = socket), do: {:noreply, socket}
@@ -33,7 +33,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
   end
 
   def handle_event("filter", params, socket),
-    do: {:noreply, assign(socket, q: params["q"] || "", filter: params["filter"] || "all")}
+    do: {:noreply, assign(socket, q: params["q"] || "", filter: params["filter"] || "active")}
 
   def handle_event("save_campus", %{"campus_id" => id} = params, socket) do
     row = Enum.find(socket.assigns.rows, &(&1.campus.id == id))
@@ -120,8 +120,10 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
 
       matches? and
         case filter do
-          "no_location" -> is_nil(c.latitude) or is_nil(c.longitude)
-          "no_leader" -> leaders == []
+          "active" -> c.active
+          "inactive" -> not c.active
+          "no_location" -> c.active and (is_nil(c.latitude) or is_nil(c.longitude))
+          "no_leader" -> c.active and leaders == []
           _ -> true
         end
     end)
@@ -195,6 +197,8 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
             class="input input-sm flex-1"
           />
           <select name="filter" aria-label="Filtrar" class="select select-sm">
+            <option value="active" selected={@filter == "active"}>Activos</option>
+            <option value="inactive" selected={@filter == "inactive"}>Inactivos</option>
             <option value="all" selected={@filter == "all"}>Todos</option>
             <option value="no_location" selected={@filter == "no_location"}>Sin ubicación</option>
             <option value="no_leader" selected={@filter == "no_leader"}>Sin líder</option>
