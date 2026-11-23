@@ -4,8 +4,8 @@ defmodule ReportesCmWeb.WahaWebhookControllerTest do
 
   La organización se encuentra por `session`; la firma se verifica con el
   secreto de esa organización sobre el cuerpo **crudo**. Solo se guarda lo
-  que viene del grupo de reportes configurado: lo demás se descarta sin
-  escribir nada.
+  que viene de un privado de un líder autorizado; los grupos se descartan y
+  quien escribe por primera vez queda pendiente de autorización.
   """
   use ReportesCmWeb.ConnCase, async: true
   use Oban.Testing, repo: ReportesCm.Repo
@@ -14,6 +14,8 @@ defmodule ReportesCmWeb.WahaWebhookControllerTest do
   import ReportesCm.SetupFixtures
 
   alias ReportesCm.Reports.Report
+  alias ReportesCm.Setup
+  alias ReportesCm.Setup.Leader
   alias ReportesCm.Reports.Workers.ParseReport
   alias ReportesCm.WhatsApp.WebhookTest, as: Events
 
@@ -33,33 +35,49 @@ defmodule ReportesCmWeb.WahaWebhookControllerTest do
     |> post(~p"/webhooks/waha", body)
   end
 
+  @private "5219981234567@c.us"
+
   defp event_for(org, opts \\ []) do
     Events.event(%{
       "session" => org.waha_session,
-      "payload" => %{"from" => Keyword.get(opts, :chat, org.report_chat_id)}
+      "payload" => %{
+        "from" => Keyword.get(opts, :chat, @private),
+        "_data" => %{"pushName" => "Ana"}
+      }
     })
   end
+
+  defp authorize!(org, chat \\ @private) do
+    org
+    |> then(&Setup.request_leader!(%{organization_id: &1.id, chat_id: chat}, authorize?: false))
+    |> Setup.authorize_leader!(authorize?: false)
+  end
+
+  defp leaders(org),
+    do: Leader |> Ash.Query.filter(organization_id == ^org.id) |> Ash.read!(authorize?: false)
 
   defp reports(org),
     do: Report |> Ash.Query.filter(organization_id == ^org.id) |> Ash.read!(authorize?: false)
 
-  test "a report from the configured group is stored and queued for parsing", %{
+  test "a private report from an authorized leader is stored and queued for parsing", %{
     conn: conn,
     org: org
   } do
+    authorize!(org)
     conn = deliver(conn, event_for(org))
     assert response(conn, 200)
 
     assert [report] = reports(org)
     assert report.status == :received
-    assert report.chat_id == org.report_chat_id
-    assert report.sender == "5219981234567@c.us"
+    assert report.chat_id == @private
+    assert report.sender == @private
     assert report.text =~ "CJ 518"
 
     assert_enqueued(worker: ParseReport, args: %{"report_id" => report.id})
   end
 
   test "the same message delivered twice is stored once", %{conn: conn, org: org} do
+    authorize!(org)
     event = event_for(org)
     deliver(conn, event)
     deliver(build_conn(), event)
@@ -68,12 +86,48 @@ defmodule ReportesCmWeb.WahaWebhookControllerTest do
     assert [_one] = all_enqueued(worker: ParseReport, args: %{"report_id" => report.id})
   end
 
-  test "messages from any other chat are discarded without storing them", %{conn: conn, org: org} do
-    conn = deliver(conn, event_for(org, chat: "5219980000000@c.us"))
+  test "a first-time sender becomes pending, is told once and nothing is stored", %{
+    conn: conn,
+    org: org
+  } do
+    test = self()
+
+    Req.Test.stub(ReportesCm.WhatsApp.Waha, fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      send(test, {:waha, Jason.decode!(body)})
+      Req.Test.json(conn, %{})
+    end)
+
+    event = event_for(org)
+    assert deliver(conn, event) |> response(200)
+
+    assert deliver(
+             build_conn(),
+             Map.put(event, "payload", Map.put(event["payload"], "id", "otro"))
+           )
+           |> response(200)
+
+    assert [%{status: :pending, name: "Ana", chat_id: @private}] = leaders(org)
+    assert reports(org) == []
+    refute_enqueued(worker: ParseReport)
+    assert_received {:waha, %{"chatId" => @private}}
+    refute_received {:waha, _}
+  end
+
+  test "a revoked leader is ignored silently", %{conn: conn, org: org} do
+    org |> authorize!() |> Setup.revoke_leader!(authorize?: false)
+
+    assert deliver(conn, event_for(org)) |> response(200)
+    assert reports(org) == []
+  end
+
+  test "group messages are discarded, even from authorized numbers", %{conn: conn, org: org} do
+    authorize!(org)
+    conn = deliver(conn, event_for(org, chat: org.report_chat_id))
 
     assert response(conn, 200)
     assert reports(org) == []
-    refute_enqueued(worker: ParseReport)
+    assert leaders(org) |> length() == 1
   end
 
   test "a bad signature is 401 and nothing is stored", %{conn: conn, org: org} do

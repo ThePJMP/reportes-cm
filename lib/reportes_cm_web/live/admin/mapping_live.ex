@@ -13,7 +13,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   alias ReportesCm.Reports.Resolver
   alias ReportesCm.Reports.Workers.ParseReport
   alias ReportesCm.Setup
-  alias ReportesCm.Setup.{Campus, Category, Organization, RoleMapping}
+  alias ReportesCm.Setup.{Campus, Category, Leader, Organization, RoleMapping}
 
   @impl true
   def mount(_params, _session, socket), do: {:ok, load(socket)}
@@ -105,10 +105,23 @@ defmodule ReportesCmWeb.Admin.MappingLive do
     {:noreply, socket |> load() |> put_flash(:info, "Se reprocesan #{n} reporte(s)")}
   end
 
+  def handle_event("authorize_leader", %{"id" => id}, socket),
+    do: {:noreply, socket |> set_leader(id, &Setup.authorize_leader!/2) |> load()}
+
+  def handle_event("revoke_leader", %{"id" => id}, socket),
+    do: {:noreply, socket |> set_leader(id, &Setup.revoke_leader!/2) |> load()}
+
   def handle_event("delete_role", %{"id" => id}, socket) do
     role = Enum.find(socket.assigns.roles, &(&1.id == id))
     if role, do: Ash.destroy!(role, authorize?: false)
     {:noreply, load(socket)}
+  end
+
+  defp set_leader(socket, id, fun) do
+    if leader = Enum.find(socket.assigns.leaders, &(&1.id == id)),
+      do: fun.(leader, authorize?: false)
+
+    socket
   end
 
   # Solo reportes sin nada publicado (`:needs_review`): reprocesar uno parcial duplicaría registros.
@@ -215,7 +228,17 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           |> Ash.read!(authorize?: false),
         else: []
 
+    leaders =
+      if org,
+        do:
+          Leader
+          |> Ash.Query.filter(organization_id == ^org.id and status != :revoked)
+          |> Ash.Query.sort(:inserted_at)
+          |> Ash.read!(authorize?: false),
+        else: []
+
     assign(socket,
+      leaders: leaders,
       failed: failed,
       org: org,
       campuses: campuses,
@@ -238,6 +261,41 @@ defmodule ReportesCmWeb.Admin.MappingLive do
             Cómo se nombran campus y roles en los reportes de WhatsApp.
           </p>
         </div>
+
+        <section :if={@leaders != []} id="leaders" class="space-y-3">
+          <h2 class="text-lg font-semibold">Líderes</h2>
+          <p class="text-sm text-base-content/60">
+            Quien le escribe al bot por privado aparece aquí; solo los autorizados pueden reportar.
+          </p>
+          <ul class="divide-y divide-base-300 rounded-xl border border-base-300">
+            <li
+              :for={l <- @leaders}
+              id={"leader-#{l.id}"}
+              class="flex items-center justify-between gap-3 p-3"
+            >
+              <span>
+                <span class="font-medium">{l.name || l.chat_id}</span>
+                <span :if={l.status == :pending} class="badge badge-warning ml-2">Pendiente</span>
+              </span>
+              <button
+                :if={l.status == :pending}
+                phx-click="authorize_leader"
+                phx-value-id={l.id}
+                class="btn btn-sm btn-primary"
+              >
+                Autorizar
+              </button>
+              <button
+                :if={l.status == :authorized}
+                phx-click="revoke_leader"
+                phx-value-id={l.id}
+                class="btn btn-sm btn-ghost"
+              >
+                Revocar
+              </button>
+            </li>
+          </ul>
+        </section>
 
         <section
           :if={@failed != []}

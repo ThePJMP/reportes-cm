@@ -2,7 +2,10 @@ defmodule ReportesCmWeb.WahaWebhookController do
   use ReportesCmWeb, :controller
 
   alias ReportesCm.{Reports, Setup}
-  alias ReportesCm.WhatsApp.Webhook
+  alias ReportesCm.Setup.Leader
+  alias ReportesCm.WhatsApp.{Waha, Webhook}
+
+  @pending_notice "Recibí tu mensaje. Un administrador te autorizará para que puedas reportar."
 
   # 401 solo si la firma falla; todo lo demás se confirma con 200 para que WAHA no reintente.
   def create(conn, params) do
@@ -30,11 +33,35 @@ defmodule ReportesCmWeb.WahaWebhookController do
 
   defp find_org(_), do: :unknown_session
 
-  # Solo lo que viene del grupo de reportes configurado se guarda.
+  # Solo privados (los grupos no se leen). Quien no está autorizado queda pendiente.
   defp store(org, params) do
     with {:ok, %{chat_id: chat_id} = message} <- Webhook.parse(params),
-         true <- chat_id == org.report_chat_id do
-      Reports.receive_message(org, message)
+         false <- String.ends_with?(chat_id, "@g.us") do
+      case leader(org, message) do
+        %{status: :authorized} -> Reports.receive_message(org, message)
+        _ -> :ok
+      end
+    end
+  end
+
+  # Primera vez: queda pendiente y se le avisa una sola vez.
+  defp leader(org, message) do
+    case Ash.get(Leader, %{organization_id: org.id, chat_id: message.chat_id},
+           authorize?: false,
+           not_found_error?: false
+         ) do
+      {:ok, %Leader{} = leader} ->
+        leader
+
+      {:ok, nil} ->
+        leader =
+          Setup.request_leader!(
+            %{organization_id: org.id, chat_id: message.chat_id, name: message.name},
+            authorize?: false
+          )
+
+        _ = Waha.send_text(org, message.chat_id, @pending_notice, message.message_id)
+        leader
     end
   end
 end

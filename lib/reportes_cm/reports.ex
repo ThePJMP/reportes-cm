@@ -33,9 +33,9 @@ defmodule ReportesCm.Reports do
   defp existing(org, message_id) do
     case Ash.get(Report, %{organization_id: org.id, message_id: message_id},
            authorize?: false,
-           error?: false
+           not_found_error?: false
          ) do
-      %Report{} = report -> {:ok, report}
+      {:ok, %Report{} = report} -> {:ok, report}
       _ -> nil
     end
   end
