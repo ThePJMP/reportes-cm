@@ -108,4 +108,34 @@ defmodule ReportesCmWeb.Admin.CampusesLiveTest do
     assert has_element?(view, "#campus-map[data-markers*='CJ 518']")
     refute has_element?(view, "#campus-map[data-markers*='CJ 94']")
   end
+
+  test "the list can be searched and filtered", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+
+    a =
+      Setup.upsert_campus!(%{organization_id: org.id, cm_id: 518, name: "CJ 518"},
+        authorize?: false
+      )
+
+    b =
+      Setup.upsert_campus!(%{organization_id: org.id, cm_id: 94, name: "CdP Tierra Maya"},
+        authorize?: false
+      )
+
+    Setup.edit_campus!(a, %{latitude: 21.1, longitude: -86.8}, authorize?: false)
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/campuses")
+
+    view |> form("#campus-filter", %{"q" => "tierra"}) |> render_change()
+    assert has_element?(view, "#campus-row-#{b.id}")
+    refute has_element?(view, "#campus-row-#{a.id}")
+
+    view |> form("#campus-filter", %{"q" => "", "filter" => "no_location"}) |> render_change()
+    assert has_element?(view, "#campus-row-#{b.id}")
+    refute has_element?(view, "#campus-row-#{a.id}")
+
+    view |> form("#campus-filter", %{"q" => "zzz", "filter" => "all"}) |> render_change()
+    assert has_element?(view, "#campuses-none")
+  end
 end
