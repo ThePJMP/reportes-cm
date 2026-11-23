@@ -22,3 +22,6 @@ Cada paso: tests primero, suite en verde, commit propio.
 
 Pendiente de medir: prompt caching (~2000 tokens de prefijo) y `tool_choice` `any`/`auto`
 con un modelo más barato (`mix test --only live`).
+
+Siguiente feature (después): mapa de campus y página pública para encontrar el grupo
+más cercano. Ya existen dirección, CP y coordenadas manuales por campus.
