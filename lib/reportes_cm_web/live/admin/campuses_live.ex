@@ -15,7 +15,8 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
   @days ~w(domingo lunes martes miércoles jueves viernes sábado)
 
   @impl true
-  def mount(_params, _session, socket), do: {:ok, load(socket)}
+  def mount(_params, _session, socket),
+    do: {:ok, socket |> assign(q: "", filter: "all") |> load()}
 
   @impl true
   def handle_event("sync", _, %{assigns: %{org: nil}} = socket), do: {:noreply, socket}
@@ -30,6 +31,9 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
         {:noreply, put_flash(socket, :error, "No se pudo sincronizar con Church Metrics")}
     end
   end
+
+  def handle_event("filter", params, socket),
+    do: {:noreply, assign(socket, q: params["q"] || "", filter: params["filter"] || "all")}
 
   def handle_event("save_campus", %{"campus_id" => id} = params, socket) do
     row = Enum.find(socket.assigns.rows, &(&1.campus.id == id))
@@ -108,6 +112,21 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
     """
   end
 
+  defp visible(rows, q, filter) do
+    q = ReportesCm.Reports.Resolver.normalize(q)
+
+    Enum.filter(rows, fn %{campus: c, leaders: leaders} ->
+      matches? = q == "" or String.contains?(ReportesCm.Reports.Resolver.normalize(c.name), q)
+
+      matches? and
+        case filter do
+          "no_location" -> is_nil(c.latitude) or is_nil(c.longitude)
+          "no_leader" -> leaders == []
+          _ -> true
+        end
+    end)
+  end
+
   defp time_label(nil), do: "Sin horario"
 
   defp time_label(t),
@@ -115,6 +134,8 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
 
   @impl true
   def render(assigns) do
+    assigns = assign(assigns, :shown, visible(assigns.rows, assigns.q, assigns.filter))
+
     ~H"""
     <Layouts.app
       flash={@flash}
@@ -157,12 +178,43 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
           Aún no hay campus. Crea uno en Church Metrics y pulsa «Sincronizar ahora».
         </p>
 
-        <ul
+        <form
           :if={@rows != []}
+          id="campus-filter"
+          phx-change="filter"
+          phx-submit="filter"
+          class="flex flex-wrap items-center gap-2"
+        >
+          <input
+            type="search"
+            name="q"
+            value={@q}
+            placeholder="Buscar campus…"
+            phx-debounce="300"
+            aria-label="Buscar campus"
+            class="input input-sm flex-1"
+          />
+          <select name="filter" aria-label="Filtrar" class="select select-sm">
+            <option value="all" selected={@filter == "all"}>Todos</option>
+            <option value="no_location" selected={@filter == "no_location"}>Sin ubicación</option>
+            <option value="no_leader" selected={@filter == "no_leader"}>Sin líder</option>
+          </select>
+        </form>
+
+        <p
+          :if={@rows != [] and @shown == []}
+          id="campuses-none"
+          class="rounded-lg bg-base-200 p-3 text-sm"
+        >
+          Ningún campus coincide con el filtro.
+        </p>
+
+        <ul
+          :if={@shown != []}
           id="campuses"
           class="divide-y divide-base-300 rounded-xl border border-base-300"
         >
-          <li :for={r <- @rows} id={"campus-row-#{r.campus.id}"} class="space-y-1 p-3">
+          <li :for={r <- @shown} id={"campus-row-#{r.campus.id}"} class="space-y-1 p-3">
             <div class="flex items-center gap-2">
               <span class="font-medium">{r.campus.name}</span>
               <span :if={!r.campus.active} class="badge badge-ghost">Inactivo</span>
