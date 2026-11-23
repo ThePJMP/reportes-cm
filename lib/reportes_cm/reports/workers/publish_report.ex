@@ -55,6 +55,7 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
 
   defp finish(report, mapping) do
     report = Ash.update!(report, %{status: :posted}, authorize?: false)
+    Oban.insert!(ReportesCm.Reports.Workers.SyncHistory.new(%{}))
     correction? = report.extraction["is_correction"] == true
 
     report.records
