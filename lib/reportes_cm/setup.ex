@@ -4,6 +4,7 @@ defmodule ReportesCm.Setup do
   resources do
     resource ReportesCm.Setup.Organization do
       define :create_organization, action: :create
+      define :get_organization_by_session, action: :read, get_by: [:waha_session]
     end
 
     resource ReportesCm.Setup.Category do
