@@ -1,0 +1,258 @@
+defmodule ReportesCm.Reports.PipelineTest do
+  @moduledoc """
+  T6 (+T7) — De un mensaje guardado a registros en Church Metrics y respuesta
+  en el grupo, pasando por los dos jobs de Oban:
+
+      ParseReport   → Claude (extracción) + Resolver → registros pendientes
+      PublishReport → POST /records.json por registro → respuesta en WhatsApp
+
+  Claude, Church Metrics y WAHA responden con `Req.Test`.
+  """
+  use ReportesCm.DataCase, async: false
+  use Oban.Testing, repo: ReportesCm.Repo
+  require Ash.Query
+
+  import ReportesCm.ReportFixtures
+  import ReportesCm.SetupFixtures
+
+  alias ReportesCm.AI.Anthropic
+  alias ReportesCm.ChurchMetrics.Client
+  alias ReportesCm.Reports
+  alias ReportesCm.Reports.{Report, ReportRecord}
+  alias ReportesCm.Reports.Workers.{ParseReport, PublishReport}
+  alias ReportesCm.WhatsApp.Waha
+  alias ReportesCm.WhatsApp.Webhook.Message
+
+  # Jueves 20 nov 2026, 21:30 en Cancún.
+  @received_at ~U[2026-11-21 03:30:00Z]
+
+  setup do
+    Req.Test.set_req_test_to_shared()
+    on_exit(&Req.Test.set_req_test_to_private/0)
+
+    org = red_neftali!()
+    %{org: org, ids: category_ids()}
+  end
+
+  defp receive!(org, text) do
+    {:ok, report} =
+      Reports.receive_message(org, %Message{
+        session: org.waha_session,
+        message_id: "msg-#{System.unique_integer([:positive])}",
+        chat_id: org.report_chat_id,
+        sender: "5219981234567@c.us",
+        text: text,
+        received_at: @received_at
+      })
+
+    report
+  end
+
+  defp stub_claude(extraction),
+    do: Req.Test.stub(Anthropic, &Req.Test.json(&1, claude_tool_response(extraction)))
+
+  defp stub_cm(fun \\ fn _body -> :ok end) do
+    test_pid = self()
+
+    Req.Test.stub(Client, fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      body = Jason.decode!(body)
+      send(test_pid, {:cm_post, body})
+
+      case fun.(body) do
+        :ok ->
+          conn
+          |> Plug.Conn.put_status(201)
+          |> Req.Test.json(%{"id" => 10_000 + body["category_id"]})
+
+        {:error, status} ->
+          Plug.Conn.send_resp(conn, status, "error")
+      end
+    end)
+  end
+
+  defp stub_waha do
+    test_pid = self()
+
+    Req.Test.stub(Waha, fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      send(test_pid, {:waha, conn, Jason.decode!(body)})
+      Req.Test.json(conn, %{"id" => "true_#{conn.request_path}"})
+    end)
+  end
+
+  defp reload(report), do: Ash.get!(Report, report.id, authorize?: false)
+
+  defp records(report),
+    do:
+      ReportRecord
+      |> Ash.Query.filter(report_id == ^report.id)
+      |> Ash.Query.sort(category_cm_id: :asc)
+      |> Ash.read!(authorize?: false)
+
+  defp cm_posts(acc \\ []) do
+    receive do
+      {:cm_post, body} -> cm_posts([body | acc])
+    after
+      0 -> Enum.reverse(acc)
+    end
+  end
+
+  describe "a good report" do
+    setup %{org: org} do
+      %{text: text, extraction: extraction} = report(5)
+      stub_claude(extraction)
+      %{report: receive!(org, text)}
+    end
+
+    test "ParseReport stores the extraction and one pending record per category", %{
+      report: report,
+      ids: ids
+    } do
+      assert :ok = perform_job(ParseReport, %{"report_id" => report.id})
+
+      report = reload(report)
+      assert report.status == :parsed
+      assert report.extraction["groups"] |> hd() |> Map.get("group") == "CJ 518"
+      assert report.input_tokens == 812
+      assert report.output_tokens == 96
+
+      assert [
+               %{category_cm_id: s, value: 0},
+               %{category_cm_id: l, value: 2},
+               %{category_cm_id: j, value: 6},
+               %{category_cm_id: i, value: 3}
+             ] = records(report)
+
+      assert {s, l, j, i} == {ids.supervisores, ids.lideres, ids.jovenes, ids.invitados}
+      assert Enum.all?(records(report), &(&1.status == :pending and &1.campus_cm_id == 518))
+      assert_enqueued(worker: PublishReport, args: %{"report_id" => report.id})
+    end
+
+    test "PublishReport posts every record to Church Metrics and replies in the group", %{
+      org: org,
+      report: report
+    } do
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+      stub_cm()
+      stub_waha()
+
+      assert :ok = perform_job(PublishReport, %{"report_id" => report.id})
+
+      posts = cm_posts()
+      assert length(posts) == 4
+
+      for post <- posts do
+        assert post["campus_id"] == 518
+        assert post["service_time_id"] == 9518
+        assert post["service_date_time"] == "2026-11-20T20:00:00Z"
+        assert post["service_timezone"] == "Mexico City"
+        assert post["replaces"] == true
+      end
+
+      assert reload(report).status == :posted
+      assert Enum.all?(records(report), &(&1.status == :posted and is_integer(&1.cm_record_id)))
+
+      assert_received {:waha, conn, reply}
+      assert conn.request_path == "/api/sendText"
+      assert Plug.Conn.get_req_header(conn, "x-api-key") == ["waha-key"]
+      assert reply["session"] == org.waha_session
+      assert reply["chatId"] == org.report_chat_id
+      assert reply["reply_to"] == report.message_id
+      assert reply["text"] =~ "✅ CJ 518"
+    end
+
+    test "if one record fails, the retry only sends the missing one", %{report: report, ids: ids} do
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+      stub_waha()
+      jovenes = ids.jovenes
+      stub_cm(fn %{"category_id" => cat} -> if cat == jovenes, do: {:error, 503}, else: :ok end)
+
+      assert {:error, _} = perform_job(PublishReport, %{"report_id" => report.id})
+      assert length(cm_posts()) == 4
+      assert reload(report).status == :parsed
+      refute_received {:waha, _, _}
+
+      stub_cm()
+      assert :ok = perform_job(PublishReport, %{"report_id" => report.id})
+
+      assert [%{"category_id" => ^jovenes}] = cm_posts()
+      assert reload(report).status == :posted
+    end
+  end
+
+  test "a report whose total does not add up is not posted and the leader is told", %{org: org} do
+    stub_claude(%{
+      "is_report" => true,
+      "groups" => [
+        %{
+          "group" => "CJ 518",
+          "date" => nil,
+          "roles" => %{"lider" => 2, "joven" => 7},
+          "unknown_roles" => [],
+          "total" => 10
+        }
+      ]
+    })
+
+    stub_waha()
+    stub_cm(fn _ -> flunk("no debía publicar en Church Metrics") end)
+
+    report = receive!(org, "CJ 518 2 líderes 7 jóvenes total 10")
+    assert :ok = perform_job(ParseReport, %{"report_id" => report.id})
+
+    report = reload(report)
+    assert report.status == :needs_review
+    assert records(report) == []
+    refute_enqueued(worker: PublishReport)
+
+    assert_received {:waha, _conn, %{"text" => text, "reply_to" => reply_to}}
+    assert text =~ "10"
+    assert reply_to == report.message_id
+  end
+
+  test "a message that is not a report is ignored silently", %{org: org} do
+    stub_claude(%{"is_report" => false, "groups" => []})
+    stub_waha()
+
+    report = receive!(org, "Bendiciones a todos 🙏")
+    assert :ok = perform_job(ParseReport, %{"report_id" => report.id})
+
+    assert reload(report).status == :ignored
+    refute_received {:waha, _, _}
+  end
+
+  test "if Claude is down the job fails so Oban retries it", %{org: org} do
+    Req.Test.stub(Anthropic, &Plug.Conn.send_resp(&1, 529, "overloaded"))
+
+    report = receive!(org, report(7).text)
+    assert {:error, _} = perform_job(ParseReport, %{"report_id" => report.id})
+    assert reload(report).status == :received
+  end
+
+  test "a correction only overwrites the categories it mentions", %{org: org, ids: ids} do
+    stub_claude(%{
+      "is_report" => true,
+      "is_correction" => true,
+      "groups" => [
+        %{
+          "group" => "CJ 518",
+          "date" => nil,
+          "roles" => %{"joven" => 7},
+          "unknown_roles" => [],
+          "total" => nil
+        }
+      ]
+    })
+
+    stub_cm()
+    stub_waha()
+
+    report = receive!(org, "Perdón, en CJ 518 eran 7 jóvenes")
+    :ok = perform_job(ParseReport, %{"report_id" => report.id})
+    :ok = perform_job(PublishReport, %{"report_id" => report.id})
+
+    jovenes = ids.jovenes
+    assert [%{"category_id" => ^jovenes, "value" => 7, "replaces" => true}] = cm_posts()
+  end
+end
