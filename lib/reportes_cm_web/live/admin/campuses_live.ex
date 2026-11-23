@@ -9,6 +9,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
   on_mount {ReportesCmWeb.LiveUserAuth, :live_admin_required}
 
   alias ReportesCm.ChurchMetrics.Sync
+  alias ReportesCm.Setup
   alias ReportesCm.Setup.{Campus, Leader, Organization, ServiceTime}
 
   @days ~w(domingo lunes martes miércoles jueves viernes sábado)
@@ -27,6 +28,26 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
       {:error, _} ->
         # Sin detalle de la respuesta: podría traer datos de la cuenta.
         {:noreply, put_flash(socket, :error, "No se pudo sincronizar con Church Metrics")}
+    end
+  end
+
+  def handle_event("save_campus", %{"campus_id" => id} = params, socket) do
+    row = Enum.find(socket.assigns.rows, &(&1.campus.id == id))
+
+    attrs =
+      Map.take(params, ~w(address city postal_code latitude longitude host_name host_phone notes))
+
+    case row && Setup.edit_campus(row.campus, attrs, authorize?: false) do
+      {:ok, campus} ->
+        {:noreply, socket |> load() |> put_flash(:info, "Datos de #{campus.name} guardados")}
+
+      _ ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           "No se guardó: revisa latitud (-90 a 90) y longitud (-180 a 180)"
+         )}
     end
   end
 
@@ -56,6 +77,20 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
       end
 
     assign(socket, org: org, rows: rows, nav_counts: ReportesCm.AdminSummary.counts())
+  end
+
+  attr :name, :string, required: true
+  attr :label, :string, required: true
+  attr :value, :any, default: nil
+  attr :class, :string, default: nil
+
+  defp field(assigns) do
+    ~H"""
+    <label class={["flex flex-col gap-1 text-sm", @class]}>
+      {@label}
+      <input type="text" name={@name} value={@value} class="input input-sm" />
+    </label>
+    """
   end
 
   defp time_label(nil), do: "Sin horario"
@@ -100,6 +135,12 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
             <p :if={r.campus.aliases != []} class="text-sm text-base-content/70">
               Alias: {Enum.join(r.campus.aliases, ", ")}
             </p>
+            <p :if={r.campus.address || r.campus.host_name} class="text-sm text-base-content/70">
+              {[r.campus.address, r.campus.city, r.campus.postal_code && "CP #{r.campus.postal_code}"]
+              |> Enum.reject(&is_nil/1)
+              |> Enum.join(", ")}
+              <span :if={r.campus.host_name}>· Anfitrión: {r.campus.host_name}</span>
+            </p>
             <p class="text-sm text-base-content/70">
               <%= if r.leaders == [] do %>
                 Sin líderes asignados
@@ -107,6 +148,34 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
                 Líderes: {Enum.map_join(r.leaders, ", ", &(&1.name || List.first(&1.chat_ids)))}
               <% end %>
             </p>
+            <details class="pt-1">
+              <summary class="cursor-pointer text-sm text-primary">Editar datos del campus</summary>
+              <form
+                id={"campus-form-#{r.campus.id}"}
+                phx-submit="save_campus"
+                class="mt-2 grid gap-2 sm:grid-cols-2"
+              >
+                <input type="hidden" name="campus_id" value={r.campus.id} />
+                <.field
+                  name="address"
+                  label="Dirección"
+                  value={r.campus.address}
+                  class="sm:col-span-2"
+                />
+                <.field name="city" label="Ciudad" value={r.campus.city} />
+                <.field name="postal_code" label="Código postal" value={r.campus.postal_code} />
+                <.field name="latitude" label="Latitud" value={r.campus.latitude} />
+                <.field name="longitude" label="Longitud" value={r.campus.longitude} />
+                <.field name="host_name" label="Anfitrión" value={r.campus.host_name} />
+                <.field
+                  name="host_phone"
+                  label="Teléfono del anfitrión"
+                  value={r.campus.host_phone}
+                />
+                <.field name="notes" label="Notas" value={r.campus.notes} class="sm:col-span-2" />
+                <button class="btn btn-sm btn-primary sm:col-span-2">Guardar</button>
+              </form>
+            </details>
           </li>
         </ul>
       </div>

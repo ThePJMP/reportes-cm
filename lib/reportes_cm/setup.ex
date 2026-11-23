@@ -20,6 +20,7 @@ defmodule ReportesCm.Setup do
     resource ReportesCm.Setup.Campus do
       define :upsert_campus, action: :upsert
       define :map_campus, action: :map
+      define :edit_campus, action: :details
     end
 
     resource ReportesCm.Setup.RoleMapping do

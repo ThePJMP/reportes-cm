@@ -25,6 +25,20 @@ defmodule ReportesCm.Setup.Campus do
       upsert_fields [:name, :cm_timezone, :active]
     end
 
+    # Datos propios (no vienen de Church Metrics): la sincronización no los toca.
+    update :details do
+      accept [
+        :address,
+        :city,
+        :postal_code,
+        :latitude,
+        :longitude,
+        :host_name,
+        :host_phone,
+        :notes
+      ]
+    end
+
     update :map do
       accept [:aliases, :service_time_cm_id]
     end
@@ -38,6 +52,16 @@ defmodule ReportesCm.Setup.Campus do
     attribute :active, :boolean, allow_nil?: false, default: true, public?: true
     attribute :aliases, {:array, :string}, allow_nil?: false, default: [], public?: true
     attribute :service_time_cm_id, :integer, public?: true
+    attribute :address, :string, public?: true
+    attribute :city, :string, public?: true
+    attribute :postal_code, :string, public?: true
+
+    attribute :latitude, :float, public?: true, constraints: [min: -90.0, max: 90.0]
+    attribute :longitude, :float, public?: true, constraints: [min: -180.0, max: 180.0]
+
+    attribute :host_name, :string, public?: true
+    attribute :host_phone, :string, public?: true
+    attribute :notes, :string, public?: true
     timestamps()
   end
 
