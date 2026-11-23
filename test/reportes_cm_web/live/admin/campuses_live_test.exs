@@ -90,4 +90,22 @@ defmodule ReportesCmWeb.Admin.CampusesLiveTest do
 
     assert %{latitude: nil} = Ash.get!(Setup.Campus, campus.id, authorize?: false)
   end
+
+  test "campuses with coordinates appear on the map", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+
+    placed =
+      Setup.upsert_campus!(%{organization_id: org.id, cm_id: 518, name: "SG 518"},
+        authorize?: false
+      )
+
+    Setup.upsert_campus!(%{organization_id: org.id, cm_id: 94, name: "SG 94"}, authorize?: false)
+    Setup.edit_campus!(placed, %{latitude: 21.16, longitude: -86.85}, authorize?: false)
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/campuses")
+
+    assert has_element?(view, "#campus-map[data-markers*='SG 518']")
+    refute has_element?(view, "#campus-map[data-markers*='SG 94']")
+  end
 end
