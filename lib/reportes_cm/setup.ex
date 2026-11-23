@@ -30,7 +30,7 @@ defmodule ReportesCm.Setup do
       define :request_leader, action: :request
       define :authorize_leader, action: :authorize
       define :revoke_leader, action: :revoke
-      define :set_leader_campus, action: :set_campus
+      define :edit_leader, action: :edit
     end
   end
 end

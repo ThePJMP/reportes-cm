@@ -115,7 +115,7 @@ defmodule ReportesCm.Reports.PipelineTest do
           authorize?: false
         )
       )
-      |> ReportesCm.Setup.set_leader_campus!(%{campus_id: campus.id}, authorize?: false)
+      |> ReportesCm.Setup.edit_leader!(%{campus_id: campus.id}, authorize?: false)
 
       assert :ok = perform_job(ParseReport, %{"report_id" => report.id})
       assert %{status: status} = reload(report)

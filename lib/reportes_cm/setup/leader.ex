@@ -29,8 +29,8 @@ defmodule ReportesCm.Setup.Leader do
       change set_attribute(:status, :authorized)
     end
 
-    update :set_campus do
-      accept [:campus_id]
+    update :edit do
+      accept [:name, :notes, :campus_id]
     end
 
     update :revoke do
@@ -42,6 +42,7 @@ defmodule ReportesCm.Setup.Leader do
     uuid_primary_key :id
     attribute :chat_id, :string, allow_nil?: false, public?: true
     attribute :name, :string, public?: true
+    attribute :notes, :string, public?: true
 
     attribute :status, :atom,
       constraints: [one_of: [:pending, :authorized, :revoked]],

@@ -108,13 +108,13 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   def handle_event("authorize_leader", %{"id" => id}, socket),
     do: {:noreply, socket |> set_leader(id, &Setup.authorize_leader!/2) |> load()}
 
-  def handle_event("leader_campus", %{"leader_id" => id, "campus_id" => campus_id}, socket) do
-    campus_id = if campus_id == "", do: nil, else: campus_id
+  # Sin `load/1`: recargar la lista pisaría lo que se sigue escribiendo.
+  def handle_event("save_leader", %{"leader_id" => id} = p, socket) do
+    campus_id = if p["campus_id"] in [nil, ""], do: nil, else: p["campus_id"]
+    name = String.trim(p["name"] || "")
+    attrs = %{name: if(name == "", do: nil, else: name), notes: p["notes"], campus_id: campus_id}
 
-    {:noreply,
-     socket
-     |> set_leader(id, &Setup.set_leader_campus!(&1, %{campus_id: campus_id}, &2))
-     |> load()}
+    {:noreply, set_leader(socket, id, &Setup.edit_leader!(&1, attrs, &2))}
   end
 
   def handle_event("revoke_leader", %{"id" => id}, socket),
@@ -303,44 +303,60 @@ defmodule ReportesCmWeb.Admin.MappingLive do
             Quien le escribe al bot por privado aparece aquí; solo los autorizados pueden reportar.
           </p>
           <ul class="divide-y divide-base-300 rounded-xl border border-base-300">
-            <li
-              :for={l <- @leaders}
-              id={"leader-#{l.id}"}
-              class="flex items-center justify-between gap-3 p-3"
-            >
-              <span>
-                <span class="font-medium">{l.name || l.chat_id}</span>
-                <span :if={l.status == :pending} class="badge badge-warning ml-2">Pendiente</span>
-              </span>
+            <li :for={l <- @leaders} id={"leader-#{l.id}"} class="space-y-2 p-3">
               <form
-                id={"leader-campus-#{l.id}"}
-                phx-change="leader_campus"
-                class="ml-auto"
+                id={"leader-form-#{l.id}"}
+                phx-change="save_leader"
+                class="grid gap-2 sm:grid-cols-[1fr_auto]"
               >
                 <input type="hidden" name="leader_id" value={l.id} />
+                <input
+                  type="text"
+                  name="name"
+                  value={l.name}
+                  placeholder={l.chat_id}
+                  phx-debounce="600"
+                  aria-label="Nombre"
+                  class="input input-sm font-medium"
+                />
                 <select name="campus_id" class="select select-sm" aria-label="Campus por defecto">
                   <option value="">Sin campus</option>
                   <option :for={c <- @campuses} value={c.id} selected={c.id == l.campus_id}>
                     {c.name}
                   </option>
                 </select>
+                <input
+                  type="text"
+                  name="notes"
+                  value={l.notes}
+                  placeholder="Notas: teléfono, rol, a quién reporta…"
+                  phx-debounce="600"
+                  aria-label="Notas"
+                  class="input input-sm sm:col-span-2"
+                />
               </form>
-              <button
-                :if={l.status == :pending}
-                phx-click="authorize_leader"
-                phx-value-id={l.id}
-                class="btn btn-sm btn-primary"
-              >
-                Autorizar
-              </button>
-              <button
-                :if={l.status == :authorized}
-                phx-click="revoke_leader"
-                phx-value-id={l.id}
-                class="btn btn-sm btn-ghost"
-              >
-                Revocar
-              </button>
+              <div class="flex items-center justify-between">
+                <span :if={l.status == :pending} class="badge badge-warning">Pendiente</span>
+                <span :if={l.status == :authorized} class="badge badge-success badge-soft">
+                  Autorizado
+                </span>
+                <button
+                  :if={l.status == :pending}
+                  phx-click="authorize_leader"
+                  phx-value-id={l.id}
+                  class="btn btn-sm btn-primary"
+                >
+                  Autorizar
+                </button>
+                <button
+                  :if={l.status == :authorized}
+                  phx-click="revoke_leader"
+                  phx-value-id={l.id}
+                  class="btn btn-sm btn-ghost"
+                >
+                  Revocar
+                </button>
+              </div>
             </li>
           </ul>
         </section>
