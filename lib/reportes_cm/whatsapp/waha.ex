@@ -9,23 +9,38 @@ defmodule ReportesCm.WhatsApp.Waha do
   end
 
   @doc """
-  Grupos de una sesión → `{:ok, [%{id, name}]}`. Se leen de `chats/overview` y se
-  filtran los `@g.us`: en NOWEB `GET /groups` devuelve `{}` aunque haya grupos.
+  Grupos **vigentes** de una sesión → `{:ok, [%{id, name}]}`. Los nombres salen de
+  `chats/overview` (en NOWEB `GET /groups` no trae nombres) y se cruzan con
+  `GET /groups`, la lista en vivo: el almacén de chats conserva grupos de los que ya
+  saliste o te sacaron.
   """
   def list_groups(creds, session) do
-    with {:ok, body} <-
-           get(creds, "/api/#{URI.encode_www_form(session)}/chats/overview?limit=200") do
+    base = "/api/#{URI.encode_www_form(session)}"
+
+    with {:ok, live} <- get(creds, base <> "/groups"),
+         {:ok, chats} <- get(creds, base <> "/chats/overview?limit=200") do
+      live_ids = live_ids(live)
+
       groups =
-        for g <- List.wrap(body),
+        for g <- List.wrap(chats),
             is_map(g),
             id = group_id(g["id"]),
-            String.ends_with?(id, "@g.us") do
+            String.ends_with?(id, "@g.us"),
+            MapSet.member?(live_ids, id) do
           %{id: id, name: g["name"] || g["subject"] || id}
         end
 
       {:ok, Enum.sort_by(groups, &String.downcase(&1.name))}
     end
   end
+
+  # NOWEB responde un mapa `%{id => info}`; otros motores, una lista.
+  defp live_ids(live) when is_map(live), do: live |> Map.keys() |> MapSet.new()
+
+  defp live_ids(live) when is_list(live),
+    do: for(g <- live, is_map(g), id = group_id(g["id"]), into: MapSet.new(), do: id)
+
+  defp live_ids(_), do: MapSet.new()
 
   defp group_id(id) when is_binary(id), do: id
   defp group_id(%{"_serialized" => id}) when is_binary(id), do: id

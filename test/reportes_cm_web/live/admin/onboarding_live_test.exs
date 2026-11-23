@@ -67,6 +67,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLiveTest do
     Req.Test.stub(ReportesCm.WhatsApp.Waha, fn conn ->
       case conn.request_path do
         "/api/sessions" -> Req.Test.json(conn, [%{"name" => "default"}])
+        "/api/default/groups" -> Req.Test.json(conn, %{"111@g.us" => %{}})
         _ -> Req.Test.json(conn, [%{"id" => "111@g.us", "subject" => "Grupo"}])
       end
     end)
