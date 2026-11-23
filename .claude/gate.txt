@@ -5,3 +5,4 @@ test/reportes_cm_web/controllers/error_json_test.exs
 test/reportes_cm_web/controllers/page_controller_test.exs
 test/reportes_cm/church_metrics/client_test.exs
 test/reportes_cm/church_metrics/sync_test.exs
+test/reportes_cm/reports/resolver_test.exs
