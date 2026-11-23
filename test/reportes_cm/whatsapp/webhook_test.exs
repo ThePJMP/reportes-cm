@@ -87,6 +87,34 @@ defmodule ReportesCm.WhatsApp.WebhookTest do
       assert :ignore = Webhook.parse(event(%{"payload" => %{"fromMe" => true}}))
     end
 
+    test "reads an image from a private chat as a photo" do
+      ev =
+        event(%{
+          "payload" => %{
+            "from" => "5219981234567@c.us",
+            "hasMedia" => true,
+            "body" => "",
+            "media" => %{"url" => "http://waha:3000/api/files/a.jpg", "mimetype" => "image/jpeg"}
+          }
+        })
+
+      assert {:ok,
+              %Webhook.Photo{url: "http://waha:3000/api/files/a.jpg", mimetype: "image/jpeg"}} =
+               Webhook.parse_photo(ev)
+
+      assert :ignore = Webhook.parse_photo(event())
+
+      assert :ignore =
+               Webhook.parse_photo(
+                 event(%{
+                   "payload" => %{
+                     "hasMedia" => true,
+                     "media" => %{"url" => "http://x/a.pdf", "mimetype" => "application/pdf"}
+                   }
+                 })
+               )
+    end
+
     test "ignores media without text, empty text and other event types" do
       assert :ignore = Webhook.parse(event(%{"payload" => %{"hasMedia" => true, "body" => ""}}))
       assert :ignore = Webhook.parse(event(%{"payload" => %{"body" => "   "}}))

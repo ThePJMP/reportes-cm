@@ -78,6 +78,36 @@ defmodule ReportesCmWeb.WahaWebhookControllerTest do
     assert_enqueued(worker: ParseReport, args: %{"report_id" => report.id})
   end
 
+  defp photo_event(org) do
+    event = event_for(org)
+
+    payload =
+      Map.merge(event["payload"], %{
+        "body" => "",
+        "hasMedia" => true,
+        "media" => %{"url" => "http://waha:3000/api/files/a.jpg", "mimetype" => "image/jpeg"}
+      })
+
+    Map.put(event, "payload", payload)
+  end
+
+  test "a photo from an authorized leader is queued for storing, twice only once", %{
+    conn: conn,
+    org: org
+  } do
+    authorize!(org)
+    assert deliver(conn, photo_event(org)) |> response(200)
+    assert deliver(build_conn(), photo_event(org)) |> response(200)
+
+    assert [_one] = all_enqueued(worker: ReportesCm.Reports.Workers.StorePhoto)
+    assert reports(org) == []
+  end
+
+  test "a photo from someone not authorized is dropped", %{conn: conn, org: org} do
+    assert deliver(conn, photo_event(org)) |> response(200)
+    refute_enqueued(worker: ReportesCm.Reports.Workers.StorePhoto)
+  end
+
   test "the same message delivered twice is stored once", %{conn: conn, org: org} do
     authorize!(org)
     event = event_for(org)

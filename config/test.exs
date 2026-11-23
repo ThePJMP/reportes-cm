@@ -66,3 +66,6 @@ config :reportes_cm, ReportesCm.AI.Anthropic,
   req_options: [plug: {Req.Test, ReportesCm.AI.Anthropic}]
 
 config :reportes_cm, ReportesCm.Vault, key: "XID6egXZIfYlUUSHkLvIdhjZz8XDTu9qj8blpuCFgf4="
+
+config :reportes_cm, ReportesCm.Storage,
+  root: Path.join(System.tmp_dir!(), "reportes_cm_test_storage")

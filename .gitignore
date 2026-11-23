@@ -38,3 +38,6 @@ npm-debug.log
 
 # Secretos locales (llaves de API)
 .env
+
+# Fotos de los reportes (volumen local)
+/priv/storage/
