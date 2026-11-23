@@ -11,3 +11,4 @@ test/reportes_cm/reports/extractor_test.exs
 test/reportes_cm/reports/pipeline_test.exs
 test/reportes_cm/whatsapp/webhook_test.exs
 test/reportes_cm_web/controllers/waha_webhook_controller_test.exs
+test/reportes_cm/accounts/admin_test.exs

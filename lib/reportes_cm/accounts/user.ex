@@ -35,6 +35,8 @@ defmodule ReportesCm.Accounts.User do
       password :password do
         identity_field :email
         hash_provider AshAuthentication.BcryptProvider
+        # Sin registro público: los usuarios los crea un admin del sistema (mix reportes.admin).
+        registration_enabled? false
 
         resettable do
           sender ReportesCm.Accounts.User.Senders.SendPasswordResetEmail
@@ -137,44 +139,6 @@ defmodule ReportesCm.Accounts.User do
       end
     end
 
-    create :register_with_password do
-      description "Register a new user with a email and password."
-
-      argument :email, :ci_string do
-        allow_nil? false
-      end
-
-      argument :password, :string do
-        description "The proposed password for the user, in plain text."
-        allow_nil? false
-        constraints min_length: 8
-        sensitive? true
-      end
-
-      argument :password_confirmation, :string do
-        description "The proposed password for the user (again), in plain text."
-        allow_nil? false
-        sensitive? true
-      end
-
-      # Sets the email from the argument
-      change set_attribute(:email, arg(:email))
-
-      # Hashes the provided password
-      change AshAuthentication.Strategy.Password.HashPasswordChange
-
-      # Generates an authentication token for the user
-      change AshAuthentication.GenerateTokenChange
-
-      # validates that the password matches the confirmation
-      validate AshAuthentication.Strategy.Password.PasswordConfirmationValidation
-
-      metadata :token, :string do
-        description "A JWT that can be used to authenticate the user."
-        allow_nil? false
-      end
-    end
-
     action :request_password_reset_token do
       description "Send password reset instructions to a user if they exist."
 
@@ -244,6 +208,9 @@ defmodule ReportesCm.Accounts.User do
     end
 
     attribute :confirmed_at, :utc_datetime_usec
+
+    # Solo se cambia desde código de confianza (mix reportes.admin), nunca desde un formulario.
+    attribute :admin, :boolean, allow_nil?: false, default: false
   end
 
   identities do
