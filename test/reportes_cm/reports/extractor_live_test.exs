@@ -25,7 +25,7 @@ defmodule ReportesCm.Reports.ExtractorLiveTest do
     %{
       opts: [
         api_key: key,
-        model: System.get_env("ANTHROPIC_MODEL", "claude-sonnet-5-5"),
+        model: System.get_env("ANTHROPIC_MODEL", "claude-sonnet-5"),
         req_options: []
       ]
     }
