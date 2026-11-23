@@ -16,15 +16,18 @@ defmodule ReportesCm.ChurchMetrics.History do
   @doc "`week_reference` de CM que contiene `date`."
   def week_reference(%Date{} = date), do: @epoch_week + div(Date.diff(date, @epoch_date), 7)
 
-  @doc "Trae las últimas `weeks` semanas (incluida la actual) y las guarda. `{:ok, n_registros}`."
-  def sync(org, weeks \\ 13, today \\ Date.utc_today()) do
+  # El historial anterior no interesa: solo se importa desde esta fecha.
+  @since ~D[2026-06-07]
+
+  @doc "Trae y guarda los registros desde `since` hasta hoy. `{:ok, n_registros}`."
+  def sync(org, since \\ @since, today \\ Date.utc_today()) do
     org = Ash.load!(org, [:cm_api_key], authorize?: false)
     creds = %{email: org.cm_email, api_key: org.cm_api_key}
-    current = week_reference(today)
 
-    Enum.reduce_while((current - weeks + 1)..current, {:ok, 0}, fn week, {:ok, total} ->
+    Enum.reduce_while(week_reference(since)..week_reference(today), {:ok, 0}, fn week,
+                                                                                 {:ok, total} ->
       with {:ok, records} <- Client.list_records(creds, week),
-           inputs = records |> Enum.flat_map(&attrs(&1, org)),
+           inputs = records |> Enum.flat_map(&attrs(&1, org)) |> Enum.reject(&before?(&1, since)),
            %{status: :success} <- save(inputs) do
         {:cont, {:ok, total + length(inputs)}}
       else
@@ -33,6 +36,8 @@ defmodule ReportesCm.ChurchMetrics.History do
       end
     end)
   end
+
+  defp before?(%{service_at: at}, since), do: Date.compare(DateTime.to_date(at), since) == :lt
 
   defp save(inputs) do
     Ash.bulk_create(inputs, CmRecord, :upsert, authorize?: false, return_errors?: true)
