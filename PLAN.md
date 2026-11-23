@@ -92,7 +92,7 @@ WAHA ──webhook (HMAC)──► POST /webhooks/waha
 ### 4.1 Recursos (Ash)
 | Recurso | Para qué |
 |---|---|
-| `Settings` | correo y llave de Church Metrics, URL/llave/sesión de WAHA, `chat_id` del grupo, llave de Anthropic, zona horaria. Llaves cifradas. |
+| `Settings` (instalación, 1 fila) | llave y modelo de Anthropic; llave cifrada, solo admin. Lo de Church Metrics/WAHA vive en `Organization`. |
 | `Cm.Campus`, `Cm.Category`, `Cm.ServiceTime` | copia local sincronizada desde la API (id, nombre, zona horaria). |
 | `CampusMapping` | campus → alias como lo escriben los líderes («Olivos», «Célula de Pablo»), teléfonos de sus líderes, service time por defecto. |
 | `RoleMapping` | por organización: rol como lo escriben los líderes («sublíder», «anfitriona») + sinónimos → categoría de Church Metrics. Varios roles por categoría. Las categorías **no** están en el código: salen de la sincronización de cada organización. |

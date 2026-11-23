@@ -5,7 +5,11 @@ hacerlos pasar sin cambiar lo que prueban** (si un test tiene un error real, se
 corrige y se explica en el commit). Reportes reales: `test/fixtures/reportes_reales.md`.
 
 ## Decisiones tomadas
-- Una llave de Anthropic por instalación (`ANTHROPIC_API_KEY`), no por organización.
+- Una llave y un modelo de Anthropic por instalación, no por organización. Viven en BD
+  (`Setup.Settings`, una fila; llave cifrada con AshCloak) y los sube un admin desde la UI.
+  `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` son un override opcional por entorno (tienen prioridad).
+- Admin = `User.admin`. El registro público está cerrado; el primero se crea con
+  `ADMIN_PASSWORD=... mix reportes.admin EMAIL`.
 - La organización se identifica por `waha_session` (único).
 - Categorías en 0 se envían a Church Metrics; la respuesta del bot no las muestra.
 - «El modelo propone, el código decide»: Claude solo extrae conteos por rol;
