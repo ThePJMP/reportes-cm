@@ -8,8 +8,8 @@ defmodule ReportesCm.Reports.Parser do
 
   alias ReportesCm.Reports.Resolver
 
-  @header_words ~w(reporte reportes asistencia de del la el grupo celula campus semanal)
-  @greeting ~r/^(buen[oa]s?|hola|saludos|gracias|bendiciones)\b/iu
+  @header_words ~w(reporte reportes asistencia de del la el grupo celula campus semanal buenas noches
+    dias tardes hola comparto)
 
   @doc "→ `{:ok, extraction}` | `:fallback`."
   def parse(text, mapping) when is_binary(text) do
@@ -53,7 +53,7 @@ defmodule ReportesCm.Reports.Parser do
   defp clean(line) do
     line
     |> String.replace(~r/\([^)]*\)/u, "")
-    |> String.replace(~r/^[\s\-•*_~.:,;]+|[\s\-•*_~.:,;]+$/u, "")
+    |> String.replace(~r/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/u, "")
   end
 
   defp classify(line, index, mapping) do
@@ -61,17 +61,26 @@ defmodule ReportesCm.Reports.Parser do
       match = role_line(line, index) ->
         match
 
-      match = Regex.run(~r/^total\b\D*(\d+)\D*$/iu, line) ->
-        {:total, String.to_integer(Enum.at(match, 1))}
+      match = total_line(line) ->
+        match
 
       campus = find_campus(line, mapping) ->
         campus
 
-      Regex.match?(@greeting, line) ->
+      greeting?(line) ->
         :ignore
 
       true ->
         :unknown
+    end
+  end
+
+  # «Total 8 personas» o «11 en total».
+  defp total_line(line) do
+    case Regex.run(~r/^total\b\D*(\d+)\D*$|^(\d+)\s+en\s+total$/iu, line) do
+      [_, n] -> {:total, String.to_integer(n)}
+      [_, "", n] -> {:total, String.to_integer(n)}
+      _ -> nil
     end
   end
 
@@ -109,6 +118,10 @@ defmodule ReportesCm.Reports.Parser do
       _ -> nil
     end
   end
+
+  # Saludos y encabezados sin campus: solo palabras de relleno.
+  defp greeting?(line),
+    do: Enum.all?(String.split(line), &(Resolver.normalize(&1) in @header_words))
 
   # La línea del campus solo puede llevar palabras de encabezado además del nombre.
   defp header?(words, written) do

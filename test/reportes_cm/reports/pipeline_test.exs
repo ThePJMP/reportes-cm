@@ -34,6 +34,9 @@ defmodule ReportesCm.Reports.PipelineTest do
     %{org: org, ids: category_ids()}
   end
 
+  # Un texto que el parser determinista no reconoce, para ejercitar el camino de Claude.
+  defp free_form(text), do: text <> "\nBendiciones hermanos"
+
   defp receive!(org, text) do
     {:ok, report} =
       Reports.receive_message(org, %Message{
@@ -116,6 +119,7 @@ defmodule ReportesCm.Reports.PipelineTest do
   describe "a report that names no group" do
     test "uses the leader's default campus", %{org: org} do
       %{text: text, extraction: extraction} = report(5)
+      text = free_form(text)
       stub_claude(update_in(extraction, ["groups", Access.at(0)], &Map.put(&1, "group", nil)))
       report = receive!(org, text)
 
@@ -142,6 +146,7 @@ defmodule ReportesCm.Reports.PipelineTest do
   describe "a report for another campus than the leader's" do
     setup %{org: org} do
       %{text: text, extraction: extraction} = report(5)
+      text = free_form(text)
       stub_claude(extraction)
       report = receive!(org, text)
 
@@ -187,6 +192,7 @@ defmodule ReportesCm.Reports.PipelineTest do
   describe "a report sent privately" do
     setup %{org: org} do
       %{text: text, extraction: extraction} = report(5)
+      text = free_form(text)
       stub_claude(extraction)
 
       {:ok, report} =
@@ -231,6 +237,7 @@ defmodule ReportesCm.Reports.PipelineTest do
   describe "a good report" do
     setup %{org: org} do
       %{text: text, extraction: extraction} = report(5)
+      text = free_form(text)
       stub_claude(extraction)
       %{report: receive!(org, text)}
     end
