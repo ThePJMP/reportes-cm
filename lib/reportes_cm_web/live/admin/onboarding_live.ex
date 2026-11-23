@@ -113,17 +113,12 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   def handle_event("save_cm", %{"cm" => params}, socket) do
     attrs = params |> Map.take(~w(name timezone cm_email cm_api_key)) |> present()
 
-    with {:ok, org} <- upsert(socket.assigns.org, attrs),
-         {:ok, counts} <- Sync.run(org) do
+    with {:ok, org} <- save_org(socket.assigns.org, attrs),
+         {:ok, counts} <- sync(org) do
       {:noreply, socket |> load() |> assign(sync: counts, step: 4)}
     else
-      {:error, %Ash.Error.Invalid{}} ->
-        {:noreply, put_flash(socket, :error, "Revisa nombre y zona horaria")}
-
-      {:error, reason} ->
-        # Sin detalle de la respuesta: podría traer datos de la cuenta.
-        {:noreply,
-         socket |> load() |> put_flash(:error, "No se pudo sincronizar: #{error_kind(reason)}")}
+      {:error, message} ->
+        {:noreply, socket |> load() |> put_flash(:error, message)}
     end
   end
 
@@ -134,6 +129,37 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   end
 
   # ── Datos ──────────────────────────────────────────────────────────────────
+
+  defp save_org(org, attrs) do
+    case upsert(org, attrs) do
+      {:ok, org} ->
+        {:ok, org}
+
+      {:error, error} ->
+        fields = error |> Ash.Error.to_ash_error() |> field_errors()
+        {:error, "No se pudo guardar los datos (#{fields})"}
+    end
+  end
+
+  # Sync usa funciones con `!`: un fallo de base de datos llega como excepción.
+  defp sync(org) do
+    case Sync.run(org) do
+      {:ok, counts} -> {:ok, counts}
+      {:error, reason} -> {:error, "No se pudo sincronizar: #{error_kind(reason)}"}
+    end
+  rescue
+    e -> {:error, "No se pudo sincronizar: #{e |> Exception.message() |> String.slice(0, 200)}"}
+  end
+
+  defp field_errors(%{errors: errors}) do
+    errors
+    |> Enum.map(fn e ->
+      "#{Map.get(e, :field, "?")}: #{Exception.message(e) |> String.slice(0, 80)}"
+    end)
+    |> Enum.join("; ")
+  end
+
+  defp field_errors(error), do: Exception.message(error) |> String.slice(0, 200)
 
   defp upsert(nil, attrs) do
     Organization
