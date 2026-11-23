@@ -336,9 +336,14 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                 />
               </form>
               <div class="flex items-center justify-between">
-                <span :if={l.status == :pending} class="badge badge-warning">Pendiente</span>
-                <span :if={l.status == :authorized} class="badge badge-success badge-soft">
-                  Autorizado
+                <span class="flex items-center gap-2">
+                  <span :if={l.phone} id={"leader-phone-#{l.id}"} class="text-sm text-base-content/70">
+                    +{l.phone}
+                  </span>
+                  <span :if={l.status == :pending} class="badge badge-warning">Pendiente</span>
+                  <span :if={l.status == :authorized} class="badge badge-success badge-soft">
+                    Autorizado
+                  </span>
                 </span>
                 <button
                   :if={l.status == :pending}

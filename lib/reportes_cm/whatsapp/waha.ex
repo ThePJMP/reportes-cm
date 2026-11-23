@@ -46,6 +46,33 @@ defmodule ReportesCm.WhatsApp.Waha do
   defp group_id(%{"_serialized" => id}) when is_binary(id), do: id
   defp group_id(_), do: nil
 
+  @doc """
+  Teléfono (solo dígitos) de un chat privado. `@c.us` ya lo trae; `@lid` es un id
+  anónimo y WAHA lo resuelve en `GET /lids/{lid}`. → `{:ok, "5219981234567"}` | `:error`.
+  """
+  def phone(org, chat_id) when is_binary(chat_id) do
+    case String.split(chat_id, "@") do
+      [digits, "c.us"] ->
+        {:ok, digits}
+
+      [_, "lid"] ->
+        creds = %{waha_url: org.waha_url, waha_api_key: org.waha_api_key}
+
+        path =
+          "/api/#{URI.encode_www_form(org.waha_session)}/lids/#{URI.encode_www_form(chat_id)}"
+
+        with {:ok, %{"pn" => pn}} when is_binary(pn) <- get(creds, path),
+             [digits, "c.us"] <- String.split(pn, "@") do
+          {:ok, digits}
+        else
+          _ -> :error
+        end
+
+      _ ->
+        :error
+    end
+  end
+
   defp get(creds, path), do: call(creds, :get, path, [])
 
   defp call(%{waha_url: url, waha_api_key: key}, method, path, extra) do
