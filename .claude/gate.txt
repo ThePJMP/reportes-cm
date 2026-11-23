@@ -17,3 +17,4 @@ test/reportes_cm/setup/settings_test.exs
 test/reportes_cm_web/live/admin/settings_live_test.exs
 test/reportes_cm_web/live/admin/organization_live_test.exs
 test/reportes_cm_web/live/admin/onboarding_live_test.exs
+test/reportes_cm_web/time_zones_test.exs

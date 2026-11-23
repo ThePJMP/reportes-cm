@@ -484,11 +484,12 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           label="Nombre de la iglesia"
         />
         <.input
-          type="text"
+          type="select"
           id="cm_timezone"
           name="cm[timezone]"
           value={(@org && @org.timezone) || "America/Mexico_City"}
           label="Zona horaria"
+          options={ReportesCmWeb.TimeZones.options(@org && @org.timezone)}
         />
       </div>
       <.input
