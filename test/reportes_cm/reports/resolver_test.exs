@@ -207,7 +207,9 @@ defmodule ReportesCm.Reports.ResolverTest do
       for date <- ["2026-11-27", "2026-11-01"] do
         assert [{:needs_review, %{reasons: [:invalid_date]}}] =
                  Resolver.resolve(
-                   extraction([group(%{"date" => date, "roles" => %{"joven" => 1}, "total" => 1})]),
+                   extraction([
+                     group(%{"date" => date, "roles" => %{"joven" => 1}, "total" => 1})
+                   ]),
                    mapping,
                    @received_at
                  ),
