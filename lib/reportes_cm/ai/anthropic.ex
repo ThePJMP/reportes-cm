@@ -9,7 +9,8 @@ defmodule ReportesCm.AI.Anthropic do
   require Logger
 
   @url "https://api.anthropic.com/v1/messages"
-  @default_model "claude-sonnet-5-5"
+  # Sonnet 5.5 / Opus 5.5 / Fable 5.x rechazan tool_choice forzado (400); Sonnet 5 lo admite.
+  @default_model "claude-sonnet-5"
 
   @doc "POST /v1/messages. → `{:ok, body}` | `{:error, {:http, status}}` | `{:error, exception}`."
   def messages(params, opts \\ []) do
