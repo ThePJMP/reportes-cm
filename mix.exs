@@ -45,6 +45,7 @@ defmodule ReportesCm.MixProject do
       {:picosat_elixir, "~> 0.2"},
       {:sourceror, "~> 1.8", only: [:dev, :test]},
       {:oban, "~> 2.0"},
+      {:tz, "~> 0.28"},
       {:ash_cloak, "~> 0.5"},
       {:ash_oban, "~> 0.10"},
       {:ash_authentication_phoenix, "~> 2.0"},

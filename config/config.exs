@@ -9,6 +9,9 @@ import Config
 
 config :ash_oban, pro?: false
 
+# Base de zonas horarias para convertir a la zona IANA de cada organización.
+config :elixir, :time_zone_database, Tz.TimeZoneDatabase
+
 config :reportes_cm, Oban,
   engine: Oban.Engines.Basic,
   notifier: Oban.Notifiers.Postgres,
