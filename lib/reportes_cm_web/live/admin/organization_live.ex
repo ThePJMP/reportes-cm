@@ -129,7 +129,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
+    <Layouts.app flash={@flash} active={:organization}>
       <div class="mx-auto max-w-2xl py-10">
         <.link
           id="open-wizard"
@@ -141,9 +141,6 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
             <span class="text-base-content/60">Esta página es para ajustes avanzados.</span>
           </span>
           <.icon name="hero-arrow-right" class="size-5" />
-        </.link>
-        <.link id="open-mapping" navigate={~p"/admin/mapping"} class="link mb-4 inline-block text-sm">
-          Mapeo de campus y roles →
         </.link>
         <h1 class="text-2xl font-semibold mb-2">Organización</h1>
         <p class="mb-6 text-sm">

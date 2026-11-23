@@ -45,7 +45,7 @@ defmodule ReportesCmWeb.Admin.SettingsLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
+    <Layouts.app flash={@flash} active={:settings}>
       <div class="mx-auto max-w-xl py-10">
         <h1 class="text-2xl font-semibold mb-6">Ajustes de Anthropic</h1>
 

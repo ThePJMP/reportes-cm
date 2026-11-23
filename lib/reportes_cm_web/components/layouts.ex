@@ -31,38 +31,57 @@ defmodule ReportesCmWeb.Layouts do
     default: nil,
     doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
 
+  attr :active, :atom, default: nil, doc: "sección del menú que se resalta"
+
   slot :inner_block, required: true
 
+  @nav [
+    leaders: {"Líderes", "/admin/leaders", "hero-user-group"},
+    review: {"Revisión", "/admin/review", "hero-inbox"},
+    config: {"Configuración", "/admin/config", "hero-adjustments-horizontal"},
+    organization: {"Organización", "/admin/organization", "hero-building-office"},
+    settings: {"Ajustes", "/admin/settings", "hero-cog-6-tooth"}
+  ]
+
   def app(assigns) do
+    assigns = assign(assigns, :nav, @nav)
+
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8">
-      <div class="flex-1">
-        <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={~p"/images/logo.svg"} width="36" />
-          <span class="text-sm font-semibold">v{Application.spec(:phoenix, :vsn)}</span>
-        </a>
-      </div>
-      <div class="flex-none">
-        <ul class="flex px-1 space-x-4 items-center">
-          <li>
-            <a href="https://phoenixframework.org/" class="btn btn-ghost">Website</a>
-          </li>
-          <li>
-            <a href="https://github.com/phoenixframework/phoenix" class="btn btn-ghost">GitHub</a>
-          </li>
-          <li>
-            <.theme_toggle />
-          </li>
-          <li>
-            <a href="https://phoenix.hexdocs.pm/overview.html" class="btn btn-primary">
-              Get Started <span aria-hidden="true">&rarr;</span>
-            </a>
-          </li>
-        </ul>
+    <header id="admin-nav" class="border-b border-base-300">
+      <div class="mx-auto flex max-w-4xl items-center gap-2 px-4 py-2 sm:px-6">
+        <.link navigate={~p"/admin/leaders"} class="mr-2 flex items-center gap-2 font-semibold">
+          <img src={~p"/images/logo.svg"} width="28" /> SG Attendance
+        </.link>
+        <nav class="flex flex-1 items-center gap-1 overflow-x-auto" aria-label="Administración">
+          <.link
+            :for={{key, {label, path, icon}} <- @nav}
+            id={"nav-#{key}"}
+            navigate={path}
+            aria-current={if(@active == key, do: "page")}
+            class={[
+              "flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm transition",
+              if(@active == key,
+                do: "bg-primary/10 font-medium text-primary",
+                else: "text-base-content/70 hover:bg-base-200"
+              )
+            ]}
+          >
+            <.icon name={icon} class="size-4" /> {label}
+          </.link>
+        </nav>
+        <.theme_toggle />
+        <.link
+          href={~p"/sign-out"}
+          id="nav-sign-out"
+          class="btn btn-ghost btn-sm"
+          aria-label="Cerrar sesión"
+        >
+          <.icon name="hero-arrow-right-start-on-rectangle" class="size-4" />
+        </.link>
       </div>
     </header>
 
-    <main class="px-4 py-20 sm:px-6 lg:px-8">
+    <main class="px-4 py-8 sm:px-6 lg:px-8">
       <div class="mx-auto max-w-2xl space-y-4">
         {render_slot(@inner_block)}
       </div>
