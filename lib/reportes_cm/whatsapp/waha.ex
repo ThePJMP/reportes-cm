@@ -60,10 +60,13 @@ defmodule ReportesCm.WhatsApp.Waha do
     |> Req.request()
     |> case do
       {:ok, %Req.Response{status: status, body: body}} when status in 200..299 -> {:ok, body}
-      {:ok, %Req.Response{status: status}} -> {:error, {:http, status}}
+      {:ok, %Req.Response{status: status, body: body}} -> {:error, {:http, status, message(body)}}
       {:error, error} -> {:error, error}
     end
   end
+
+  defp message(%{"message" => m}) when is_binary(m), do: m
+  defp message(_), do: nil
 
   @doc """
   Registra en la sesión el webhook hacia `url` (evento `message`, firma HMAC con
@@ -77,11 +80,23 @@ defmodule ReportesCm.WhatsApp.Waha do
 
     with {:ok, %{"config" => config}} <- get(creds, path) do
       ours = %{"url" => url, "events" => ["message"], "hmac" => %{"key" => secret}}
-      others = for w <- config["webhooks"] || [], w["url"] != url, do: w
-      config = Map.put(config || %{}, "webhooks", [ours | others])
-      call(creds, :put, path, json: %{"name" => session, "config" => config})
+      current = config["webhooks"] || []
+
+      # Ya está igual: no se toca (el PUT reinicia la sesión y pide más permisos).
+      if Enum.any?(current, &same_webhook?(&1, url, secret)) do
+        {:ok, :unchanged}
+      else
+        others = for w <- current, w["url"] != url, do: w
+        config = Map.put(config || %{}, "webhooks", [ours | others])
+        call(creds, :put, path, json: %{"name" => session, "config" => config})
+      end
     end
   end
+
+  defp same_webhook?(w, url, secret),
+    do:
+      w["url"] == url and "message" in List.wrap(w["events"]) and
+        get_in(w, ["hmac", "key"]) == secret
 
   @doc "Responde (citando `reply_to`) en `chat_id`. → `{:ok, body}` | `{:error, reason}`."
   def send_text(org, chat_id, text, reply_to) do

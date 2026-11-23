@@ -11,6 +11,10 @@ defmodule ReportesCm.Reports.Mapping do
     categories =
       Category |> for_org(org) |> Ash.Query.filter(active == true) |> Ash.read!(authorize?: false)
 
+    # Las categorías padre solo agrupan (Church Metrics las calcula): no se llenan ni se piden.
+    parents = MapSet.new(for c <- categories, c.parent_cm_id, do: c.parent_cm_id)
+    categories = Enum.reject(categories, &MapSet.member?(parents, &1.cm_id))
+
     roles =
       RoleMapping |> for_org(org) |> Ash.Query.load(:category) |> Ash.read!(authorize?: false)
 

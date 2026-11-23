@@ -46,7 +46,13 @@ defmodule ReportesCm.ChurchMetrics.Sync do
   end
 
   defp category_attrs(c),
-    do: %{cm_id: c["id"], name: c["name"], kind: c["kind"], format: c["format"]}
+    do: %{
+      cm_id: c["id"],
+      name: c["name"],
+      kind: c["kind"],
+      format: c["format"],
+      parent_cm_id: c["parent_id"]
+    }
 
   defp campus_attrs(c) do
     %{

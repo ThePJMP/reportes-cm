@@ -8,8 +8,8 @@ corrige y se explica en el commit). Reportes reales: `test/fixtures/reportes_rea
 - Una llave y un modelo de Anthropic por instalación, no por organización. Viven en BD
   (`Setup.Settings`, una fila; llave cifrada con AshCloak) y los sube un admin desde la UI.
   `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` son un override opcional por entorno (tienen prioridad).
-- Admin = `User.admin`. El registro público está cerrado; el primero se crea con
-  `ADMIN_PASSWORD=... mix reportes.admin EMAIL`.
+- Admin = `User.admin`. El registro público está cerrado; el primero se crea en el
+  asistente `/admin/onboarding` (o con `ADMIN_PASSWORD=... mix reportes.admin EMAIL`).
 - La organización se identifica por `waha_session` (único).
 - Categorías en 0 se envían a Church Metrics; la respuesta del bot no las muestra.
 - «El modelo propone, el código decide»: Claude solo extrae conteos por rol;
@@ -17,6 +17,12 @@ corrige y se explica en el commit). Reportes reales: `test/fixtures/reportes_rea
 - HTTP siempre con `Req`; cada cliente lee `req_options` de su config
   (`config/test.exs` ya pone los stubs de `Req.Test`). Sin reintentos en los
   clientes: los reintentos son de Oban.
+
+## Estado posterior (UI de administración)
+- `/admin/onboarding` (asistente), `/admin/organization`, `/admin/settings`, `/admin/mapping`
+  (roles, alias de campus y bandeja «Por resolver» que reprocesa reportes `:needs_review`).
+- `Waha.configure_webhook/3` no hace PUT si el webhook ya coincide; el PUT reinicia la sesión.
+- Errores HTTP de WAHA: `{:http, status, message}`.
 
 ## Contratos que esperan los tests
 
@@ -76,9 +82,9 @@ campuses: [%{cm_id, name, aliases, service_time_cm_id, time_of_day, cm_timezone}
 
 ### `ReportesCm.Reports.Resolver.resolve(extraction, mapping, received_at)` (T5)
 - `:ignore` o lista de `{:ok, %{campus, date, values: %{category_cm_id => n}, total, correction?}}`
-  / `{:needs_review, %{reasons, group, campus, sum, total, missing, unknown_roles}}`.
+  / `{:needs_review, %{reasons, group, campus, sum, total, unknown_roles}}`.
 - Alias: normalizar (minúsculas, sin acentos, sin espacios ni puntuación); igualdad exacta.
-- Total cuadra → categorías no mencionadas en 0. Sin total y faltan → `:missing_categories`.
+- Categorías no mencionadas → 0 (salvo en correcciones, que solo tocan lo mencionado). Con total, debe cuadrar.
 - Fecha: la del mensaje en la zona de la org; si viene en el texto, solo últimos 14 días.
 
 ### `ReportesCm.Reports.Reply` (T7)

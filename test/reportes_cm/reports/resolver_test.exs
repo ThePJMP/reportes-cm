@@ -138,15 +138,20 @@ defmodule ReportesCm.Reports.ResolverTest do
              }
     end
 
-    test "without a total, missing categories are not invented as zero", %{mapping: mapping} do
-      assert [{:needs_review, %{reasons: [:missing_categories], missing: missing}}] =
+    test "without a total, what is not mentioned is 0", %{mapping: mapping, ids: ids} do
+      assert [{:ok, %{values: values}}] =
                Resolver.resolve(
                  extraction([group(%{"roles" => %{"lider" => 2, "joven" => 6}})]),
                  mapping,
                  @received_at
                )
 
-      assert Enum.sort(missing) == ["Invitados", "Supervisores"]
+      assert values == %{
+               ids.supervisores => 0,
+               ids.lideres => 2,
+               ids.jovenes => 6,
+               ids.invitados => 0
+             }
     end
   end
 

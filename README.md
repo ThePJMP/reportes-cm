@@ -20,6 +20,12 @@ Ready to run in production? Please [check our deployment guides](https://phoenix
 ## Configuración
 
 * `VAULT_KEY` (base64, 32 bytes): cifra las llaves en BD. Obligatoria en prod; si se pierde, las llaves guardadas no se pueden recuperar.
-* Primer administrador (el registro público está cerrado): `ADMIN_PASSWORD=... mix reportes.admin correo@ejemplo.com`.
+* Primer administrador (el registro público está cerrado): abre `/admin/onboarding`; mientras no exista ninguno, el paso 0 del asistente lo crea. Alternativa: `ADMIN_PASSWORD=... mix reportes.admin correo@ejemplo.com`.
 * Llave y modelo de Anthropic: los sube el admin en `/admin/settings` (BD, cifrados). Opcional: `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` por entorno y tienen prioridad. Modelos soportados: `claude-sonnet-5`, `claude-opus-5` (los 5.5 rechazan `tool_choice` forzado).
 * Pruebas con la API real: `mix test --only live` (requiere `ANTHROPIC_API_KEY`).
+
+## Puesta en marcha (admin)
+
+1. `/admin/onboarding`: asistente de 6 pasos (cuenta, Claude, WhatsApp/WAHA, Church Metrics, webhook, listo). Cada paso se guarda al avanzar; las llaves son write-only. `/admin/organization` y `/admin/settings` son los ajustes avanzados.
+2. Webhook: el asistente lo registra en WAHA por API (evento `message`, HMAC sha512) y no hace nada si ya está igual. **Cambiar la configuración de la sesión reinicia la sesión de WAHA y requiere una llave con permiso de administración**; con una llave limitada WAHA responde 403 (entonces se configura a mano en el dashboard de WAHA). WAHA necesita una URL pública: en desarrollo un túnel (`cloudflared tunnel --url http://localhost:4000`), cuya URL cambia al reiniciarlo.
+3. `/admin/mapping`: roles → categorías de Church Metrics y alias de campus. Sin roles, todo reporte queda en revisión. Los nombres de campus y los roles desconocidos de reportes en revisión aparecen en «Por resolver»: al asignarlos se aprenden y el reporte se reprocesa (solo los `needs_review` sin nada publicado, para no duplicar registros).

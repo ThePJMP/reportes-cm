@@ -1,0 +1,162 @@
+defmodule ReportesCmWeb.Admin.MappingLiveTest do
+  use ReportesCmWeb.ConnCase, async: false
+
+  import Phoenix.LiveViewTest
+
+  alias ReportesCm.{Accounts, Setup}
+  alias ReportesCm.Setup.{Campus, Category, RoleMapping}
+
+  defp log_in(conn, email) do
+    strategy = AshAuthentication.Info.strategy!(ReportesCm.Accounts.User, :password)
+
+    {:ok, user} =
+      AshAuthentication.Strategy.action(strategy, :sign_in, %{
+        "email" => email,
+        "password" => "supersecreta1"
+      })
+
+    conn
+    |> Phoenix.ConnTest.init_test_session(%{})
+    |> AshAuthentication.Plug.Helpers.store_in_session(user)
+  end
+
+  test "anonymous users are sent to sign in", %{conn: conn} do
+    assert {:error, {:redirect, %{to: "/sign-in"}}} = live(conn, "/admin/mapping")
+  end
+
+  test "admin saves campus aliases and adds/removes a role", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+
+    campus =
+      Setup.upsert_campus!(%{organization_id: org.id, cm_id: 1, name: "SG Oak"},
+        authorize?: false
+      )
+
+    category =
+      Setup.upsert_category!(
+        %{
+          organization_id: org.id,
+          cm_id: 9,
+          name: "Adultos",
+          kind: "Attendance",
+          format: "number"
+        },
+        authorize?: false
+      )
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/mapping")
+
+    view
+    |> form("#campus-#{campus.id}", campus: %{aliases: " oak , SG Oa "})
+    |> render_submit()
+
+    assert [%{aliases: ["oak", "SG Oa"]}] = Ash.read!(Campus, authorize?: false)
+
+    view
+    |> form("#role-form",
+      role: %{label: "Líderes", category_id: category.id, synonyms: "lideres, líder"}
+    )
+    |> render_submit()
+
+    assert [%{key: "lideres", label: "Líderes", synonyms: ["lideres", "líder"]} = role] =
+             Ash.read!(RoleMapping, authorize?: false)
+
+    assert has_element?(view, "#role-#{role.id}")
+    assert [%Category{}] = Ash.read!(Category, authorize?: false)
+
+    view |> element("#role-#{role.id} button") |> render_click()
+    assert [] = Ash.read!(RoleMapping, authorize?: false)
+  end
+
+  test "inbox assigns an unknown group and role, then requeues the report", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+
+    campus =
+      Setup.upsert_campus!(%{organization_id: org.id, cm_id: 1, name: "SG Oak"},
+        authorize?: false
+      )
+
+    category =
+      Setup.upsert_category!(
+        %{
+          organization_id: org.id,
+          cm_id: 9,
+          name: "Jóvenes",
+          kind: "Attendance",
+          format: "number"
+        },
+        authorize?: false
+      )
+
+    report =
+      ReportesCm.Reports.Report
+      |> Ash.Changeset.for_create(:receive, %{
+        organization_id: org.id,
+        message_id: "m1",
+        chat_id: "1@g.us",
+        text: "HdC 3 apoyo",
+        received_at: DateTime.utc_now()
+      })
+      |> Ash.create!(authorize?: false)
+
+    report =
+      Ash.update!(
+        report,
+        %{
+          status: :needs_review,
+          review: %{
+            "items" => [
+              %{
+                "group" => "HdC",
+                "reasons" => ["unknown_group"]
+              }
+            ]
+          }
+        },
+        authorize?: false
+      )
+
+    role_report =
+      ReportesCm.Reports.Report
+      |> Ash.Changeset.for_create(:receive, %{
+        organization_id: org.id,
+        message_id: "m2",
+        chat_id: "1@g.us",
+        text: "SG Oak 3 apoyo",
+        received_at: DateTime.utc_now()
+      })
+      |> Ash.create!(authorize?: false)
+      |> Ash.update!(
+        %{
+          status: :needs_review,
+          review: %{
+            "items" => [
+              %{
+                "group" => "SG Oak",
+                "reasons" => ["unknown_role"],
+                "unknown_roles" => ["apoyo"]
+              }
+            ]
+          }
+        },
+        authorize?: false
+      )
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/mapping")
+    assert has_element?(view, "#review-inbox")
+
+    view |> form("#pending-group-0", campus_id: campus.id) |> render_submit()
+    assert [%{aliases: ["HdC"]}] = Ash.read!(Campus, authorize?: false)
+
+    assert %{status: :received} =
+             Ash.get!(ReportesCm.Reports.Report, report.id, authorize?: false)
+
+    view |> form("#pending-role-0", category_id: category.id) |> render_submit()
+    assert [%{key: "apoyo", label: "apoyo"}] = Ash.read!(RoleMapping, authorize?: false)
+
+    assert %{status: :received} =
+             Ash.get!(ReportesCm.Reports.Report, role_report.id, authorize?: false)
+  end
+end

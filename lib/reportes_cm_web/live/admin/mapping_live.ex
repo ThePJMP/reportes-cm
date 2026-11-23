@@ -1,0 +1,379 @@
+defmodule ReportesCmWeb.Admin.MappingLive do
+  @moduledoc """
+  Mapeo (solo admin): alias de cada campus (cómo lo nombran en los reportes) y roles
+  → categorías de Church Metrics. Sin esto el resolver marca todo como revisión.
+  """
+  use ReportesCmWeb, :live_view
+
+  require Ash.Query
+
+  on_mount {ReportesCmWeb.LiveUserAuth, :live_admin_required}
+
+  alias ReportesCm.Reports.Report
+  alias ReportesCm.Reports.Resolver
+  alias ReportesCm.Reports.Workers.ParseReport
+  alias ReportesCm.Setup
+  alias ReportesCm.Setup.{Campus, Category, Organization, RoleMapping}
+
+  @impl true
+  def mount(_params, _session, socket), do: {:ok, load(socket)}
+
+  @impl true
+  def handle_event("save_aliases", %{"campus" => %{"id" => id, "aliases" => text}}, socket) do
+    campus = Enum.find(socket.assigns.campuses, &(&1.id == id))
+
+    if campus do
+      Setup.map_campus!(campus, %{aliases: split(text)}, authorize?: false)
+      {:noreply, socket |> load() |> put_flash(:info, "Alias de #{campus.name} guardados")}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("add_role", %{"role" => p}, %{assigns: %{org: org}} = socket) do
+    label = String.trim(p["label"])
+    key = slug(label)
+
+    result =
+      if key == "" or p["category_id"] in [nil, ""],
+        do: :invalid,
+        else:
+          Setup.create_role_mapping(
+            %{
+              organization_id: org.id,
+              key: key,
+              label: label,
+              synonyms: split(p["synonyms"]),
+              category_id: p["category_id"]
+            },
+            authorize?: false
+          )
+
+    case result do
+      {:ok, _} -> {:noreply, socket |> load() |> put_flash(:info, "Rol agregado")}
+      _ -> {:noreply, put_flash(socket, :error, "Indica un nombre y una categoría (sin repetir)")}
+    end
+  end
+
+  # Bandeja: un nombre de grupo desconocido pasa a ser alias de un campus.
+  def handle_event("assign_group", %{"name" => name, "campus_id" => id}, socket) do
+    campus = Enum.find(socket.assigns.campuses, &(&1.id == id))
+
+    if campus do
+      Setup.map_campus!(campus, %{aliases: Enum.uniq(campus.aliases ++ [name])},
+        authorize?: false
+      )
+
+      n = requeue(socket.assigns.pending, &mentions?(&1, "unknown_group", "group", name))
+
+      {:noreply,
+       socket |> load() |> put_flash(:info, requeued_msg("«#{name}» → #{campus.name}", n))}
+    else
+      {:noreply, put_flash(socket, :error, "Elige un campus")}
+    end
+  end
+
+  # Bandeja: un rol desconocido se crea apuntando a la categoría elegida.
+  def handle_event("assign_role", %{"label" => label, "category_id" => cat}, socket) do
+    result =
+      if cat == "",
+        do: :invalid,
+        else:
+          Setup.create_role_mapping(
+            %{
+              organization_id: socket.assigns.org.id,
+              key: slug(label),
+              label: label,
+              synonyms: [],
+              category_id: cat
+            },
+            authorize?: false
+          )
+
+    case result do
+      {:ok, _} ->
+        n = requeue(socket.assigns.pending, &mentions_role?(&1, label))
+        {:noreply, socket |> load() |> put_flash(:info, requeued_msg("Rol «#{label}»", n))}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "Elige una categoría (o el rol ya existe)")}
+    end
+  end
+
+  def handle_event("retry_failed", _, socket) do
+    n = requeue(socket.assigns.failed, fn _ -> true end)
+    {:noreply, socket |> load() |> put_flash(:info, "Se reprocesan #{n} reporte(s)")}
+  end
+
+  def handle_event("delete_role", %{"id" => id}, socket) do
+    role = Enum.find(socket.assigns.roles, &(&1.id == id))
+    if role, do: Ash.destroy!(role, authorize?: false)
+    {:noreply, load(socket)}
+  end
+
+  # Solo reportes sin nada publicado (`:needs_review`): reprocesar uno parcial duplicaría registros.
+  defp requeue(pending, matches?) do
+    for report <- pending, matches?.(report) do
+      Ash.update!(report, %{status: :received}, authorize?: false)
+      Oban.insert!(ParseReport.new(%{report_id: report.id}))
+    end
+    |> length()
+  end
+
+  defp requeued_msg(what, 0), do: "#{what} guardado"
+  defp requeued_msg(what, n), do: "#{what} guardado; se reprocesan #{n} reporte(s)"
+
+  defp items(report), do: (report.review || %{})["items"] || []
+
+  defp mentions?(report, reason, field, value),
+    do: Enum.any?(items(report), &(reason in &1["reasons"] and &1[field] == value))
+
+  defp mentions_role?(report, label),
+    do: Enum.any?(items(report), &(label in (&1["unknown_roles"] || [])))
+
+  # Nombres de grupo / roles que siguen sin resolver con el mapeo actual.
+  defp unresolved_groups(pending, campuses) do
+    known =
+      for c <- campuses, n <- [c.name | c.aliases], into: MapSet.new(), do: Resolver.normalize(n)
+
+    for r <- pending,
+        i <- items(r),
+        "unknown_group" in i["reasons"],
+        is_binary(i["group"]),
+        not MapSet.member?(known, Resolver.normalize(i["group"])),
+        uniq: true,
+        do: i["group"]
+  end
+
+  defp unresolved_roles(pending, roles) do
+    known =
+      for r <- roles,
+          n <- [r.key, r.label | r.synonyms],
+          into: MapSet.new(),
+          do: Resolver.normalize(n)
+
+    for r <- pending,
+        i <- items(r),
+        label <- i["unknown_roles"] || [],
+        not MapSet.member?(known, Resolver.normalize(label)),
+        uniq: true,
+        do: label
+  end
+
+  defp split(text),
+    do: (text || "") |> String.split(",") |> Enum.map(&String.trim/1) |> Enum.reject(&(&1 == ""))
+
+  # Clave estable para el esquema de Claude: minúsculas, sin acentos, a-z0-9_.
+  defp slug(label) do
+    label
+    |> :unicode.characters_to_nfd_binary()
+    |> String.replace(~r/\p{Mn}/u, "")
+    |> String.downcase()
+    |> String.replace(~r/[^a-z0-9]+/, "_")
+    |> String.trim("_")
+  end
+
+  defp load(socket) do
+    org = Ash.read!(Organization, authorize?: false) |> List.first()
+
+    {campuses, categories, roles} =
+      if org do
+        scoped = fn r -> r |> Ash.Query.filter(organization_id == ^org.id) end
+
+        {Campus
+         |> scoped.()
+         |> Ash.Query.filter(active == true)
+         |> Ash.Query.sort(:name)
+         |> Ash.read!(authorize?: false),
+         Category
+         |> scoped.()
+         |> Ash.Query.filter(active == true)
+         |> Ash.Query.sort(:name)
+         |> Ash.read!(authorize?: false),
+         RoleMapping
+         |> scoped.()
+         |> Ash.Query.sort(:label)
+         |> Ash.Query.load(:category)
+         |> Ash.read!(authorize?: false)}
+      else
+        {[], [], []}
+      end
+
+    pending =
+      if org,
+        do:
+          Report
+          |> Ash.Query.filter(organization_id == ^org.id and status == :needs_review)
+          |> Ash.read!(authorize?: false),
+        else: []
+
+    failed =
+      if org,
+        do:
+          Report
+          |> Ash.Query.filter(organization_id == ^org.id and status == :failed)
+          |> Ash.read!(authorize?: false),
+        else: []
+
+    assign(socket,
+      failed: failed,
+      org: org,
+      campuses: campuses,
+      categories: categories,
+      roles: roles,
+      pending: pending,
+      pending_groups: unresolved_groups(pending, campuses),
+      pending_roles: unresolved_roles(pending, roles)
+    )
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.app flash={@flash}>
+      <div class="mx-auto max-w-2xl space-y-10 py-10">
+        <div>
+          <h1 class="text-2xl font-semibold">Mapeo</h1>
+          <p class="text-sm text-base-content/60">
+            Cómo se nombran campus y roles en los reportes de WhatsApp.
+          </p>
+        </div>
+
+        <section
+          :if={@failed != []}
+          id="failed-reports"
+          class="space-y-2 rounded-xl border border-error/40 bg-error/5 p-4"
+        >
+          <h2 class="text-lg font-semibold">Reportes que no se pudieron procesar</h2>
+          <p class="text-sm">
+            {@failed |> hd() |> Map.get(:review) |> Map.get("error")}
+          </p>
+          <p class="text-sm text-base-content/60">
+            {length(@failed)} reporte(s). Corrige la causa (saldo, llave) y reprocésalos.
+          </p>
+          <button id="retry-failed" phx-click="retry_failed" class="btn btn-sm btn-primary">
+            Reprocesar
+          </button>
+        </section>
+
+        <section
+          :if={@pending_groups != [] or @pending_roles != []}
+          id="review-inbox"
+          class="space-y-3 rounded-xl border border-warning/40 bg-warning/5 p-4"
+        >
+          <h2 class="text-lg font-semibold">Por resolver</h2>
+          <p class="text-sm text-base-content/60">
+            Nombres de reportes en revisión. Al asignarlos se aprenden y el reporte se reprocesa.
+          </p>
+          <form
+            :for={{name, i} <- Enum.with_index(@pending_groups)}
+            id={"pending-group-#{i}"}
+            phx-submit="assign_group"
+            class="flex items-center gap-2"
+          >
+            <input type="hidden" name="name" value={name} />
+            <span class="flex-1 text-sm">Campus «<strong>{name}</strong>»</span>
+            <select name="campus_id" class="select select-bordered select-sm">
+              <option value="">¿Qué campus es?</option>
+              <option :for={c <- @campuses} value={c.id}>{c.name}</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary">Asignar</button>
+          </form>
+          <form
+            :for={{label, i} <- Enum.with_index(@pending_roles)}
+            id={"pending-role-#{i}"}
+            phx-submit="assign_role"
+            class="flex items-center gap-2"
+          >
+            <input type="hidden" name="label" value={label} />
+            <span class="flex-1 text-sm">Rol «<strong>{label}</strong>»</span>
+            <select name="category_id" class="select select-bordered select-sm">
+              <option value="">¿A qué categoría?</option>
+              <option :for={k <- @categories} value={k.id}>{k.name}</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary">Asignar</button>
+          </form>
+        </section>
+
+        <p :if={@campuses == []} id="mapping-empty" class="rounded-lg bg-warning/10 p-3 text-sm">
+          Aún no hay campus. Sincroniza con Church Metrics en el asistente.
+        </p>
+
+        <section :if={@campuses != []} id="campus-aliases" class="space-y-3">
+          <h2 class="text-lg font-semibold">Alias de campus</h2>
+          <p class="text-sm text-base-content/60">
+            Separados por coma. Se compara el nombre exacto (sin acentos, espacios ni mayúsculas).
+          </p>
+          <.form
+            :for={c <- @campuses}
+            for={%{}}
+            as={:campus}
+            id={"campus-#{c.id}"}
+            phx-submit="save_aliases"
+            class="flex items-end gap-2"
+          >
+            <input type="hidden" name="campus[id]" value={c.id} />
+            <div class="flex-1">
+              <label class="text-sm font-medium" for={"aliases-#{c.id}"}>{c.name}</label>
+              <input
+                id={"aliases-#{c.id}"}
+                name="campus[aliases]"
+                value={Enum.join(c.aliases, ", ")}
+                placeholder="Ej. oak, sg oak"
+                class="input input-bordered w-full"
+              />
+            </div>
+            <button type="submit" class="btn btn-sm">Guardar</button>
+          </.form>
+        </section>
+
+        <section id="roles" class="space-y-3">
+          <h2 class="text-lg font-semibold">Roles → categorías</h2>
+          <ul id="role-list" class="divide-y divide-base-300 rounded-lg border border-base-300">
+            <li :if={@roles == []} class="p-3 text-sm text-base-content/60">Sin roles todavía.</li>
+            <li :for={r <- @roles} id={"role-#{r.id}"} class="flex items-center justify-between p-3">
+              <span class="text-sm">
+                <strong>{r.label}</strong>
+                → {r.category.name}
+                <span :if={r.synonyms != []} class="text-base-content/60">
+                  ({Enum.join(r.synonyms, ", ")})
+                </span>
+              </span>
+              <button
+                phx-click="delete_role"
+                phx-value-id={r.id}
+                data-confirm="¿Quitar este rol?"
+                class="btn btn-ghost btn-xs"
+              >
+                <.icon name="hero-trash" class="size-4" />
+              </button>
+            </li>
+          </ul>
+
+          <.form
+            for={%{}}
+            as={:role}
+            id="role-form"
+            phx-submit="add_role"
+            class="grid gap-2 sm:grid-cols-2"
+          >
+            <input name="role[label]" placeholder="Rol (ej. Líderes)" class="input input-bordered" />
+            <select name="role[category_id]" class="select select-bordered">
+              <option value="">Categoría de Church Metrics</option>
+              <option :for={k <- @categories} value={k.id}>{k.name}</option>
+            </select>
+            <input
+              name="role[synonyms]"
+              placeholder="Sinónimos, separados por coma"
+              class="input input-bordered sm:col-span-2"
+            />
+            <button type="submit" id="add-role" class="btn btn-primary sm:col-span-2">
+              Agregar rol
+            </button>
+          </.form>
+        </section>
+      </div>
+    </Layouts.app>
+    """
+  end
+end

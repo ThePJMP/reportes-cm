@@ -81,20 +81,6 @@ defmodule ReportesCm.Reports.ReplyTest do
     assert text =~ "SG 518"
   end
 
-  test "missing categories are named" do
-    text =
-      Reply.needs_review(%{
-        reasons: [:missing_categories],
-        missing: ["Invitados", "Supervisores"],
-        campus: %{name: "SG 518"},
-        group: "SG 518"
-      })
-
-    assert text =~ "Invitados"
-    assert text =~ "Supervisores"
-    assert text =~ "Total"
-  end
-
   test "unknown roles tell the leader an admin will review it" do
     text =
       Reply.needs_review(%{

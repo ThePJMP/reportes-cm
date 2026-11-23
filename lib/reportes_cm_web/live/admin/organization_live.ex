@@ -142,6 +142,9 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
           </span>
           <.icon name="hero-arrow-right" class="size-5" />
         </.link>
+        <.link id="open-mapping" navigate={~p"/admin/mapping"} class="link mb-4 inline-block text-sm">
+          Mapeo de campus y roles →
+        </.link>
         <h1 class="text-2xl font-semibold mb-2">Organización</h1>
         <p class="mb-6 text-sm">
           URL del webhook para WAHA: <code id="webhook-url">{@webhook_url}</code>
