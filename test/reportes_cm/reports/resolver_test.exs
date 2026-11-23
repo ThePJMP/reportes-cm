@@ -177,6 +177,30 @@ defmodule ReportesCm.Reports.ResolverTest do
                )
     end
 
+    test "naming a different campus than the leader's goes to review", %{mapping: mapping} do
+      own = Enum.find(mapping.campuses, &(&1.cm_id == 221))
+
+      assert [{:needs_review, %{reasons: [:other_campus], own_campus: ^own}}] =
+               Resolver.resolve(
+                 extraction([group(%{"group" => "CJ 518", "roles" => %{"joven" => 3}})]),
+                 mapping,
+                 @received_at,
+                 own
+               )
+    end
+
+    test "naming the leader's own campus is fine", %{mapping: mapping} do
+      own = Enum.find(mapping.campuses, &(&1.cm_id == 518))
+
+      assert [{:ok, %{campus: ^own}}] =
+               Resolver.resolve(
+                 extraction([group(%{"group" => "CJ 518", "roles" => %{"joven" => 3}})]),
+                 mapping,
+                 @received_at,
+                 own
+               )
+    end
+
     test "a group the message does name wins; an unknown one is not replaced", %{
       mapping: mapping
     } do

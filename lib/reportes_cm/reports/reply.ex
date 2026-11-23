@@ -26,6 +26,10 @@ defmodule ReportesCm.Reports.Reply do
     "No reconocí el grupo#{written}. Empieza tu reporte con el nombre de tu grupo y vuelve a enviarlo."
   end
 
+  defp reason(:other_campus, %{own_campus: own}),
+    do:
+      "Tu cuenta está asignada a #{safe(own.name)}. Un admin revisará si puedes reportar a otro campus."
+
   defp reason(:total_mismatch, %{sum: sum, total: total}),
     do: "Los números no cuadran: sumé #{sum} pero el total dice #{total}. Corrígelo y reenvía."
 
