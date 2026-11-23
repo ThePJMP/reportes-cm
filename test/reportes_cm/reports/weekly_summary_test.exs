@@ -52,11 +52,11 @@ defmodule ReportesCm.Reports.WeeklySummaryTest do
     text = WeeklySummary.build(org, ~D[2026-11-23])
 
     assert text =~ "Resumen semanal"
-    assert text =~ "16 nov – 22 nov"
-    assert text =~ "Asistencia total: *17*"
-    assert text =~ "Reportaron 1 de 2 campus"
-    assert text =~ "Sin reporte: CJ 94"
-    assert text =~ "Fuertes: CJ 518 (17)"
+    assert text =~ "_16 nov – 22 nov_"
+    assert text =~ "*Asistencia total: 17*"
+    assert text =~ "*Reportaron 1 de 2 campus*"
+    assert text =~ "*Sin reporte*\n- CJ 94"
+    assert text =~ "*Fuertes*\n- CJ 518: 17 (▲ 1)"
   end
 
   test "nil when the week has no data", %{org: org} do

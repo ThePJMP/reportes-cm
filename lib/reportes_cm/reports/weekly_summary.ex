@@ -30,6 +30,7 @@ defmodule ReportesCm.Reports.WeeklySummary do
   defp local_noon(date, tz),
     do: DateTime.new!(date, ~T[12:00:00], tz) |> DateTime.shift_zone!("Etc/UTC")
 
+  # Formato de WhatsApp: *negrita*, _cursiva_, listas con "- ". Secciones separadas por línea en blanco.
   defp text(net, names) do
     t = net.totals
     missing = for {id, name} <- names, id not in net.captured, do: name
@@ -38,39 +39,48 @@ defmodule ReportesCm.Reports.WeeklySummary do
       Enum.group_by(net.campuses, fn {_, m} -> m.health end, fn {id, m} -> {names[id], m} end)
 
     [
-      "📊 *Resumen semanal* · #{range(net.monday)}",
-      "Asistencia total: *#{n(t.asistencia)}*#{vs(t.asistencia, net.previous_total)}",
-      "Supervisores #{n(t.supervisores)} · Líderes #{n(t.lideres)} · Jóvenes #{n(t.jovenes)} · Invitados #{n(t.invitados)}",
-      "Reportaron #{length(net.captured)} de #{map_size(names)} campus",
-      list("Sin reporte", missing),
-      group("🔴 Deteriorándose", states[:deteriorating]),
-      group("🟠 En observación", states[:watch]),
-      group("🔵 Recuperándose", states[:recovering]),
-      group("🟢 Fuertes", states[:strong]),
+      "📊 *Resumen semanal*\n_#{range(net.monday)}_",
+      "*Asistencia total: #{n(t.asistencia)}*#{vs(t.asistencia, net.previous_total)}",
+      """
+      - Supervisores: #{n(t.supervisores)}
+      - Líderes: #{n(t.lideres)}
+      - Jóvenes: #{n(t.jovenes)}
+      - Invitados: #{n(t.invitados)}\
+      """,
+      "*Reportaron #{length(net.captured)} de #{map_size(names)} campus*",
+      section("⚪", "Sin reporte", missing |> Enum.sort() |> Enum.map(&"- #{&1}")),
+      group("🔴", "Deteriorándose", states[:deteriorating]),
+      group("🟠", "En observación", states[:watch]),
+      group("🔵", "Recuperándose", states[:recovering]),
+      group("🟢", "Fuertes", states[:strong]),
       supervision(net, names)
     ]
     |> Enum.reject(&is_nil/1)
-    |> Enum.join("\n")
+    |> Enum.join("\n\n")
   end
 
-  defp group(_title, nil), do: nil
+  defp section(_icon, _title, []), do: nil
+  defp section(icon, title, lines), do: "#{icon} *#{title}*\n#{Enum.join(lines, "\n")}"
 
-  defp group(title, items) do
-    body =
-      items |> Enum.sort() |> Enum.map_join(", ", fn {name, m} -> "#{name} (#{n(m.current)})" end)
+  defp group(_icon, _title, nil), do: nil
 
-    "#{title}: #{body}"
+  defp group(icon, title, items) do
+    lines =
+      items
+      |> Enum.sort()
+      |> Enum.map(fn {name, m} -> "- #{name}: #{n(m.current)}#{delta(m.change)}" end)
+
+    section(icon, title, lines)
   end
 
-  defp list(_title, []), do: nil
-  defp list(title, names), do: "⚪ #{title}: #{names |> Enum.sort() |> Enum.join(", ")}"
+  defp delta(%{diff: diff}) when diff != 0,
+    do: " (#{if diff > 0, do: "▲", else: "▼"} #{n(abs(diff))})"
+
+  defp delta(_), do: ""
 
   defp supervision(net, names) do
     low = for {id, %{supervision: %{status: :low}}} <- net.campuses, do: names[id]
-
-    if low == [],
-      do: nil,
-      else: "👀 Sin supervisión constante: #{low |> Enum.sort() |> Enum.join(", ")}"
+    section("👀", "Sin supervisión constante", low |> Enum.sort() |> Enum.map(&"- #{&1}"))
   end
 
   defp vs(_now, prev) when prev in [0, 0.0], do: ""
@@ -78,7 +88,7 @@ defmodule ReportesCm.Reports.WeeklySummary do
   defp vs(now, prev) do
     diff = now - prev
 
-    "  #{if diff >= 0, do: "▲", else: "▼"} #{signed(diff)} (#{signed(diff * 100 / prev)}%) vs semana anterior"
+    "\n_#{if diff >= 0, do: "▲", else: "▼"} #{signed(diff)} (#{signed(diff * 100 / prev)}%) vs semana anterior_"
   end
 
   defp signed(v), do: "#{if v >= 0, do: "+", else: "−"}#{n(abs(v))}"
