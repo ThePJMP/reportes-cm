@@ -1,0 +1,101 @@
+defmodule ReportesCm.Reports.Workers.ParseReport do
+  @moduledoc """
+  Claude extrae los conteos, `Resolver` decide. Deja registros pendientes y encola
+  `PublishReport`, o pide revisión, o ignora el mensaje. Si Claude falla devuelve
+  `{:error, _}` y el reporte sigue `:received` para que Oban reintente.
+  """
+  use Oban.Worker, queue: :default, max_attempts: 5
+
+  require Logger
+
+  alias ReportesCm.Reports.{Extractor, Mapping, Reply, Report, ReportRecord, Resolver}
+  alias ReportesCm.Reports.Workers.PublishReport
+  alias ReportesCm.WhatsApp.Waha
+
+  @impl Oban.Worker
+  def perform(%Oban.Job{args: %{"report_id" => id}}) do
+    report = Ash.get!(Report, id, load: :organization, authorize?: false)
+
+    if report.status == :received, do: parse(report), else: :ok
+  end
+
+  defp parse(%{organization: org} = report) do
+    mapping = Mapping.load(org)
+
+    with {:ok, extraction, usage} <- Extractor.extract(report.text, mapping) do
+      attrs = %{
+        extraction: extraction,
+        input_tokens: usage.input_tokens,
+        output_tokens: usage.output_tokens
+      }
+
+      case Resolver.resolve(extraction, mapping, report.received_at) do
+        :ignore -> update(report, Map.put(attrs, :status, :ignored))
+        results -> handle_results(report, org, attrs, results)
+      end
+    end
+  end
+
+  defp handle_results(report, org, attrs, results) do
+    oks = for {:ok, resolution} <- results, do: resolution
+    reviews = for {:needs_review, review} <- results, do: review
+
+    Enum.each(reviews, fn review ->
+      reply(org, report, Reply.needs_review(review))
+    end)
+
+    if oks == [] do
+      update(report, Map.merge(attrs, %{status: :needs_review, review: review_map(reviews)}))
+    else
+      Enum.each(oks, &create_records(report, &1))
+      update(report, Map.merge(attrs, %{status: :parsed, review: review_map(reviews)}))
+      with {:ok, _} <- Oban.insert(PublishReport.new(%{report_id: report.id})), do: :ok
+    end
+  end
+
+  defp create_records(report, %{campus: campus, date: date, values: values}) do
+    for {category_cm_id, value} <- values do
+      Ash.create!(
+        ReportRecord,
+        %{
+          report_id: report.id,
+          campus_cm_id: campus.cm_id,
+          category_cm_id: category_cm_id,
+          service_time_cm_id: campus.service_time_cm_id,
+          date: date,
+          value: value
+        },
+        authorize?: false
+      )
+    end
+  end
+
+  defp update(report, attrs) do
+    report |> Ash.update!(attrs, authorize?: false)
+    :ok
+  end
+
+  defp reply(org, report, text) do
+    case Waha.send_text(org, report.chat_id, text, report.message_id) do
+      {:ok, _} -> :ok
+      {:error, error} -> Logger.warning("No se pudo contestar en WhatsApp: #{inspect(error)}")
+    end
+  end
+
+  # JSON puro para la columna `review`.
+  defp review_map(reviews) do
+    items =
+      for r <- reviews do
+        %{
+          "group" => r.group,
+          "reasons" => Enum.map(r.reasons, &Atom.to_string/1),
+          "sum" => r[:sum],
+          "total" => r[:total],
+          "missing" => r[:missing],
+          "unknown_roles" => r[:unknown_roles]
+        }
+      end
+
+    %{"items" => items}
+  end
+end
