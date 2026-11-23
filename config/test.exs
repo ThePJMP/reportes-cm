@@ -62,7 +62,7 @@ config :reportes_cm, ReportesCm.WhatsApp.Waha,
 
 config :reportes_cm, ReportesCm.AI.Anthropic,
   api_key: "sk-test",
-  model: "test-model",
+  model: "claude-sonnet-5",
   req_options: [plug: {Req.Test, ReportesCm.AI.Anthropic}]
 
 config :reportes_cm, ReportesCm.Vault, key: "XID6egXZIfYlUUSHkLvIdhjZz8XDTu9qj8blpuCFgf4="
