@@ -114,6 +114,27 @@ defmodule ReportesCmWeb.WahaWebhookControllerTest do
     refute_received {:waha, _}
   end
 
+  test "a leader arriving as @lid gets their phone resolved through WAHA", %{
+    conn: conn,
+    org: org
+  } do
+    Req.Test.stub(ReportesCm.WhatsApp.Waha, fn conn ->
+      case conn.method do
+        "GET" -> Req.Test.json(conn, %{"lid" => "99@lid", "pn" => "5219981037406@c.us"})
+        _ -> Req.Test.json(conn, %{})
+      end
+    end)
+
+    assert deliver(conn, event_for(org, chat: "99@lid")) |> response(200)
+    assert [%{chat_id: "99@lid", phone: "5219981037406"}] = leaders(org)
+  end
+
+  test "a @c.us sender already carries the phone", %{conn: conn, org: org} do
+    Req.Test.stub(ReportesCm.WhatsApp.Waha, &Req.Test.json(&1, %{}))
+    assert deliver(conn, event_for(org)) |> response(200)
+    assert [%{phone: "5219981234567"}] = leaders(org)
+  end
+
   test "a revoked leader is ignored silently", %{conn: conn, org: org} do
     org |> authorize!() |> Setup.revoke_leader!(authorize?: false)
 

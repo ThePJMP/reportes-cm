@@ -44,6 +44,13 @@ defmodule ReportesCmWeb.WahaWebhookController do
     end
   end
 
+  defp phone(org, chat_id) do
+    case Waha.phone(org, chat_id) do
+      {:ok, phone} -> phone
+      :error -> nil
+    end
+  end
+
   # Primera vez: queda pendiente y se le avisa una sola vez.
   defp leader(org, message) do
     case Ash.get(Leader, %{organization_id: org.id, chat_id: message.chat_id},
@@ -56,7 +63,12 @@ defmodule ReportesCmWeb.WahaWebhookController do
       {:ok, nil} ->
         leader =
           Setup.request_leader!(
-            %{organization_id: org.id, chat_id: message.chat_id, name: message.name},
+            %{
+              organization_id: org.id,
+              chat_id: message.chat_id,
+              name: message.name,
+              phone: phone(org, message.chat_id)
+            },
             authorize?: false
           )
 

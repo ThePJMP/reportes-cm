@@ -19,7 +19,7 @@ defmodule ReportesCm.Setup.Leader do
 
     # No pisa el estado de quien ya existe (upsert sin campos): solo la crea si falta.
     create :request do
-      accept [:organization_id, :chat_id, :name]
+      accept [:organization_id, :chat_id, :name, :phone]
       upsert? true
       upsert_identity :unique_chat
       upsert_fields []
@@ -43,6 +43,7 @@ defmodule ReportesCm.Setup.Leader do
     attribute :chat_id, :string, allow_nil?: false, public?: true
     attribute :name, :string, public?: true
     attribute :notes, :string, public?: true
+    attribute :phone, :string, public?: true
 
     attribute :status, :atom,
       constraints: [one_of: [:pending, :authorized, :revoked]],
