@@ -100,6 +100,19 @@ defmodule ReportesCmWeb.Admin.MappingLive do
     end
   end
 
+  # Aprobar el campus ajeno: se reprocesa sin la restricción para ese reporte.
+  def handle_event("approve_other_campus", %{"id" => id}, socket) do
+    if report = Enum.find(socket.assigns.other_campus, &(&1.id == id)) do
+      Ash.update!(report, %{status: :received, review: %{"allow_other_campus" => true}},
+        authorize?: false
+      )
+
+      Oban.insert!(ParseReport.new(%{report_id: report.id}))
+    end
+
+    {:noreply, load(socket)}
+  end
+
   def handle_event("retry_failed", _, socket) do
     n = requeue(socket.assigns.failed, fn _ -> true end)
     {:noreply, socket |> load() |> put_flash(:info, "Se reprocesan #{n} reporte(s)")}
@@ -158,6 +171,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
   defp mentions?(report, reason, field, value),
     do: Enum.any?(items(report), &(reason in &1["reasons"] and &1[field] == value))
+
+  defp mentions_reason?(report, reason),
+    do: Enum.any?(items(report), &(reason in &1["reasons"]))
 
   defp mentions_role?(report, label),
     do: Enum.any?(items(report), &(label in (&1["unknown_roles"] || [])))
@@ -267,6 +283,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
       categories: categories,
       roles: roles,
       pending: pending,
+      other_campus: Enum.filter(pending, &mentions_reason?(&1, "other_campus")),
       pending_groups: unresolved_groups(pending, campuses),
       pending_roles: unresolved_roles(pending, roles)
     )
@@ -302,7 +319,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         <p
           :if={
             @live_action == :review and @failed == [] and @pending_groups == [] and
-              @pending_roles == []
+              @pending_roles == [] and @other_campus == []
           }
           id="review-empty"
           class="rounded-lg bg-success/10 p-3 text-sm"
@@ -412,6 +429,33 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           <button id="retry-failed" phx-click="retry_failed" class="btn btn-sm btn-primary">
             Reprocesar
           </button>
+        </section>
+
+        <section
+          :if={@live_action == :review and @other_campus != []}
+          id="other-campus"
+          class="space-y-2 rounded-xl border border-warning/40 bg-warning/5 p-4"
+        >
+          <h2 class="text-lg font-semibold">Reportes de otro campus</h2>
+          <p class="text-sm">
+            El líder nombró un campus distinto al que tiene asignado. Aprueba solo si es correcto.
+          </p>
+          <div
+            :for={r <- @other_campus}
+            id={"other-campus-#{r.id}"}
+            class="flex items-center gap-3 rounded-lg bg-base-100 p-3"
+          >
+            <span class="flex-1 text-sm">
+              «{r.text |> String.split("\n", trim: true) |> List.first() |> String.slice(0, 80)}»
+            </span>
+            <button
+              phx-click="approve_other_campus"
+              phx-value-id={r.id}
+              class="btn btn-sm btn-primary"
+            >
+              Aprobar
+            </button>
+          </div>
         </section>
 
         <section

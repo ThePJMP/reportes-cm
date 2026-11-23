@@ -183,6 +183,37 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     assert %{status: :authorized} = Ash.get!(Setup.Leader, leader.id, authorize?: false)
   end
 
+  test "admin approves a report for another campus", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+
+    report =
+      ReportesCm.Reports.Report
+      |> Ash.Changeset.for_create(:receive, %{
+        organization_id: org.id,
+        message_id: "m-oc",
+        chat_id: "1@lid",
+        text: "CJ 518\n2 líderes",
+        received_at: DateTime.utc_now()
+      })
+      |> Ash.create!(authorize?: false)
+      |> Ash.update!(
+        %{
+          status: :needs_review,
+          review: %{"items" => [%{"group" => "CJ 518", "reasons" => ["other_campus"]}]}
+        },
+        authorize?: false
+      )
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/review")
+    assert has_element?(view, "#other-campus-#{report.id}")
+
+    view |> element("#other-campus-#{report.id} button", "Aprobar") |> render_click()
+
+    assert %{status: :received, review: %{"allow_other_campus" => true}} =
+             Ash.get!(ReportesCm.Reports.Report, report.id, authorize?: false)
+  end
+
   test "admin merges a pending duplicate into the real leader", %{conn: conn} do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     org = ReportesCm.SetupFixtures.organization!()
