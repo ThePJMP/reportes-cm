@@ -98,6 +98,32 @@ defmodule ReportesCm.Reports.PipelineTest do
     end
   end
 
+  describe "a report that names no group" do
+    test "uses the leader's default campus", %{org: org} do
+      %{text: text, extraction: extraction} = report(5)
+      stub_claude(update_in(extraction, ["groups", Access.at(0)], &Map.put(&1, "group", nil)))
+      report = receive!(org, text)
+
+      campus =
+        ReportesCm.Setup.Campus
+        |> Ash.Query.filter(organization_id == ^org.id and cm_id == 221)
+        |> Ash.read_one!(authorize?: false)
+
+      org.id
+      |> then(
+        &ReportesCm.Setup.request_leader!(%{organization_id: &1, chat_id: report.chat_id},
+          authorize?: false
+        )
+      )
+      |> ReportesCm.Setup.set_leader_campus!(%{campus_id: campus.id}, authorize?: false)
+
+      assert :ok = perform_job(ParseReport, %{"report_id" => report.id})
+      assert %{status: status} = reload(report)
+      assert status in [:parsed, :posted]
+      assert records(report) != []
+    end
+  end
+
   describe "a good report" do
     setup %{org: org} do
       %{text: text, extraction: extraction} = report(5)

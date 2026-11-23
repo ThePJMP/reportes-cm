@@ -155,6 +155,43 @@ defmodule ReportesCm.Reports.ResolverTest do
     end
   end
 
+  describe "default campus (the leader's)" do
+    test "is used when the message names no group", %{mapping: mapping} do
+      default = Enum.find(mapping.campuses, &(&1.cm_id == 518))
+
+      assert [{:ok, %{campus: ^default}}] =
+               Resolver.resolve(
+                 extraction([group(%{"group" => nil, "roles" => %{"joven" => 3}})]),
+                 mapping,
+                 @received_at,
+                 default
+               )
+    end
+
+    test "without it, an unnamed group goes to review", %{mapping: mapping} do
+      assert [{:needs_review, %{reasons: [:unknown_group]}}] =
+               Resolver.resolve(
+                 extraction([group(%{"group" => nil, "roles" => %{"joven" => 3}})]),
+                 mapping,
+                 @received_at
+               )
+    end
+
+    test "a group the message does name wins; an unknown one is not replaced", %{
+      mapping: mapping
+    } do
+      default = Enum.find(mapping.campuses, &(&1.cm_id == 518))
+
+      assert [{:needs_review, %{reasons: [:unknown_group]}}] =
+               Resolver.resolve(
+                 extraction([group(%{"group" => "HdC", "roles" => %{"joven" => 3}})]),
+                 mapping,
+                 @received_at,
+                 default
+               )
+    end
+  end
+
   describe "roles" do
     test "several roles add up into one category", %{mapping: mapping, ids: ids} do
       roles = %{"joven" => 4, "apoyo" => 1, "anfitrion" => 2, "lider" => 1, "sublider" => 1}

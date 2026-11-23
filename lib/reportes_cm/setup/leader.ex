@@ -29,6 +29,10 @@ defmodule ReportesCm.Setup.Leader do
       change set_attribute(:status, :authorized)
     end
 
+    update :set_campus do
+      accept [:campus_id]
+    end
+
     update :revoke do
       change set_attribute(:status, :revoked)
     end
@@ -50,6 +54,8 @@ defmodule ReportesCm.Setup.Leader do
 
   relationships do
     belongs_to :organization, ReportesCm.Setup.Organization, allow_nil?: false
+    # Campus por defecto: se usa cuando el mensaje no nombra grupo.
+    belongs_to :campus, ReportesCm.Setup.Campus
   end
 
   identities do
