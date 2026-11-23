@@ -63,6 +63,19 @@ defmodule ReportesCmWeb.Admin.OrganizationLiveTest do
     assert org.waha_api_key == "waha-secreta-1"
   end
 
+  test "admin sets and clears the weekly summary day", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+    assert is_nil(org.summary_day)
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/organization")
+    view |> form("#org-form", org: %{summary_day: "1"}) |> render_submit()
+    assert [%{summary_day: 1}] = Ash.read!(Organization, authorize?: false)
+
+    view |> form("#org-form", org: %{summary_day: ""}) |> render_submit()
+    assert [%{summary_day: nil}] = Ash.read!(Organization, authorize?: false)
+  end
+
   test "discover fills the session and group selectors from WAHA", %{conn: conn} do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     ReportesCm.SetupFixtures.organization!(%{waha_session: "default"})
