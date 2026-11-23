@@ -10,6 +10,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
 
   alias ReportesCm.ChurchMetrics.Sync
   alias ReportesCm.Setup.Organization
+  alias ReportesCm.WhatsApp.Waha
 
   @plain ~w(name timezone cm_email waha_url waha_session report_chat_id)
   @secret ~w(cm_api_key waha_api_key waha_webhook_secret)
@@ -37,6 +38,31 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "No se pudo guardar: revisa los campos")}
     end
+  end
+
+  def handle_event("validate", %{"org" => params}, socket) do
+    {:noreply, assign(socket, :form, to_form(Map.take(params, @plain), as: :org))}
+  end
+
+  # Lista sesiones y grupos con la URL/llave ya guardadas; si WAHA rechaza una
+  # lista (permisos de la clave), ese campo queda como texto.
+  def handle_event("discover", _, %{assigns: %{org: nil}} = socket), do: {:noreply, socket}
+
+  def handle_event("discover", _, socket) do
+    org = socket.assigns.org
+    creds = %{waha_url: org.waha_url, waha_api_key: org.waha_api_key}
+    session = socket.assigns.form.params["waha_session"] || org.waha_session
+
+    sessions = ok_or_empty(Waha.list_sessions(creds))
+    groups = if session in [nil, ""], do: [], else: ok_or_empty(Waha.list_groups(creds, session))
+
+    socket = assign(socket, sessions: sessions, groups: groups)
+
+    if groups == [] and sessions == [],
+      do:
+        {:noreply,
+         put_flash(socket, :error, "No se pudo leer WAHA: revisa URL, clave y permisos")},
+      else: {:noreply, socket}
   end
 
   def handle_event("sync", _, %{assigns: %{org: nil}} = socket), do: {:noreply, socket}
@@ -71,6 +97,19 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
     |> assign(:configured, configured(org))
     |> assign(:webhook_url, ReportesCmWeb.Endpoint.url() <> "/webhooks/waha")
     |> assign(:form, to_form(values, as: :org))
+    |> assign(sessions: [], groups: [])
+  end
+
+  defp ok_or_empty({:ok, list}), do: list
+  defp ok_or_empty(_), do: []
+
+  # Opciones de un select; conserva el valor actual aunque no venga en la lista.
+  defp options(items, current) do
+    items = Enum.map(items, fn %{id: id, name: name} -> {name, id} end)
+
+    if current in [nil, ""] or Enum.any?(items, &(elem(&1, 1) == current)),
+      do: items,
+      else: [{current, current} | items]
   end
 
   defp configured(nil), do: %{}
@@ -88,14 +127,42 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
           URL del webhook para WAHA: <code id="webhook-url">{@webhook_url}</code>
         </p>
 
-        <.form for={@form} id="org-form" phx-submit="save" class="space-y-4">
+        <.form for={@form} id="org-form" phx-change="validate" phx-submit="save" class="space-y-4">
           <.input field={@form[:name]} label="Nombre" />
           <.input field={@form[:timezone]} label="Zona horaria (IANA)" />
           <.input field={@form[:waha_url]} label="URL de WAHA" />
-          <.input field={@form[:waha_session]} label="Sesión de WAHA" />
-          <.input field={@form[:report_chat_id]} label="Chat del grupo (…@g.us)" />
-          <.input field={@form[:cm_email]} label="Correo de Church Metrics" />
           <.secret name="waha_api_key" label="API key de WAHA" set?={@configured["waha_api_key"]} />
+          <button
+            :if={@org}
+            id="discover-waha"
+            type="button"
+            phx-click="discover"
+            class="btn btn-sm"
+          >
+            Cargar sesiones y grupos desde WAHA
+          </button>
+          <%= if @sessions == [] do %>
+            <.input field={@form[:waha_session]} label="Sesión de WAHA" />
+          <% else %>
+            <.input
+              field={@form[:waha_session]}
+              type="select"
+              label="Sesión de WAHA"
+              options={options(Enum.map(@sessions, &%{id: &1, name: &1}), @form[:waha_session].value)}
+            />
+          <% end %>
+          <%= if @groups == [] do %>
+            <.input field={@form[:report_chat_id]} label="Chat del grupo (…@g.us)" />
+          <% else %>
+            <.input
+              field={@form[:report_chat_id]}
+              type="select"
+              label="Grupo de reportes"
+              prompt="Elige un grupo"
+              options={options(@groups, @form[:report_chat_id].value)}
+            />
+          <% end %>
+          <.input field={@form[:cm_email]} label="Correo de Church Metrics" />
           <.secret
             name="waha_webhook_secret"
             label="Secreto del webhook (HMAC)"
