@@ -109,6 +109,58 @@ defmodule ReportesCmWeb.Admin.CampusesLiveTest do
     refute has_element?(view, "#campus-map[data-markers*='CJ 94']")
   end
 
+  test "bubbles carry the week's value and state; the counter lists campuses without report",
+       %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+
+    Setup.upsert_category!(
+      %{
+        organization_id: org.id,
+        cm_id: 102,
+        name: "Líderes",
+        kind: "Attendance",
+        format: "number"
+      },
+      authorize?: false
+    )
+
+    [reported, silent] =
+      for {id, name} <- [{518, "CJ 518"}, {94, "CJ 94"}] do
+        c =
+          Setup.upsert_campus!(%{organization_id: org.id, cm_id: id, name: name},
+            authorize?: false
+          )
+
+        Setup.edit_campus!(c, %{latitude: 21.16, longitude: -86.85}, authorize?: false)
+      end
+
+    # CJ 518 reportó la semana del 16 nov (jueves 19); CJ 94 no.
+    ReportesCm.Reports.CmRecord
+    |> Ash.Changeset.for_create(:upsert, %{
+      organization_id: org.id,
+      cm_id: 1,
+      campus_cm_id: 518,
+      category_cm_id: 102,
+      service_at: ~U[2026-11-19 15:00:00Z],
+      value: 12
+    })
+    |> Ash.create!(authorize?: false)
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/campuses")
+
+    assert has_element?(view, "#map-controls select[name=week]")
+    assert has_element?(view, "#campus-map[data-markers*='\"value\":12']")
+    assert has_element?(view, "#unreported", "1 de 2 sin reporte")
+
+    view |> element("#unreported") |> render_click()
+    assert has_element?(view, "#campus-row-#{silent.id}")
+    refute has_element?(view, "#campus-row-#{reported.id}")
+
+    view |> form("#map-controls", %{"metric" => "jovenes"}) |> render_change()
+    assert_push_event(view, "markers", %{markers: [%{value: 0} | _]})
+  end
+
   test "the list can be searched and filtered", %{conn: conn} do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     org = ReportesCm.SetupFixtures.organization!()
