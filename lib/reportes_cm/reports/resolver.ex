@@ -10,7 +10,8 @@ defmodule ReportesCm.Reports.Resolver do
 
   @type result :: {:ok, map()} | {:needs_review, map()}
 
-  # `default_campus`: el campus del líder, solo si el mensaje no nombra grupo.
+  # `default_campus`: el campus del líder. Se usa si el mensaje no nombra grupo; si lo
+  # nombra y es otro campus, el reporte va a revisión (`:other_campus`).
   @spec resolve(map(), %Mapping{}, DateTime.t(), map() | nil) :: :ignore | [result()]
   def resolve(extraction, mapping, at, default_campus \\ nil)
 
@@ -41,6 +42,7 @@ defmodule ReportesCm.Reports.Resolver do
     reasons =
       [
         if(is_nil(campus), do: :unknown_group),
+        if(other_campus?(campus, default_campus), do: :other_campus),
         if(not date_ok?, do: :invalid_date),
         if(unknown != [], do: :unknown_role),
         total_reason(total, sum)
@@ -62,12 +64,17 @@ defmodule ReportesCm.Reports.Resolver do
          reasons: reasons,
          group: group["group"],
          campus: campus,
+         own_campus: default_campus,
          sum: sum,
          total: total,
          unknown_roles: Enum.map(unknown, & &1.label)
        }}
     end
   end
+
+  defp other_campus?(nil, _default), do: false
+  defp other_campus?(_campus, nil), do: false
+  defp other_campus?(campus, default), do: campus.cm_id != default.cm_id
 
   defp total_reason(nil, _sum), do: nil
   defp total_reason(total, sum) when total != sum, do: :total_mismatch
