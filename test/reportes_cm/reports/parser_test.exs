@@ -47,6 +47,18 @@ defmodule ReportesCm.Reports.ParserTest do
     assert g["roles"] == %{"lider" => 2, "joven" => 4}
   end
 
+  test "mensajes reales: saludo en la línea, bullets y «N en total»" do
+    g = group("Buenas noches SG 221\n● 2 líderes\n● 2 jóvenes\n\n■ Total: 4 personas")
+    assert g["group"] == "SG 221" and g["total"] == 4
+
+    g = group("Reporte de Asistencia SG 518\n\n2 líderes\n6 jóvenes\n3 invitados\n\n11 en total")
+    assert g["total"] == 11
+  end
+
+  test "un encabezado con campus desconocido no se ignora" do
+    assert Parser.parse("Buenas noches, reporte de HSG 232:\n1 líder", @mapping) == :fallback
+  end
+
   test "el campus SG 22 no se confunde con SG 221" do
     assert group("SG 22\n1 líder")["group"] == "SG 22"
     assert group("SG 221\n1 líder")["group"] == "SG 221"
