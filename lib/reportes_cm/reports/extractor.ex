@@ -66,8 +66,9 @@ defmodule ReportesCm.Reports.Extractor do
             required: ["group", "date", "roles", "unknown_roles", "total"],
             properties: %{
               group: %{
-                type: "string",
-                description: "Nombre del grupo tal como lo escribió el líder."
+                type: ["string", "null"],
+                description:
+                  "Nombre del grupo tal como lo escribió el líder; null si no lo escribió (no lo adivines)."
               },
               date: %{
                 type: ["string", "null"],
@@ -141,7 +142,7 @@ defmodule ReportesCm.Reports.Extractor do
   defp validate(_, _), do: {:error, :invalid_output}
 
   defp valid_group?(%{"group" => group, "roles" => roles} = g, keys)
-       when is_binary(group) and is_map(roles) do
+       when (is_binary(group) or is_nil(group)) and is_map(roles) do
     Enum.all?(roles, fn {k, n} -> MapSet.member?(keys, k) and count?(n) end) and
       valid_date?(g["date"]) and
       (is_nil(g["total"]) or count?(g["total"])) and

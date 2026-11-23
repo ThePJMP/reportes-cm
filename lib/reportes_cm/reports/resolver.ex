@@ -10,16 +10,24 @@ defmodule ReportesCm.Reports.Resolver do
 
   @type result :: {:ok, map()} | {:needs_review, map()}
 
-  @spec resolve(map(), %Mapping{}, DateTime.t()) :: :ignore | [result()]
-  def resolve(%{"is_report" => true, "groups" => [_ | _] = groups} = extraction, mapping, at) do
+  # `default_campus`: el campus del líder, solo si el mensaje no nombra grupo.
+  @spec resolve(map(), %Mapping{}, DateTime.t(), map() | nil) :: :ignore | [result()]
+  def resolve(extraction, mapping, at, default_campus \\ nil)
+
+  def resolve(
+        %{"is_report" => true, "groups" => [_ | _] = groups} = extraction,
+        mapping,
+        at,
+        default_campus
+      ) do
     correction? = extraction["is_correction"] == true
-    Enum.map(groups, &resolve_group(&1, correction?, mapping, at))
+    Enum.map(groups, &resolve_group(&1, correction?, mapping, at, default_campus))
   end
 
-  def resolve(_extraction, _mapping, _at), do: :ignore
+  def resolve(_extraction, _mapping, _at, _default_campus), do: :ignore
 
-  defp resolve_group(group, correction?, mapping, received_at) do
-    campus = find_campus(group["group"], mapping)
+  defp resolve_group(group, correction?, mapping, received_at, default_campus) do
+    campus = find_campus(group["group"], mapping, default_campus)
     {date, date_ok?} = resolve_date(group["date"], mapping.timezone, received_at)
     {counts, unknown} = split_roles(group, mapping)
 
@@ -98,14 +106,16 @@ defmodule ReportesCm.Reports.Resolver do
         do: {normalize(name), role}
   end
 
-  defp find_campus(nil, _mapping), do: nil
+  defp find_campus(written, mapping, default) do
+    if is_nil(written) or String.trim(written) == "" do
+      default
+    else
+      wanted = normalize(written)
 
-  defp find_campus(written, mapping) do
-    wanted = normalize(written)
-
-    Enum.find(mapping.campuses, fn c ->
-      Enum.any?([c.name | c.aliases], &(normalize(&1) == wanted))
-    end)
+      Enum.find(mapping.campuses, fn c ->
+        Enum.any?([c.name | c.aliases], &(normalize(&1) == wanted))
+      end)
+    end
   end
 
   # → {date, ok?}

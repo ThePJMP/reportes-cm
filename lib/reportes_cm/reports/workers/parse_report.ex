@@ -10,6 +10,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
 
   alias ReportesCm.Reports.{Extractor, Mapping, Reply, Report, ReportRecord, Resolver}
   alias ReportesCm.Reports.Workers.PublishReport
+  alias ReportesCm.Setup.Leader
   alias ReportesCm.WhatsApp.Waha
 
   @impl Oban.Worker
@@ -17,6 +18,20 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
     report = Ash.get!(Report, id, load: :organization, authorize?: false)
 
     if report.status == :received, do: parse(report), else: :ok
+  end
+
+  # Campus por defecto del líder que escribió (si ya se le asignó uno).
+  defp default_campus(report, mapping) do
+    with {:ok, %{campus: %{cm_id: cm_id}}} <-
+           Ash.get(Leader, %{organization_id: report.organization_id, chat_id: report.chat_id},
+             load: :campus,
+             authorize?: false,
+             not_found_error?: false
+           ) do
+      Enum.find(mapping.campuses, &(&1.cm_id == cm_id))
+    else
+      _ -> nil
+    end
   end
 
   defp parse(%{organization: org} = report) do
@@ -29,7 +44,12 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
         output_tokens: usage.output_tokens
       }
 
-      case Resolver.resolve(extraction, mapping, report.received_at) do
+      case Resolver.resolve(
+             extraction,
+             mapping,
+             report.received_at,
+             default_campus(report, mapping)
+           ) do
         :ignore -> update(report, Map.put(attrs, :status, :ignored))
         results -> handle_results(report, org, attrs, results)
       end

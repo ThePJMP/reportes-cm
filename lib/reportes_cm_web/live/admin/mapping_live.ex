@@ -108,6 +108,15 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   def handle_event("authorize_leader", %{"id" => id}, socket),
     do: {:noreply, socket |> set_leader(id, &Setup.authorize_leader!/2) |> load()}
 
+  def handle_event("leader_campus", %{"leader_id" => id, "campus_id" => campus_id}, socket) do
+    campus_id = if campus_id == "", do: nil, else: campus_id
+
+    {:noreply,
+     socket
+     |> set_leader(id, &Setup.set_leader_campus!(&1, %{campus_id: campus_id}, &2))
+     |> load()}
+  end
+
   def handle_event("revoke_leader", %{"id" => id}, socket),
     do: {:noreply, socket |> set_leader(id, &Setup.revoke_leader!/2) |> load()}
 
@@ -277,6 +286,19 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                 <span class="font-medium">{l.name || l.chat_id}</span>
                 <span :if={l.status == :pending} class="badge badge-warning ml-2">Pendiente</span>
               </span>
+              <form
+                id={"leader-campus-#{l.id}"}
+                phx-change="leader_campus"
+                class="ml-auto"
+              >
+                <input type="hidden" name="leader_id" value={l.id} />
+                <select name="campus_id" class="select select-sm" aria-label="Campus por defecto">
+                  <option value="">Sin campus</option>
+                  <option :for={c <- @campuses} value={c.id} selected={c.id == l.campus_id}>
+                    {c.name}
+                  </option>
+                </select>
+              </form>
               <button
                 :if={l.status == :pending}
                 phx-click="authorize_leader"

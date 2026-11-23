@@ -179,4 +179,26 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     assert %{status: :revoked} = Ash.get!(Setup.Leader, leader.id, authorize?: false)
     refute has_element?(view, "#leader-#{leader.id}")
   end
+
+  test "admin sets a leader's default campus", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+
+    campus =
+      Setup.upsert_campus!(%{organization_id: org.id, cm_id: 1, name: "SG Oak"},
+        authorize?: false
+      )
+
+    leader =
+      Setup.request_leader!(%{organization_id: org.id, chat_id: "1@lid"}, authorize?: false)
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/mapping")
+
+    view
+    |> form("#leader-campus-#{leader.id}", campus_id: campus.id)
+    |> render_change()
+
+    assert %{campus_id: id} = Ash.get!(Setup.Leader, leader.id, authorize?: false)
+    assert id == campus.id
+  end
 end
