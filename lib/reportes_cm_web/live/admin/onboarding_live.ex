@@ -278,8 +278,8 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
-      <div id="onboarding" class="mx-auto max-w-2xl px-4 py-10">
+    <Layouts.app flash={@flash} counts={assigns[:nav_counts] || %{}}>
+      <div id="onboarding" class="">
         <header class="mb-8">
           <h1 class="text-2xl font-semibold tracking-tight">Configura tu bot</h1>
           <p class="mt-1 text-sm text-base-content/60">

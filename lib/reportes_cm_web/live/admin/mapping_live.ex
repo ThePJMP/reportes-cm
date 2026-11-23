@@ -247,6 +247,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         else: []
 
     assign(socket,
+      nav_counts: ReportesCm.AdminSummary.counts(),
       leaders: leaders,
       failed: failed,
       org: org,
@@ -270,13 +271,14 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} active={@live_action}>
-      <div class="mx-auto max-w-2xl space-y-10 py-10">
-        <div>
-          <h1 class="text-2xl font-semibold">{title(@live_action)}</h1>
-          <p class="text-sm text-base-content/60">{subtitle(@live_action)}</p>
-        </div>
-
+    <Layouts.app
+      flash={@flash}
+      active={@live_action}
+      counts={@nav_counts}
+      title={title(@live_action)}
+      subtitle={subtitle(@live_action)}
+    >
+      <div class="space-y-8">
         <p
           :if={@live_action == :leaders and @leaders == []}
           id="leaders-empty"
