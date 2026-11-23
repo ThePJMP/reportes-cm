@@ -35,12 +35,26 @@ defmodule ReportesCmWeb.WahaWebhookController do
 
   # Solo privados (los grupos no se leen). Quien no está autorizado queda pendiente.
   defp store(org, params) do
+    store_text(org, params)
+    store_photo(org, params)
+  end
+
+  defp store_text(org, params) do
     with {:ok, %{chat_id: chat_id} = message} <- Webhook.parse(params),
          false <- String.ends_with?(chat_id, "@g.us") do
       case leader(org, message) do
         %{status: :authorized} -> Reports.receive_message(org, message)
         _ -> :ok
       end
+    end
+  end
+
+  # Las fotos solo cuentan si las manda un líder ya autorizado; no se le pide autorización por una foto.
+  defp store_photo(org, params) do
+    with {:ok, %{chat_id: chat_id} = photo} <- Webhook.parse_photo(params),
+         false <- String.ends_with?(chat_id, "@g.us"),
+         %{status: :authorized} <- Leaders.find_by_chat(org.id, chat_id) do
+      Reports.receive_photo(org, photo)
     end
   end
 

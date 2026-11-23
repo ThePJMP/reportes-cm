@@ -2,12 +2,14 @@ defmodule ReportesCm.Reports do
   use Ash.Domain, otp_app: :reportes_cm
 
   alias ReportesCm.Reports.Report
-  alias ReportesCm.WhatsApp.Webhook.Message
+  alias ReportesCm.Reports.Workers.StorePhoto
+  alias ReportesCm.WhatsApp.Webhook.{Message, Photo}
 
   resources do
     resource ReportesCm.Reports.Report
     resource ReportesCm.Reports.ReportRecord
     resource ReportesCm.Reports.CmRecord
+    resource ReportesCm.Reports.ReportPhoto
   end
 
   @doc """
@@ -28,6 +30,23 @@ defmodule ReportesCm.Reports do
       {:ok, report} -> {:ok, report}
       {:error, error} -> existing(org, msg.message_id) || {:error, error}
     end
+  end
+
+  @doc "Encola la descarga y el guardado de una foto. Idempotente por `message_id`."
+  def receive_photo(org, %Photo{} = photo) do
+    Oban.insert(
+      StorePhoto.new(
+        %{
+          org_id: org.id,
+          message_id: photo.message_id,
+          chat_id: photo.chat_id,
+          url: photo.url,
+          mimetype: photo.mimetype,
+          received_at: DateTime.to_iso8601(photo.received_at)
+        },
+        unique: [period: :infinity, keys: [:org_id, :message_id]]
+      )
+    )
   end
 
   # Dos entregas simultáneas: la que pierde la carrera choca con la identidad única.

@@ -40,6 +40,11 @@ if config_env() == :dev do
     ]
 end
 
+# Dónde se guardan las fotos de los reportes (monta aquí un volumen persistente).
+if root = System.get_env("STORAGE_ROOT") do
+  config :reportes_cm, ReportesCm.Storage, root: root
+end
+
 # Modelo de Claude para extraer reportes (ver ReportesCm.AI.Anthropic.supported_models/0).
 if model = System.get_env("ANTHROPIC_MODEL") do
   config :reportes_cm, ReportesCm.AI.Anthropic, model: model

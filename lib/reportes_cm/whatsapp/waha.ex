@@ -142,4 +142,30 @@ defmodule ReportesCm.WhatsApp.Waha do
       {:error, error} -> {:error, error}
     end
   end
+
+  @doc """
+  Descarga un archivo que WAHA ya tiene (`media.url`). La URL trae el host que ve WAHA
+  por dentro; se usa solo su ruta contra `waha_url`. → `{:ok, binary}` | `{:error, reason}`.
+  """
+  def download(org, url) do
+    path = URI.parse(url).path || ""
+
+    case call(org, :get, path, decode_body: false) do
+      {:ok, body} when is_binary(body) -> {:ok, body}
+      {:ok, _} -> {:error, :unexpected_body}
+      error -> error
+    end
+  end
+
+  @doc "Manda una imagen (con pie de foto) a `chat_id`. → `{:ok, body}` | `{:error, reason}`."
+  def send_image(org, chat_id, data, mimetype, caption) do
+    json = %{
+      session: org.waha_session,
+      chatId: chat_id,
+      caption: caption,
+      file: %{mimetype: mimetype, filename: "foto", data: Base.encode64(data)}
+    }
+
+    call(org, :post, "/api/sendImage", json: json)
+  end
 end
