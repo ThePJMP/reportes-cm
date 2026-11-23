@@ -18,6 +18,9 @@ config :reportes_cm, ReportesCm.Repo,
   username: "postgres",
   password: "postgres",
   hostname: "localhost",
+  # Postgres local con template1 en SQL_ASCII: crear las bases desde template0 en UTF8.
+  template: "template0",
+  encoding: "UTF8",
   database: "reportes_cm_test#{System.get_env("MIX_TEST_PARTITION")}",
   pool: Ecto.Adapters.SQL.Sandbox,
   pool_size: System.schedulers_online() * 2
