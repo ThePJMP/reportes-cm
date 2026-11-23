@@ -12,6 +12,10 @@ defmodule ReportesCm.Setup.Category do
   actions do
     defaults [:read, :destroy]
 
+    update :deactivate do
+      change set_attribute(:active, false)
+    end
+
     create :upsert do
       primary? true
       accept [:organization_id, :cm_id, :name, :kind, :format, :active]

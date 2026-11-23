@@ -12,6 +12,10 @@ defmodule ReportesCm.Setup.ServiceTime do
   actions do
     defaults [:read, :destroy]
 
+    update :deactivate do
+      change set_attribute(:active, false)
+    end
+
     create :upsert do
       primary? true
 
