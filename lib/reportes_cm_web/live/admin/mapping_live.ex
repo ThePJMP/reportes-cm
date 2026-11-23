@@ -241,9 +241,12 @@ defmodule ReportesCmWeb.Admin.MappingLive do
       if org,
         do:
           Leader
-          |> Ash.Query.filter(organization_id == ^org.id and status != :revoked)
+          |> Ash.Query.filter(organization_id == ^org.id)
           |> Ash.Query.sort(:inserted_at)
-          |> Ash.read!(authorize?: false),
+          |> Ash.read!(authorize?: false)
+          |> Enum.sort_by(
+            &Enum.find_index([:pending, :authorized, :revoked], fn s -> s == &1.status end)
+          ),
         else: []
 
     assign(socket,
@@ -344,14 +347,15 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                   <span :if={l.status == :authorized} class="badge badge-success badge-soft">
                     Autorizado
                   </span>
+                  <span :if={l.status == :revoked} class="badge badge-ghost">Revocado</span>
                 </span>
                 <button
-                  :if={l.status == :pending}
+                  :if={l.status in [:pending, :revoked]}
                   phx-click="authorize_leader"
                   phx-value-id={l.id}
-                  class="btn btn-sm btn-primary"
+                  class={["btn btn-sm", if(l.status == :pending, do: "btn-primary", else: "btn-soft")]}
                 >
-                  Autorizar
+                  {if l.status == :pending, do: "Autorizar", else: "Restaurar"}
                 </button>
                 <button
                   :if={l.status == :authorized}
