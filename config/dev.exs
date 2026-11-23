@@ -82,3 +82,6 @@ config :phoenix_live_view,
 
 # Disable swoosh api client as it is only required for production adapters.
 config :swoosh, :api_client, false
+
+# Llave maestra del Vault (solo desarrollo). En prod: VAULT_KEY en runtime.exs.
+config :reportes_cm, ReportesCm.Vault, key: "izVuz9ceAhe58QTCn1ornzPgAlQUGQQiHOM88EXEzw0="
