@@ -73,10 +73,14 @@ defmodule ReportesCmWeb.Admin.OrganizationLiveTest do
         "/api/sessions" ->
           Req.Test.json(conn, [%{"name" => "default", "status" => "WORKING"}])
 
+        "/api/default/groups" ->
+          Req.Test.json(conn, %{"111@g.us" => %{}, "222@g.us" => %{}})
+
         "/api/default/chats/overview" ->
           Req.Test.json(conn, [
             %{"id" => "111@g.us", "subject" => "Grupo de pruebas"},
-            %{"id" => %{"_serialized" => "222@g.us"}, "name" => "Otro"}
+            %{"id" => %{"_serialized" => "222@g.us"}, "name" => "Otro"},
+            %{"id" => "999@g.us", "name" => "Fantasma (ya saliste)"}
           ])
       end
     end)
@@ -92,6 +96,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLiveTest do
            )
 
     assert has_element?(view, "select#org_report_chat_id option[value='222@g.us']", "Otro")
+    refute has_element?(view, "select#org_report_chat_id option[value='999@g.us']")
   end
 
   test "when WAHA rejects the lists the fields stay as text", %{conn: conn} do

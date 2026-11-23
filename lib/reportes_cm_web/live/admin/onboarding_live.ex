@@ -457,6 +457,10 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           value={@org.report_chat_id}
           label="Chat del grupo (…@g.us)"
         />
+        <p :if={@sessions != []} id="no-groups" class="-mt-2 text-xs text-warning">
+          Este número no está en ningún grupo ahora mismo. Agrégalo al grupo de reportes en
+          WhatsApp y pulsa «Reconectar y cargar listas», o pega el id del chat a mano.
+        </p>
         <.nav back={1} next="Guardar y continuar" />
       </.form>
     </div>
