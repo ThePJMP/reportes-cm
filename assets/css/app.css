@@ -3,7 +3,6 @@
 
 @import "tailwindcss" source(none);
 @import "../vendor/leaflet.css";
-@import "../vendor/leaflet.markercluster.css";
 @source "../../deps/ash_authentication_phoenix";
 @import "phoenix-colocated/reportes_cm/colocated.css";
 @source "../css";

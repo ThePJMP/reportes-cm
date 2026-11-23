@@ -9,14 +9,35 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
   on_mount {ReportesCmWeb.LiveUserAuth, :live_admin_required}
 
   alias ReportesCm.ChurchMetrics.Sync
+  alias ReportesCm.Metrics
+  alias ReportesCm.Reports.CmRecord
   alias ReportesCm.Setup
-  alias ReportesCm.Setup.{Campus, Leader, Organization, ServiceTime}
+  alias ReportesCm.Setup.{Campus, Category, Leader, Organization, ServiceTime}
 
   @days ~w(domingo lunes martes miércoles jueves viernes sábado)
+  @metrics [
+    {"Total", :asistencia},
+    {"Líderes", :lideres},
+    {"Jóvenes", :jovenes},
+    {"Invitados", :invitados},
+    {"Supervisores", :supervisores}
+  ]
+  # Estado de salud (reporte operativo de CM) → {color, etiqueta}.
+  @health %{
+    deteriorating: {"#c0392b", "Deteriorándose"},
+    watch: {"#e67e22", "En observación"},
+    incomplete: {"#e67e22", "Datos incompletos"},
+    recovering: {"#2980b9", "Recuperándose"},
+    strong: {"#27ae60", "Fuerte"},
+    improving: {"#27ae60", "Mejorando"},
+    stable: {"#64748b", "Estable"},
+    no_history: {"#94a3b8", "Sin historial suficiente"}
+  }
+  @no_report {"#cbd5e1", "Sin reporte"}
 
   @impl true
   def mount(_params, _session, socket),
-    do: {:ok, socket |> assign(q: "", filter: "active") |> load()}
+    do: {:ok, socket |> assign(q: "", filter: "active", week: nil, metric: :asistencia) |> load()}
 
   @impl true
   def handle_event("sync", _, %{assigns: %{org: nil}} = socket), do: {:noreply, socket}
@@ -35,6 +56,22 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
   def handle_event("filter", params, socket),
     do: {:noreply, assign(socket, q: params["q"] || "", filter: params["filter"] || "active")}
 
+  def handle_event("no_report", _, socket),
+    do: {:noreply, assign(socket, q: "", filter: "no_report")}
+
+  def handle_event("map", params, socket) do
+    metric =
+      Enum.find_value(@metrics, :asistencia, fn {_, m} ->
+        to_string(m) == params["metric"] && m
+      end)
+
+    week =
+      Enum.find(socket.assigns.mondays, &(Date.to_iso8601(&1) == params["week"])) ||
+        socket.assigns.week
+
+    {:noreply, socket |> assign(week: week, metric: metric) |> load() |> push_markers()}
+  end
+
   def handle_event("save_campus", %{"campus_id" => id} = params, socket) do
     row = Enum.find(socket.assigns.rows, &(&1.campus.id == id))
 
@@ -43,7 +80,11 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
 
     case row && Setup.edit_campus(row.campus, attrs, authorize?: false) do
       {:ok, campus} ->
-        {:noreply, socket |> load() |> put_flash(:info, "Datos de #{campus.name} guardados")}
+        {:noreply,
+         socket
+         |> load()
+         |> push_markers()
+         |> put_flash(:info, "Datos de #{campus.name} guardados")}
 
       _ ->
         {:noreply,
@@ -80,23 +121,84 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
         }
       end
 
+    {weeks, mondays, week} = history(org, socket.assigns[:week])
+    metric = socket.assigns.metric
+
+    rows =
+      for r <- rows,
+          do: Map.put(r, :reported?, Enum.any?(weeks[r.campus.cm_id] || [], &(&1.monday == week)))
+
     markers =
       for %{campus: c} <- rows, c.active, c.latitude && c.longitude do
-        %{
-          name: c.name,
-          lat: c.latitude,
-          lng: c.longitude,
-          detail: [c.address, c.city] |> Enum.reject(&is_nil/1) |> Enum.join(", ")
-        }
+        marker(c, weeks[c.cm_id] || [], week, metric)
       end
 
     assign(socket,
       org: org,
       rows: rows,
       markers: markers,
+      mondays: mondays,
+      week: week,
+      unreported: Enum.count(rows, &(&1.campus.active and not &1.reported?)),
+      active_count: Enum.count(rows, & &1.campus.active),
       nav_counts: ReportesCm.AdminSummary.counts()
     )
   end
+
+  defp history(nil, _), do: {%{}, [], nil}
+
+  defp history(org, selected) do
+    read = fn r ->
+      r |> Ash.Query.filter(organization_id == ^org.id) |> Ash.read!(authorize?: false)
+    end
+
+    weeks = Metrics.weekly(read.(CmRecord), read.(Category), org.timezone)
+
+    mondays =
+      weeks
+      |> Map.values()
+      |> List.flatten()
+      |> Enum.map(& &1.monday)
+      |> Enum.uniq()
+      |> Enum.sort({:desc, Date})
+      |> Enum.take(12)
+
+    this_week = Metrics.monday(DateTime.utc_now(), org.timezone)
+
+    # Por omisión, la última semana completa (la actual casi siempre va a medias).
+    default = Enum.find(mondays, List.first(mondays), &(Date.compare(&1, this_week) == :lt))
+    {weeks, mondays, if(selected in mondays, do: selected, else: default)}
+  end
+
+  defp marker(c, weeks, week, metric) do
+    current = Enum.find(weeks, &(&1.monday == week))
+
+    {color, state} =
+      if current do
+        upto = Enum.filter(weeks, &(Date.compare(&1.monday, week) != :gt))
+        Map.get(@health, Metrics.campus(upto).health, @no_report)
+      else
+        @no_report
+      end
+
+    value = current && Map.fetch!(current, metric)
+
+    %{
+      name: c.name,
+      lat: c.latitude,
+      lng: c.longitude,
+      detail: [c.address, c.city] |> Enum.reject(&is_nil/1) |> Enum.join(", "),
+      value: value,
+      color: color,
+      state: state,
+      radius: if(value, do: min(8 + 4 * :math.sqrt(value), 40), else: 7)
+    }
+  end
+
+  defp push_markers(socket),
+    do: push_event(socket, "markers", %{markers: socket.assigns.markers})
+
+  defp week_label(%Date{} = monday), do: "#{monday.day}/#{monday.month}/#{monday.year}"
 
   attr :name, :string, required: true
   attr :label, :string, required: true
@@ -115,7 +217,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
   defp visible(rows, q, filter) do
     q = ReportesCm.Reports.Resolver.normalize(q)
 
-    Enum.filter(rows, fn %{campus: c, leaders: leaders} ->
+    Enum.filter(rows, fn %{campus: c, leaders: leaders} = row ->
       matches? = q == "" or String.contains?(ReportesCm.Reports.Resolver.normalize(c.name), q)
 
       matches? and
@@ -124,10 +226,16 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
           "inactive" -> not c.active
           "no_location" -> c.active and (is_nil(c.latitude) or is_nil(c.longitude))
           "no_leader" -> c.active and leaders == []
+          "no_report" -> c.active and not row.reported?
           _ -> true
         end
     end)
   end
+
+  defp metrics, do: @metrics
+
+  defp legend,
+    do: Enum.uniq(Map.values(@health) ++ [@no_report]) |> Enum.sort_by(&elem(&1, 1))
 
   defp time_label(nil), do: "Sin horario"
 
@@ -153,8 +261,33 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
           </button>
         </div>
 
-        <div :if={@markers != []} id="campus-map-wrap" class="space-y-1">
-          <%!-- phx-update="ignore": Leaflet maneja su propio DOM --%>
+        <div :if={@markers != []} id="campus-map-wrap" class="space-y-2">
+          <form id="map-controls" phx-change="map" class="flex flex-wrap items-center gap-2">
+            <select name="week" aria-label="Semana" class="select select-sm">
+              <option
+                :for={m <- @mondays}
+                value={Date.to_iso8601(m)}
+                selected={m == @week}
+              >
+                Semana del {week_label(m)}
+              </option>
+            </select>
+            <select name="metric" aria-label="Métrica" class="select select-sm">
+              <option :for={{label, key} <- metrics()} value={key} selected={key == @metric}>
+                {label}
+              </option>
+            </select>
+            <button
+              :if={@unreported > 0}
+              id="unreported"
+              type="button"
+              phx-click="no_report"
+              class="btn btn-sm btn-soft"
+            >
+              {@unreported} de {@active_count} sin reporte
+            </button>
+          </form>
+          <%!-- phx-update="ignore": Leaflet maneja su propio DOM; los cambios llegan por push_event --%>
           <div
             id="campus-map"
             phx-hook="CampusMap"
@@ -163,8 +296,14 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
             class="h-80 w-full overflow-hidden rounded-xl border border-base-300"
           >
           </div>
+          <ul id="map-legend" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-base-content/70">
+            <li :for={{color, label} <- legend()} class="flex items-center gap-1">
+              <span class="inline-block size-3 rounded-full" style={"background:#{color}"}></span>
+              {label}
+            </li>
+          </ul>
           <p class="text-xs text-base-content/60">
-            {length(@markers)} de {length(@rows)} campus tienen ubicación.
+            {length(@markers)} de {length(@rows)} campus tienen ubicación. El tamaño es el valor de la semana.
           </p>
         </div>
 
@@ -202,6 +341,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
             <option value="all" selected={@filter == "all"}>Todos</option>
             <option value="no_location" selected={@filter == "no_location"}>Sin ubicación</option>
             <option value="no_leader" selected={@filter == "no_leader"}>Sin líder</option>
+            <option value="no_report" selected={@filter == "no_report"}>Sin reporte</option>
           </select>
         </form>
 

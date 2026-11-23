@@ -1,33 +1,44 @@
 import L from "./leaflet_global"
-import "../vendor/leaflet.markercluster"
 
-// Mapa de campus: data-markers = [{name, lat, lng, detail}]. Sin imágenes de marcador:
-// se usan círculos para no depender de archivos de Leaflet.
+// Mapa de burbujas. Un marcador: {name, lat, lng, detail, value, color, state, radius}.
+// Los datos iniciales vienen en data-markers y los cambios (semana, métrica) por el
+// evento "markers". Sin imágenes de marcador: son círculos, sin archivos de Leaflet.
 export const CampusMap = {
   mounted() {
-    const markers = JSON.parse(this.el.dataset.markers || "[]")
-    const map = L.map(this.el, {scrollWheelZoom: false})
+    this.map = L.map(this.el, {scrollWheelZoom: false})
+    this.layer = L.layerGroup().addTo(this.map)
 
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: "&copy; OpenStreetMap"
-    }).addTo(map)
+    }).addTo(this.map)
 
-    // Con muchos campus cercanos, se agrupan y muestran el conteo; al acercar se separan.
-    const cluster = L.markerClusterGroup({maxClusterRadius: 40})
+    this.draw(JSON.parse(this.el.dataset.markers || "[]"), true)
+    this.handleEvent("markers", ({markers}) => this.draw(markers, false))
+  },
+
+  draw(markers, fit) {
+    this.layer.clearLayers()
 
     const points = markers.map(m => {
       const point = [m.lat, m.lng]
-      L.circleMarker(point, {radius: 9, weight: 2, color: "#fff", fillColor: "#2563eb", fillOpacity: 0.9})
-        .bindPopup(`<strong>${escapeHtml(m.name)}</strong><br>${escapeHtml(m.detail || "")}`)
-        .addTo(cluster)
+      const value = m.value === null || m.value === undefined ? "Sin reporte" : `${Math.round(m.value)}`
+
+      L.circleMarker(point, {
+        radius: m.radius, weight: 2, color: "#fff", fillColor: m.color, fillOpacity: 0.8
+      })
+        .bindPopup(
+          `<strong>${escapeHtml(m.name)}</strong><br>${escapeHtml(value)} · ${escapeHtml(m.state)}` +
+            (m.detail ? `<br>${escapeHtml(m.detail)}` : "")
+        )
+        .addTo(this.layer)
+
       return point
     })
 
-    map.addLayer(cluster)
-
-    if (points.length === 1) map.setView(points[0], 15)
-    else map.fitBounds(points, {padding: [30, 30]})
+    if (!fit || points.length === 0) return
+    if (points.length === 1) this.map.setView(points[0], 15)
+    else this.map.fitBounds(points, {padding: [30, 30]})
   }
 }
 
