@@ -169,6 +169,50 @@ defmodule ReportesCm.Reports.PipelineTest do
     end
   end
 
+  describe "a report sent privately" do
+    setup %{org: org} do
+      %{text: text, extraction: extraction} = report(5)
+      stub_claude(extraction)
+
+      {:ok, report} =
+        Reports.receive_message(org, %Message{
+          session: org.waha_session,
+          message_id: "priv-1",
+          chat_id: "77@lid",
+          sender: "77@lid",
+          text: text,
+          received_at: @received_at
+        })
+
+      ReportesCm.Setup.request_leader!(
+        %{organization_id: org.id, chat_ids: ["77@lid"], name: "Ana"},
+        authorize?: false
+      )
+
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+      stub_cm()
+      stub_waha()
+      %{report: report}
+    end
+
+    test "confirms to the leader and publishes the summary in the group", %{
+      org: org,
+      report: report
+    } do
+      assert :ok = perform_job(PublishReport, %{"report_id" => report.id})
+
+      assert_received {:waha, _, private}
+      assert private["chatId"] == "77@lid"
+      assert private["reply_to"] == "priv-1"
+
+      assert_received {:waha, _, group}
+      assert group["chatId"] == org.report_chat_id
+      assert group["text"] =~ "✅ CJ 518"
+      assert group["text"] =~ "Reportó: Ana"
+      refute group["text"] =~ "77"
+    end
+  end
+
   describe "a good report" do
     setup %{org: org} do
       %{text: text, extraction: extraction} = report(5)
@@ -231,6 +275,7 @@ defmodule ReportesCm.Reports.PipelineTest do
       assert reply["chatId"] == org.report_chat_id
       assert reply["reply_to"] == report.message_id
       assert reply["text"] =~ "✅ CJ 518"
+      refute_received {:waha, _, _}
     end
 
     test "if one record fails, the retry only sends the missing one", %{report: report, ids: ids} do
