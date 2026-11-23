@@ -40,6 +40,11 @@ if config_env() == :dev do
     ]
 end
 
+# Modelo de Claude para extraer reportes (ver ReportesCm.AI.Anthropic.supported_models/0).
+if model = System.get_env("ANTHROPIC_MODEL") do
+  config :reportes_cm, ReportesCm.AI.Anthropic, model: model
+end
+
 if config_env() == :prod do
   database_url =
     System.get_env("DATABASE_URL") ||
