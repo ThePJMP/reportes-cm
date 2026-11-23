@@ -180,7 +180,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     refute has_element?(view, "#leader-#{leader.id}")
   end
 
-  test "admin sets a leader's default campus", %{conn: conn} do
+  test "admin edits a leader's name, notes and default campus", %{conn: conn} do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     org = ReportesCm.SetupFixtures.organization!()
 
@@ -195,10 +195,16 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/leaders")
 
     view
-    |> form("#leader-campus-#{leader.id}", campus_id: campus.id)
+    |> form("#leader-form-#{leader.id}",
+      name: "Pastor Mario",
+      notes: "reporta a Ana",
+      campus_id: campus.id
+    )
     |> render_change()
 
-    assert %{campus_id: id} = Ash.get!(Setup.Leader, leader.id, authorize?: false)
+    assert %{campus_id: id, name: "Pastor Mario", notes: "reporta a Ana"} =
+             Ash.get!(Setup.Leader, leader.id, authorize?: false)
+
     assert id == campus.id
   end
 
