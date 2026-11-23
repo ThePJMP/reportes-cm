@@ -73,7 +73,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLiveTest do
         "/api/sessions" ->
           Req.Test.json(conn, [%{"name" => "default", "status" => "WORKING"}])
 
-        "/api/default/groups" ->
+        "/api/default/chats/overview" ->
           Req.Test.json(conn, [
             %{"id" => "111@g.us", "subject" => "Grupo de pruebas"},
             %{"id" => %{"_serialized" => "222@g.us"}, "name" => "Otro"}
