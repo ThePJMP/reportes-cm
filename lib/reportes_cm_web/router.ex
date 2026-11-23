@@ -76,6 +76,12 @@ defmodule ReportesCmWeb.Router do
     )
   end
 
+  scope "/webhooks", ReportesCmWeb do
+    pipe_through :api
+
+    post "/waha", WahaWebhookController, :create
+  end
+
   # Other scopes may use custom stacks.
   # scope "/api", ReportesCmWeb do
   #   pipe_through :api
