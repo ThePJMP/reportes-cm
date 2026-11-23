@@ -21,5 +21,5 @@ Ready to run in production? Please [check our deployment guides](https://phoenix
 
 * `VAULT_KEY` (base64, 32 bytes): cifra las llaves en BD. Obligatoria en prod; si se pierde, las llaves guardadas no se pueden recuperar.
 * Primer administrador (el registro público está cerrado): `ADMIN_PASSWORD=... mix reportes.admin correo@ejemplo.com`.
-* Llave y modelo de Anthropic: los sube el admin desde la UI (BD, cifrados). Opcional: `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` por entorno y tienen prioridad. Modelos soportados: `claude-sonnet-5`, `claude-opus-5` (los 5.5 rechazan `tool_choice` forzado).
+* Llave y modelo de Anthropic: los sube el admin en `/admin/settings` (BD, cifrados). Opcional: `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` por entorno y tienen prioridad. Modelos soportados: `claude-sonnet-5`, `claude-opus-5` (los 5.5 rechazan `tool_choice` forzado).
 * Pruebas con la API real: `mix test --only live` (requiere `ANTHROPIC_API_KEY`).
