@@ -17,6 +17,15 @@ defmodule ReportesCm.ChurchMetrics.Client do
     fetch_pages(creds, @base <> Map.fetch!(@resources, resource), [])
   end
 
+  @doc """
+  Registros de una `week_reference` de CM (semana de 7 días anclada en la época de CM).
+  Sin filtro la API devuelve todo desde 2021, por eso se pide semana por semana.
+  """
+  def list_records(creds, week_reference) when is_integer(week_reference) do
+    url = @base <> "records.json?per_page=200&week_reference=#{week_reference}"
+    fetch_pages(creds, url, [])
+  end
+
   def create_record(creds, record) when is_map(record) do
     creds |> request(method: :post, url: @base <> "records.json", json: record) |> handle()
   end
