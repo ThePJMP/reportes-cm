@@ -7,6 +7,7 @@ defmodule ReportesCm.Reports do
   resources do
     resource ReportesCm.Reports.Report
     resource ReportesCm.Reports.ReportRecord
+    resource ReportesCm.Reports.CmRecord
   end
 
   @doc """
