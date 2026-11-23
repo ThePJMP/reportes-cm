@@ -47,4 +47,47 @@ defmodule ReportesCmWeb.Admin.CampusesLiveTest do
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/campuses")
     assert has_element?(view, "#campuses-empty")
   end
+
+  test "admin saves a campus's address, coordinates and host", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+
+    campus =
+      Setup.upsert_campus!(%{organization_id: org.id, cm_id: 518, name: "CJ 518"},
+        authorize?: false
+      )
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/campuses")
+
+    view
+    |> form("#campus-form-#{campus.id}", %{
+      "address" => "Calle 1 #2",
+      "postal_code" => "77500",
+      "latitude" => "21.1619",
+      "longitude" => "-86.8515",
+      "host_name" => "Ana López"
+    })
+    |> render_submit()
+
+    assert %{postal_code: "77500", latitude: 21.1619, longitude: -86.8515, host_name: "Ana López"} =
+             Ash.get!(Setup.Campus, campus.id, authorize?: false)
+  end
+
+  test "invalid coordinates are rejected and nothing is saved", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+
+    campus =
+      Setup.upsert_campus!(%{organization_id: org.id, cm_id: 518, name: "CJ 518"},
+        authorize?: false
+      )
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/campuses")
+
+    view
+    |> form("#campus-form-#{campus.id}", %{"latitude" => "200", "longitude" => "-86"})
+    |> render_submit()
+
+    assert %{latitude: nil} = Ash.get!(Setup.Campus, campus.id, authorize?: false)
+  end
 end
