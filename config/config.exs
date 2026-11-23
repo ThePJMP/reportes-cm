@@ -74,7 +74,7 @@ config :spark,
 config :reportes_cm,
   ecto_repos: [ReportesCm.Repo],
   generators: [timestamp_type: :utc_datetime],
-  ash_domains: [ReportesCm.Accounts, ReportesCm.Setup]
+  ash_domains: [ReportesCm.Accounts, ReportesCm.Setup, ReportesCm.Reports]
 
 # Configure the endpoint
 config :reportes_cm, ReportesCmWeb.Endpoint,
