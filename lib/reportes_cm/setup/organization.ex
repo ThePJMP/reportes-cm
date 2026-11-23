@@ -31,7 +31,8 @@ defmodule ReportesCm.Setup.Organization do
         :waha_api_key,
         :waha_session,
         :waha_webhook_secret,
-        :report_chat_id
+        :report_chat_id,
+        :summary_day
       ]
     end
 
@@ -48,7 +49,8 @@ defmodule ReportesCm.Setup.Organization do
         :waha_api_key,
         :waha_session,
         :waha_webhook_secret,
-        :report_chat_id
+        :report_chat_id,
+        :summary_day
       ]
     end
   end
@@ -65,6 +67,9 @@ defmodule ReportesCm.Setup.Organization do
     attribute :waha_session, :string, public?: true
     attribute :waha_webhook_secret, :string, sensitive?: true
     attribute :report_chat_id, :string, public?: true
+
+    # Día del resumen semanal al grupo: 0 = domingo … 6 = sábado (como `ServiceTime`). Nulo = desactivado.
+    attribute :summary_day, :integer, public?: true, constraints: [min: 0, max: 6]
     timestamps()
   end
 

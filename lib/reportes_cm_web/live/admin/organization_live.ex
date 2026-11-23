@@ -12,7 +12,8 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
   alias ReportesCm.Setup.Organization
   alias ReportesCm.WhatsApp.Waha
 
-  @plain ~w(name timezone cm_email waha_url waha_session report_chat_id)
+  @plain ~w(name timezone cm_email waha_url waha_session report_chat_id summary_day)
+  @days ~w(Domingo Lunes Martes Miércoles Jueves Viernes Sábado)
   @secret ~w(cm_api_key waha_api_key waha_webhook_secret)
   # Vacío = no tocar (la sesión se elige después; el nombre tiene valor por defecto).
   @blank_nil ~w(name waha_session)
@@ -92,6 +93,8 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
     do: e |> Exception.message() |> String.slice(0, 200)
 
   defp error_kind(_), do: "error inesperado"
+
+  defp days, do: @days
 
   defp load(socket) do
     org = Ash.read!(Organization) |> List.first()
@@ -182,6 +185,12 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
               options={options(@groups, @form[:report_chat_id].value)}
             />
           <% end %>
+          <.input
+            field={@form[:summary_day]}
+            type="select"
+            label="Día del resumen semanal en el grupo (8:00)"
+            options={[{"Desactivado", ""} | Enum.with_index(days(), fn d, i -> {d, i} end)]}
+          />
           <.input field={@form[:cm_email]} label="Correo de Church Metrics" />
           <.secret
             name="waha_webhook_secret"
