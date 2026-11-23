@@ -51,11 +51,14 @@ defmodule ReportesCm.ChurchMetrics.Sync do
   defp campus_attrs(c) do
     %{
       cm_id: c["id"],
-      name: c["description"] || c["slug"],
+      name: first_present([c["description"], c["slug"]]),
       cm_timezone: c["timezone"],
       active: Map.get(c, "active", true)
     }
   end
+
+  # La API manda `description: ""` (no nil) en campus reales: el nombre útil es el slug.
+  defp first_present(values), do: Enum.find(values, &(is_binary(&1) and String.trim(&1) != ""))
 
   defp service_time_attrs(st) do
     %{
