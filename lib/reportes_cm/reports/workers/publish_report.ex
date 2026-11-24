@@ -1,7 +1,7 @@
 defmodule ReportesCm.Reports.Workers.PublishReport do
   @moduledoc """
-  Publica en Church Metrics solo los registros pendientes. Cuando todos quedan
-  `:posted`, el reporte pasa a `:posted` y se contesta en el grupo.
+  Publishes to Church Metrics only the pending records. When all are
+  `:posted`, the report becomes `:posted` and a reply goes to the group.
   """
   use Oban.Worker, queue: :default, max_attempts: 10
 
@@ -30,7 +30,7 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
     end
   end
 
-  # Agotados los reintentos: queda `:failed` (visible al admin) y se avisa al líder.
+  # Retries exhausted: it becomes `:failed` (visible to the admin) and the leader is notified.
   defp fail(report, {:error, reason}) do
     Logger.error("No se pudo publicar el reporte #{report.id}: #{inspect(reason)}")
 
@@ -126,7 +126,7 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
     end)
   end
 
-  # Opcional por organización; un fallo solo se registra (el reporte ya está publicado).
+  # Optional per organization; a failure is only logged (the report is already published).
   defp publish_notes(%{organization: %{publish_notes: true} = org} = report, mapping) do
     creds = %{email: org.cm_email, api_key: org.cm_api_key}
 
@@ -146,7 +146,7 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
 
   defp publish_notes(_report, _mapping), do: :ok
 
-  # Si el líder reportó por privado, el resumen también se publica en el grupo.
+  # If the leader reported privately, the summary is also published in the group.
   defp announce(%{organization: org, chat_id: chat_id} = report, resolution, mapping) do
     group = org.report_chat_id
 

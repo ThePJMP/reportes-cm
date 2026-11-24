@@ -1,6 +1,6 @@
 defmodule ReportesCm.Vault do
   @moduledoc """
-  Cifrado AES-256-GCM para las llaves de cada organización (lo usa AshCloak).
+  AES-256-GCM encryption for each organization's keys (used by AshCloak).
 
   La llave maestra sale de `config :reportes_cm, ReportesCm.Vault, key: <base64 de 32 bytes>`.
   """

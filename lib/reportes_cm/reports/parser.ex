@@ -1,10 +1,10 @@
 defmodule ReportesCm.Reports.Parser do
   @moduledoc """
-  Lee sin IA los reportes que siguen la plantilla («Reporte de asistencia SG 518»,
-  «2 líderes», «Total 8»). Devuelve la misma extracción que `Extractor`, para que
-  `Resolver` decida igual. Es estricto: si una sola línea no se reconoce, un campus
-  es ambiguo o un rol se repite, devuelve `:fallback` y el mensaje va a Claude.
-  Las líneas sin cifras que no son de la plantilla se guardan como `notes` (sin IA).
+  Reads without AI the reports that follow the template ("Reporte de asistencia SG 518",
+  "2 líderes", "Total 8"). Returns the same extraction as `Extractor`, so
+  `Resolver` decides the same way. It is strict: if a single line is not recognized, a campus
+  is ambiguous or a role repeats, it returns `:fallback` and the message goes to Claude.
+  Lines without figures that are not part of the template are stored as `notes` (no AI).
   """
 
   alias ReportesCm.Reports.Resolver
@@ -28,7 +28,7 @@ defmodule ReportesCm.Reports.Parser do
     totals = for {:total, n} <- classified, do: n
     keys = Enum.map(roles, &elem(&1, 0))
 
-    # Una línea sin cifras que no es de la plantilla es una nota; con cifras podría ser un rol mal escrito.
+    # A line without figures that is not part of the template is a note; with figures it could be a misspelled role.
     unknown = for {:unknown, line} <- classified, do: line
     notes = Enum.reject(unknown, &countable?/1)
 
@@ -55,7 +55,7 @@ defmodule ReportesCm.Reports.Parser do
     end
   end
 
-  # Cifras, números con letra o correcciones: eso no es una nota, lo lee Claude.
+  # Figures, spelled-out numbers or corrections: that is not a note, Claude reads it.
   @counting ~w(un una uno dos tres cuatro cinco seis siete ocho nueve diez once doce
     correccion corrijo corregir)
 
@@ -64,7 +64,7 @@ defmodule ReportesCm.Reports.Parser do
       line =~ ~r/\d/ or
         Enum.any?(String.split(line), &(Resolver.normalize(&1) in @counting))
 
-  # Sin paréntesis (nombres, aclaraciones) ni viñetas o puntuación en los bordes.
+  # No parentheses (names, clarifications) nor bullets or punctuation at the edges.
   defp clean(line) do
     line
     |> String.replace(~r/\([^)]*\)/u, "")
@@ -99,7 +99,7 @@ defmodule ReportesCm.Reports.Parser do
     end
   end
 
-  # «2 líderes» o «Líderes: 2».
+  # "2 líderes" or "Líderes: 2".
   defp role_line(line, index) do
     case Regex.run(~r/^(\d+)\s+(\D+)$|^(\D+?)\s*[:\-=]\s*(\d+)$/u, line) do
       [_, n, name] -> role(index, name, n)
@@ -115,7 +115,7 @@ defmodule ReportesCm.Reports.Parser do
     end
   end
 
-  # Un campus si alguna secuencia de 1 a 4 palabras de la línea es su nombre o alias.
+  # A campus if any sequence of 1 to 4 words in the line is its name or alias.
   defp find_campus(line, mapping) do
     words = String.split(line)
 
@@ -138,7 +138,7 @@ defmodule ReportesCm.Reports.Parser do
   defp greeting?(line),
     do: Enum.all?(String.split(line), &(Resolver.normalize(&1) in @header_words))
 
-  # La línea del campus solo puede llevar palabras de encabezado además del nombre.
+  # The campus line may only carry header words besides the name.
   defp header?(words, written) do
     rest = words -- String.split(written)
     Enum.all?(rest, &(Resolver.normalize(&1) in @header_words))

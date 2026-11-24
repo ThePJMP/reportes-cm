@@ -1,7 +1,7 @@
 defmodule ReportesCm.Reports.Workers.SyncHistory do
   @moduledoc """
-  Refleja el historial de Church Metrics en local. El cron diario lo trae completo;
-  tras cada publicación (`recent: true`) solo las últimas semanas. Es idempotente.
+  Mirrors the Church Metrics history locally. The daily cron fetches it all;
+  after each publication (`recent: true`) only the latest weeks. Idempotent.
   """
   use Oban.Worker, queue: :default, max_attempts: 3, unique: [period: 300]
 

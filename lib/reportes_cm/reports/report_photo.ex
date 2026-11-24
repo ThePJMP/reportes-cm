@@ -1,7 +1,7 @@
 defmodule ReportesCm.Reports.ReportPhoto do
   @moduledoc """
-  Foto que un líder mandó por privado. El archivo vive en `ReportesCm.Storage`
-  (`storage_key`); `forwarded_at` marca que ya se reenvió al grupo.
+  Photo a leader sent privately. The file lives in `ReportesCm.Storage`
+  (`storage_key`); `forwarded_at` marks that it was already forwarded to the group.
   """
   use Ash.Resource,
     otp_app: :reportes_cm,

@@ -1,12 +1,12 @@
 defmodule ReportesCm.Demo do
   @moduledoc """
-  Datos de prueba: grupos pequeños (5 para pruebas, 100 para el demo final; ver `size/1`)
-  repartidos por Cancún (campus con alias
-  «GP 001», dirección, anfitrión y coordenadas aproximadas) y, si la organización
-  aún no tiene, categorías y roles de ejemplo. Idempotente: se puede correr de nuevo.
+  Sample data: small groups (5 for tests, 100 for the final demo; see `size/1`)
+  spread across Cancún (campuses with alias
+  "GP 001", address, host and approximate coordinates) and, if the organization
+  has none yet, sample categories and roles. Idempotent: safe to run again.
 
-  `seed!/1` usa ids de Church Metrics ficticios (rango 900 000+): sirve para probar el bot
-  sin tocar CM. Para publicar de verdad en una cuenta demo: `create_in_cm/1`, sincronizar y
+  `seed!/1` uses fake Church Metrics ids (range 900 000+): good for testing the bot
+  without touching CM. To publish for real to a demo account: `create_in_cm/1`, sync and
   `decorate!/1`.
   """
   alias ReportesCm.ChurchMetrics.Client
@@ -20,10 +20,10 @@ defmodule ReportesCm.Demo do
   @first_campus 900_001
   @first_service_time 800_001
   @timezone "America/Cancun"
-  # Zona de Church Metrics con la hora de Cancún (la que ya usan los campus reales).
+  # Church Metrics zone with Cancún time (the one real campuses already use).
   @cm_timezone "Bogota"
 
-  # {zona, latitud, longitud, código postal}: 20 zonas, 5 grupos en cada una.
+  # {zone, latitude, longitude, postal code}: 20 zones, 5 groups each.
   @zones [
     {"Puerto Juárez", 21.1920, -86.8090, "77500"},
     {"SM 22", 21.1635, -86.8270, "77500"},
@@ -50,7 +50,7 @@ defmodule ReportesCm.Demo do
   @first_names ~w(María José Luis Ana Carlos Laura Miguel Sofía Jorge Daniela Pedro Karla Raúl Fernanda Andrés Paola Héctor Lucía Iván Elena)
   @last_names ~w(Canul Pech Chan Euán May Tun Poot Balam Cauich Dzul Herrera Gómez Ramírez Castillo Sosa Medina Aguilar Cruz Ortega Navarro)
 
-  # {cm_id, nombre, cómo los llaman los líderes}
+  # {cm_id, name, what leaders call them}
   @categories [
     {9001, "Supervisores", ["supervisor", "supervisora", "sup", "pastor", "pastora"]},
     {9002, "Líderes", ["líder", "lider", "lideres", "sublíder", "sublider", "sub líder"]},
@@ -58,11 +58,11 @@ defmodule ReportesCm.Demo do
     {9004, "Invitados", ["invitado", "invitada", "visitas"]}
   ]
 
-  @doc "Cuántos grupos crear: `:test` (pruebas rápidas) o `:demo` (demo final)."
+  @doc "How many groups to create: `:test` (quick tests) or `:demo` (final demo)."
   def size(:test), do: @test_groups
   def size(:demo), do: @groups
 
-  @doc "Crea los grupos (y, si faltan, categorías con sus sinónimos) de la organización."
+  @doc "Creates the organization's groups (and, if missing, categories with their synonyms)."
   def seed!(org, groups \\ @groups) do
     categories? = seed_categories_and_roles!(org)
     for n <- 1..groups, do: seed_group!(org, n)
@@ -97,9 +97,9 @@ defmodule ReportesCm.Demo do
   end
 
   @doc """
-  Pone alias, dirección, anfitrión y coordenadas de prueba a los campus que ya existen
-  (por ejemplo, sincronizados de Church Metrics) y se llaman «GP 001 SM 22»… Devuelve
-  cuántos encontró.
+  Sets sample alias, address, host and coordinates on campuses that already exist
+  (e.g. synced from Church Metrics) and are named "GP 001 SM 22"… Returns
+  how many it found.
   """
   def decorate!(org, groups \\ @groups) do
     by_name =
@@ -144,9 +144,9 @@ defmodule ReportesCm.Demo do
   end
 
   @doc """
-  Da de alta los 100 grupos en la cuenta de Church Metrics de `creds` (un campus y un
-  service time de los jueves 20:00 por grupo). Los que ya existen (por slug «GP001»)
-  se saltan; si uno quedó sin service time por un error a medias, se le agrega.
+  Creates the 100 groups in the Church Metrics account of `creds` (one campus and one
+  Thursday 20:00 service time per group). Those that already exist (by slug "GP001")
+  are skipped; if one was left without a service time by a partial error, it gets one.
   """
   def create_in_cm(creds, groups \\ @groups) do
     with {:ok, existing} <- Client.list(creds, :campuses),
@@ -165,8 +165,8 @@ defmodule ReportesCm.Demo do
     end
   end
 
-  # Si el admin aún no eligió cuáles categorías cuentan, la demo reparte las numéricas
-  # de fábrica entre suma para que haya algo que graficar (se cambia en /admin/mapping).
+  # If the admin has not chosen which categories count yet, the demo assigns the numeric
+  # default ones to sum so there is something to chart (change it in /admin/mapping).
   defp classified_categories(org) do
     all =
       Category
@@ -187,10 +187,10 @@ defmodule ReportesCm.Demo do
   end
 
   @doc """
-  Publica en CM las asistencias de las últimas `weeks` semanas (jueves ya pasados) de
-  los campus «GP NNN» ya sincronizados, con tendencias distintas (sube, estable, baja,
-  irregular) para que el mapa y las métricas tengan algo que mostrar. Usa las categorías que
-  cuentan para las métricas (`ReportesCm.Metrics.bucket/1`); son `weeks × 100 × categorías` registros (límite de CM: 5000/h).
+  Publishes to CM the attendance of the last `weeks` weeks (past Thursdays) for
+  the already-synced "GP NNN" campuses, with different trends (up, stable, down,
+  irregular) so the map and metrics have something to show. Uses the categories that
+  count for metrics (`ReportesCm.Metrics.bucket/1`); that is `weeks × 100 × categories` records (CM limit: 5000/h).
   """
   def backfill_history(org, weeks \\ 8, today \\ Date.utc_today()) do
     creds = %{email: org.cm_email, api_key: org.cm_api_key}
@@ -229,7 +229,7 @@ defmodule ReportesCm.Demo do
     end)
   end
 
-  # Al repetir el comando, CM rechaza lo que ya publicó (422 «A record … already exists»).
+  # When the command is repeated, CM rejects what was already published (422 "A record … already exists").
   defp exists?({:http, 422, %{"errors" => %{"base" => [msg | _]}}}), do: msg =~ "already exists"
   defp exists?(_), do: false
 
@@ -247,7 +247,7 @@ defmodule ReportesCm.Demo do
     for w <- (weeks - 1)..0//-1, do: Date.add(last, -7 * w)
   end
 
-  # Base por grupo y categoría, con pendiente según el grupo (n rem 4) y un poco de ruido.
+  # Base per group and category, with a slope depending on the group (n rem 4) and some noise.
   defp history_value(n, category, i, total) do
     base = 3 + :erlang.phash2({n, category}, 8)
     noise = :erlang.phash2({n, category, i}, 3) - 1
@@ -308,7 +308,7 @@ defmodule ReportesCm.Demo do
     end
   end
 
-  # ±0.004° (~450 m) fijo por grupo: los puntos no se encimen y no cambian entre corridas.
+  # Fixed ±0.004° (~450 m) per group: points do not overlap and do not change between runs.
   defp jitter(n, axis), do: :erlang.phash2({n, axis}, 1000) / 1000 * 0.008 - 0.004
 
   defp host(n) do
@@ -316,7 +316,7 @@ defmodule ReportesCm.Demo do
       Enum.at(@last_names, rem(n * 3, length(@last_names)))
   end
 
-  # Solo si la organización no tiene nada propio: no pisa lo sincronizado de CM.
+  # Only if the organization has nothing of its own: does not overwrite what was synced from CM.
   defp seed_categories_and_roles!(org) do
     empty? =
       Category

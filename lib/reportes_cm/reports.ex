@@ -15,8 +15,8 @@ defmodule ReportesCm.Reports do
   end
 
   @doc """
-  Guarda el mensaje y encola `ParseReport`. Idempotente por `message_id`:
-  una entrega repetida devuelve el reporte existente sin encolar otra vez.
+  Stores the message and enqueues `ParseReport`. Idempotent by `message_id`:
+  a repeated delivery returns the existing report without enqueueing again.
   """
   def receive_message(org, %Message{} = msg) do
     attrs = %{
@@ -37,8 +37,8 @@ defmodule ReportesCm.Reports do
   @confirm_window_hours 24
 
   @doc """
-  «sí» (hasta 3 palabras) confirma el último reporte del chat que espera confirmación de
-  cifras atípicas: se publica directo, sin volver a la IA. → `:confirmed | :none`.
+  "sí" (up to 3 words) confirms the chat's latest report awaiting confirmation of
+  unusual figures: it is published directly, without going back to the AI. → `:confirmed | :none`.
   """
   def confirm_pending(org, %Message{chat_id: chat_id, text: text, received_at: at}) do
     words = String.split(text)
@@ -70,8 +70,8 @@ defmodule ReportesCm.Reports do
   @max_held_text 1000
 
   @doc """
-  Guarda sin procesar el mensaje de alguien aún no autorizado (texto recortado).
-  → `{:ok, report}` si es nuevo, `:error` si ya estaba (entrega repetida) o falló.
+  Stores unprocessed the message of someone not yet authorized (text truncated).
+  → `{:ok, report}` if new, `:error` if it was already there (repeated delivery) or failed.
   """
   def hold_message(org, %Message{} = msg) do
     attrs = %{
@@ -89,7 +89,7 @@ defmodule ReportesCm.Reports do
     end
   end
 
-  @doc "Pasa al flujo normal los mensajes retenidos de ese líder. → cuántos."
+  @doc "Moves that leader's held messages into the normal flow. → how many."
   def release_held(leader) do
     held =
       Report
@@ -103,14 +103,14 @@ defmodule ReportesCm.Reports do
     length(held)
   end
 
-  @doc "Cuántos mensajes retenidos tienen esos chats."
+  @doc "How many held messages those chats have."
   def held_count(org, chat_ids) do
     Report
     |> Ash.Query.filter(organization_id == ^org.id and status == :held and chat_id in ^chat_ids)
     |> Ash.count!(authorize?: false)
   end
 
-  @doc "Encola la descarga y el guardado de una foto. Idempotente por `message_id`."
+  @doc "Enqueues downloading and storing a photo. Idempotent by `message_id`."
   def receive_photo(org, %Photo{} = photo) do
     Oban.insert(
       StorePhoto.new(
@@ -127,7 +127,7 @@ defmodule ReportesCm.Reports do
     )
   end
 
-  # Dos entregas simultáneas: la que pierde la carrera choca con la identidad única.
+  # Two simultaneous deliveries: the one that loses the race hits the unique identity.
   defp existing(org, message_id) do
     case Ash.get(Report, %{organization_id: org.id, message_id: message_id},
            authorize?: false,

@@ -1,14 +1,14 @@
 defmodule ReportesCm.Reports.Notes do
   @moduledoc """
-  Publica en Church Metrics la nota del reporte (una por campus y horario).
-  Se limpia de teléfonos y correos y se recorta; si ya hay una nota ese día se le añade.
-  Un fallo se devuelve, nunca bloquea el reporte.
+  Publishes the report's note to Church Metrics (one per campus and time).
+  It is stripped of phones and emails and truncated; if a note already exists that day, it is appended to.
+  A failure is returned and never blocks the report.
   """
   alias ReportesCm.ChurchMetrics.Client
 
   @max 500
 
-  @doc "Sin teléfonos ni correos, recortada. `nil` si queda vacía."
+  @doc "Without phones or emails, truncated. `nil` if empty."
   def clean(text) do
     text
     |> String.replace(~r/[\w.+-]+@[\w-]+\.[\w.-]+/, "…")

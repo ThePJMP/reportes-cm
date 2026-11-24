@@ -1,16 +1,16 @@
 defmodule ReportesCm.Metrics do
   @moduledoc """
-  Métricas semanales por campus, portadas del reporte operativo de Church Metrics
-  (mismos umbrales). Funciones puras sobre `ReportesCm.Reports.CmRecord`.
+  Weekly metrics per campus, ported from Church Metrics' operational report
+  (same thresholds). Pure functions over `ReportesCm.Reports.CmRecord`.
 
-  Qué categorías cuentan lo decide el admin (`Category.metric`): la asistencia de una
-  reunión es la suma de las marcadas `:suma`, o el valor de la marcada `:total` si
-  hay. Las de dinero nunca cuentan. Una semana "capturada" tiene al menos uno de
-  esos valores (aunque sea 0): las demás no cuentan como 0. Un campo vacío dentro
-  de una semana capturada sí es 0.
+  Which categories count is the admin's choice (`Category.metric`): a meeting's attendance
+  is the sum of those marked `:suma`, or the value of the one marked `:total` if
+  there is one. Money categories never count. A "captured" week has at least one of
+  those values (even if 0): the rest do not count as 0. An empty field within
+  a captured week is 0.
 
-  shortcut: no incluye alcance de red por ventanas, estabilidad ni tamaño relativo
-  (el reporte de CM sí); añadirlos cuando el resumen o el mapa los necesiten.
+  shortcut: does not include windowed network reach, stability or relative size
+  (CM's report does); add them when the summary or the map need them.
   """
   @max_gap_days 10
   @avg_window 4
@@ -24,17 +24,17 @@ defmodule ReportesCm.Metrics do
   @signal_pct 20
   @min_abs 3
 
-  @doc "Lunes de la semana (en la zona dada) a la que pertenece un instante UTC."
+  @doc "Monday of the week (in the given zone) a UTC instant belongs to."
   def monday(%DateTime{} = at, tz) do
     date = at |> DateTime.shift_zone!(tz) |> DateTime.to_date()
     Date.add(date, 1 - Date.day_of_week(date))
   end
 
   @doc """
-  Agrupa registros en semanas por campus: `%{campus_cm_id => [semana]}`, la más
-  reciente primero. `categories` = `[%{cm_id:, metric:, supervision:, format:}]`.
-  Cada semana: `%{monday, asistencia, supervision, parts: %{category_cm_id => valor}}`
-  (suma los servicios de la semana; `parts` solo trae las categorías que cuentan).
+  Groups records into weeks per campus: `%{campus_cm_id => [week]}`, the most
+  recent first. `categories` = `[%{cm_id:, metric:, supervision:, format:}]`.
+  Each week: `%{monday, asistencia, supervision, parts: %{category_cm_id => value}}`
+  (sums the week's services; `parts` only carries the categories that count).
   """
   def weekly(records, categories, tz) do
     by_id = Map.new(categories, &{&1.cm_id, &1})
@@ -58,7 +58,7 @@ defmodule ReportesCm.Metrics do
 
           %{
             monday: monday,
-            # Una categoría «total» ya trae la asistencia completa: manda sobre la suma.
+            # A "total" category already carries the full attendance: it overrides the sum.
             asistencia: if(totals?, do: sum.(:total), else: sum.(:suma)),
             supervision: for({id, v} <- parts, by_id[id].supervision, do: v) |> Enum.sum(),
             parts: parts
@@ -71,18 +71,18 @@ defmodule ReportesCm.Metrics do
   end
 
   @doc """
-  Cómo cuenta una categoría: `:suma`, `:total` o `nil` (no cuenta). Las de dinero nunca
-  cuentan; las que el admin no ha clasificado tampoco.
+  How a category counts: `:suma`, `:total` or `nil` (does not count). Money categories never
+  count; neither do those the admin has not classified.
   """
   def bucket(%{format: "currency"}), do: nil
   def bucket(%{metric: metric}) when metric in [:suma, :total], do: metric
   def bucket(_), do: nil
 
-  @doc "Valor de una semana para una métrica: `:asistencia` o el cm_id de una categoría."
+  @doc "Value of a week for a metric: `:asistencia` or a category's cm_id."
   def value(week, :asistencia), do: week.asistencia
   def value(week, category_cm_id), do: Map.get(week.parts, category_cm_id, 0)
 
-  @doc "Métricas de un campus a partir de sus semanas (la más reciente primero)."
+  @doc "A campus's metrics from its weeks (most recent first)."
   def campus([]), do: %{health: :no_data, weeks: 0}
 
   def campus([current | _] = weeks) do
@@ -103,7 +103,7 @@ defmodule ReportesCm.Metrics do
     }
   end
 
-  @doc "Estado de la red en la semana `monday`: totales y estado de cada campus."
+  @doc "Network status in week `monday`: totals and each campus's status."
   def network(weeks_by_campus, monday) do
     by_campus =
       Map.new(weeks_by_campus, fn {id, weeks} ->
@@ -156,7 +156,7 @@ defmodule ReportesCm.Metrics do
     }
   end
 
-  # Promedio de las 4 semanas anteriores; `:gap` si hay un hueco mayor a 10 días entre ellas.
+  # Average of the previous 4 weeks; `:gap` if there is a gap longer than 10 days between them.
   defp avg([current | rest]) do
     window = Enum.take(rest, @avg_window)
 
@@ -178,7 +178,7 @@ defmodule ReportesCm.Metrics do
     end
   end
 
-  # Regresión lineal sobre las semanas capturadas de las últimas 12 (mín. 6).
+  # Linear regression over the captured weeks of the last 12 (min. 6).
   defp trend([current | _] = weeks) do
     min_days = (@trend_window - 1) * 7 + @tolerance_days
 
@@ -231,7 +231,7 @@ defmodule ReportesCm.Metrics do
     %{pct: pct, status: status}
   end
 
-  # Racha de subidas consecutivas al inicio (aproxima `streak` del reporte de CM).
+  # Streak of consecutive increases at the start (approximates `streak` in CM's report).
   defp rising_streak(weeks) do
     weeks
     |> Enum.map(& &1.asistencia)

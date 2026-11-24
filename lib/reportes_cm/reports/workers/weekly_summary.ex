@@ -1,8 +1,8 @@
 defmodule ReportesCm.Reports.Workers.WeeklySummary do
   @moduledoc """
-  Cron cada hora. Si es el día configurado de la organización (`summary_day`) y
-  son las 8:00 locales, sincroniza el historial de CM y manda el resumen al grupo.
-  `args: %{"force" => true}` lo manda sin importar día y hora.
+  Hourly cron. If it is the organization's configured day (`summary_day`) and
+  it is 8:00 local, syncs the CM history and sends the summary to the group.
+  `args: %{"force" => true}` sends it regardless of day and hour.
   """
   use Oban.Worker, queue: :default, max_attempts: 3
 
@@ -21,7 +21,7 @@ defmodule ReportesCm.Reports.Workers.WeeklySummary do
     :ok
   end
 
-  # El cron solo reparte: un job por organización, para que una falla no repita las demás.
+  # The cron only dispatches: one job per organization, so a failure does not repeat the others.
   def perform(%Oban.Job{args: args, scheduled_at: at}) do
     for org <- Ash.read!(Organization, authorize?: false),
         org.report_chat_id,
@@ -31,7 +31,7 @@ defmodule ReportesCm.Reports.Workers.WeeklySummary do
     :ok
   end
 
-  @doc "¿Toca mandar el resumen a esta hora? `summary_day`: 0 = domingo."
+  @doc "Is it time to send the summary now? `summary_day`: 0 = Sunday."
   def due?(%{summary_day: nil}, _at), do: false
 
   def due?(org, at) do

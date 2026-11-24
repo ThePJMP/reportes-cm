@@ -1,8 +1,8 @@
 defmodule ReportesCm.Reports.Workers.ForwardPhotos do
   @moduledoc """
-  Reenvía al grupo las fotos de un chat que ya tienen reporte publicado. Una foto
-  se liga al reporte `:posted` del mismo chat más cercano en el tiempo (hasta
-  `@window` minutos). Sin reporte todavía, queda pendiente: `PublishReport` vuelve
+  Forwards to the group the photos of a chat that already has a published report. A photo
+  is tied to the `:posted` report of the same chat closest in time (within
+  `@window` minutes). With no report yet it stays pending: `PublishReport` calls
   a encolar este job cuando publica.
   """
   use Oban.Worker, queue: :default, max_attempts: 5
@@ -13,7 +13,7 @@ defmodule ReportesCm.Reports.Workers.ForwardPhotos do
   alias ReportesCm.Setup.Organization
   alias ReportesCm.{Storage, WhatsApp.Waha}
 
-  # shortcut: ventana fija de 30 min; hacerla configurable si algún grupo reporta más tarde.
+  # shortcut: fixed 30 min window; make it configurable if a group reports later.
   @window 30 * 60
 
   @impl Oban.Worker

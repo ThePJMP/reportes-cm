@@ -1,8 +1,8 @@
 defmodule ReportesCm.Reports.Checks do
   @moduledoc """
-  Consultas que ayudan a decidir sobre un reporte ya leído: a qué reporte previo se refiere
-  una corrección, qué valores había antes y si una cifra se sale de lo habitual del campus.
-  Los umbrales son de la organización (`correction_window_days`, `outlier_factor`, `outlier_min_weeks`).
+  Queries that help decide about an already-read report: which earlier report
+  a correction refers to, what the values were before, and whether a figure is unusual for the campus.
+  Thresholds belong to the organization (`correction_window_days`, `outlier_factor`, `outlier_min_weeks`).
   """
   import Ecto.Query
 
@@ -10,12 +10,12 @@ defmodule ReportesCm.Reports.Checks do
   alias ReportesCm.Repo
 
   @recent_weeks 8
-  # Por debajo de esto una cifra nunca se considera atípica (de 2 a 6 no sorprende a nadie).
+  # Below this a figure is never considered unusual (2 to 6 surprises nobody).
   @min_suspect 10
 
   @doc """
-  Fecha del último reporte publicado por ese chat para ese campus, dentro de la ventana
-  de corrección de la organización. `nil` si no hay.
+  Date of the last report published by that chat for that campus, within the
+  organization's correction window. `nil` if none.
   """
   def prior_date(org, chat_id, campus_cm_id) do
     since = DateTime.add(DateTime.utc_now(), -org.correction_window_days * 86_400)
@@ -34,7 +34,7 @@ defmodule ReportesCm.Reports.Checks do
     )
   end
 
-  @doc "Último valor publicado por categoría para ese campus y fecha, sin contar `report_id`."
+  @doc "Last value published per category for that campus and date, excluding `report_id`."
   def previous_values(org, report_id, campus_cm_id, date) do
     from(rr in "report_records",
       join: r in "reports",
@@ -51,9 +51,9 @@ defmodule ReportesCm.Reports.Checks do
   end
 
   @doc """
-  Cifras de `values` (`%{category_cm_id => n}`) mucho mayores que lo habitual del campus:
-  más de `outlier_factor` veces la mediana de las últimas semanas anteriores a `date`.
-  Sin `outlier_min_weeks` semanas de historial no se juzga. → `[%{category_cm_id, value, usual}]`.
+  Figures in `values` (`%{category_cm_id => n}`) far above the campus's usual:
+  more than `outlier_factor` times the median of the recent weeks before `date`.
+  Without `outlier_min_weeks` weeks of history, no judgment is made. → `[%{category_cm_id, value, usual}]`.
   """
   def outliers(org, campus_cm_id, date, values) do
     week = History.week_reference(date)

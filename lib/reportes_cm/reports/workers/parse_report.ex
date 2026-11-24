@@ -1,8 +1,8 @@
 defmodule ReportesCm.Reports.Workers.ParseReport do
   @moduledoc """
-  `Parser` lee la plantilla y, si no la reconoce, Claude extrae los conteos; `Resolver` decide. Deja registros pendientes y encola
-  `PublishReport`, o pide revisión, o ignora el mensaje. Si Claude falla devuelve
-  `{:error, _}` y el reporte sigue `:received` para que Oban reintente.
+  `Parser` reads the template and, if it does not recognize it, Claude extracts the counts; `Resolver` decides. Leaves pending records and enqueues
+  `PublishReport`, or asks for review, or ignores the message. If Claude fails it returns
+  `{:error, _}` and the report stays `:received` so Oban retries.
   """
   use Oban.Worker, queue: :default, max_attempts: 10
 
@@ -41,7 +41,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
     end
   end
 
-  # Campus del líder que escribió (los que el admin le asignó).
+  # Campuses of the leader who wrote (those the admin assigned).
   defp own_campuses(%{review: %{"allow_other_campus" => true}}, _mapping), do: []
 
   defp own_campuses(report, mapping) do
@@ -82,8 +82,8 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
         results -> handle_results(report, org, mapping, attrs, results)
       end
     else
-      # Saldo, llave o permisos: reintentar no sirve. Se marca fallido con el motivo.
-      # Tope de texto, de reportes por líder o de presupuesto: sin tokens, a revisión.
+      # Balance, key or permissions: retrying will not help. Marked failed with the reason.
+      # Text, per-leader report or budget limit: no tokens, to review.
       {:error, {:limit, reason}} ->
         update(report, %{status: :needs_review, review: %{"limit" => Atom.to_string(reason)}})
         reply(org, report, Reply.limit(reason))
@@ -97,8 +97,8 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
     end
   end
 
-  # Plantilla reconocida → sin IA (0 tokens); lo demás va a Claude.
-  # Ya confirmado por el líder: se reutiliza lo extraído (no se vuelve a gastar IA).
+  # Recognized template → no AI (0 tokens); everything else goes to Claude.
+  # Already confirmed by the leader: the extraction is reused (no more AI spend).
   defp extract(
          %{review: %{"confirmed" => true}, extraction: %{} = extraction} = report,
          _mapping
@@ -134,7 +134,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
 
     cond do
       suspects != [] ->
-        # Nada se publica hasta que el líder conteste «sí» (`Reports.confirm_pending/2`).
+        # Nothing is published until the leader answers "sí" (`Reports.confirm_pending/2`).
         update(
           report,
           Map.merge(attrs, %{status: :needs_confirmation, review: %{"outliers" => suspects}})
@@ -152,7 +152,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
 
   defp confirmed?(report), do: get_in(report.review || %{}, ["confirmed"]) == true
 
-  # Cifras muy por encima de lo habitual del campus → `[%{"campus", "category", "value", "usual"}]`.
+  # Figures far above the campus's usual → `[%{"campus", "category", "value", "usual"}]`.
   defp suspects(org, mapping, oks) do
     for %{campus: campus, date: date, values: values} <- oks,
         out <- Checks.outliers(org, campus.cm_id, date, values) do
@@ -167,7 +167,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
   end
 
   defp publish_ok(report, attrs, oks, reviews) do
-    # Todo o nada: un reintento nunca duplica registros ni deja el reporte sin publicar.
+    # All or nothing: a retry never duplicates records or leaves the report unpublished.
     ReportesCm.Repo.transaction(fn ->
       Enum.each(oks, &create_records(report, &1))
       update(report, Map.merge(attrs, %{status: :parsed, review: parsed_review(reviews, oks)}))
@@ -177,7 +177,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
     :ok
   end
 
-  # Las notas viajan en `review` hasta que PublishReport las manda a CM (si la organización lo pide).
+  # Notes travel in `review` until PublishReport sends them to CM (if the organization asks for it).
   defp parsed_review(reviews, oks) do
     notes =
       for %{notes: text, campus: campus, date: date} <- oks,
@@ -216,7 +216,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
     end
   end
 
-  # JSON puro para la columna `review`.
+  # Plain JSON for the `review` column.
   defp review_map(reviews) do
     items =
       for r <- reviews do

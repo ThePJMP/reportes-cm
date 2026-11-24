@@ -9,7 +9,7 @@ import Config
 
 config :ash_oban, pro?: false
 
-# Base de zonas horarias para convertir a la zona IANA de cada organización.
+# Time zone database to convert to each organization's IANA zone.
 config :elixir, :time_zone_database, Tz.TimeZoneDatabase
 
 config :reportes_cm, Oban,
@@ -139,7 +139,7 @@ config :phoenix, :json_library, Jason
 
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
-# No registrar secretos en los logs de peticiones.
+# Do not log secrets in request logs.
 config :phoenix, :filter_parameters, ["password", "api_key", "secret", "token"]
 
 import_config "#{config_env()}.exs"

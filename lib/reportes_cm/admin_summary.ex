@@ -1,12 +1,12 @@
 defmodule ReportesCm.AdminSummary do
-  @moduledoc "Números del panel admin: lo que espera una acción y la actividad reciente."
+  @moduledoc "Admin panel numbers: what awaits action and recent activity."
 
   require Ash.Query
 
   alias ReportesCm.Reports.Report
   alias ReportesCm.Setup.{Leader, SynonymSuggestion}
 
-  @doc "Contadores del menú: líderes por autorizar y reportes por revisar (revisión + fallidos) y sinónimos sugeridos."
+  @doc "Menu counters: leaders to authorize, reports to review (review + failed) and suggested synonyms."
   def counts do
     %{
       leaders: count(Leader |> Ash.Query.filter(status == :pending)),
@@ -17,7 +17,7 @@ defmodule ReportesCm.AdminSummary do
     }
   end
 
-  @doc "Reportes recibidos en los últimos 7 días y los 8 más recientes con su líder."
+  @doc "Reports received in the last 7 days and the 8 most recent with their leader."
   def activity do
     since = DateTime.add(DateTime.utc_now(), -7, :day)
 

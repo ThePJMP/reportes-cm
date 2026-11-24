@@ -95,7 +95,7 @@ defmodule ReportesCm.ChurchMetrics.Client do
     [
       headers: [{"x-auth-user", creds.email}, {"x-auth-key", creds.api_key}],
       retry: false,
-      # Los errores (401/403/5xx) pueden venir en texto plano: se decodifica a mano.
+      # Errors (401/403/5xx) may come as plain text: decode by hand.
       decode_body: false
     ]
     |> Keyword.merge(opts)

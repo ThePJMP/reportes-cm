@@ -1,10 +1,10 @@
 defmodule ReportesCm.Reports.Reply do
-  @moduledoc "Lo que el bot contesta en el grupo. Puro; nunca incluye teléfonos."
+  @moduledoc "What the bot replies in the group. Pure; never includes phones."
 
   @days ~w(lunes martes miércoles jueves viernes sábado domingo)
   @months ~w(enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre)
 
-  # `previous`: lo ya publicado para ese campus y fecha; en una corrección se muestra «antes → ahora».
+  # `previous`: what was already published for that campus and date; a correction shows "before → now".
   def captured(
         %{campus: campus, date: date, values: values, correction?: correction?} = res,
         mapping
@@ -27,20 +27,20 @@ defmodule ReportesCm.Reports.Reply do
   defp before(true, previous, category), do: previous[category.cm_id]
   defp before(false, _previous, _category), do: nil
 
-  # Un cero solo se muestra si cambia algo que ya estaba publicado.
+  # A zero is only shown if it changes something already published.
   defp show?(0, before), do: before not in [nil, 0]
   defp show?(_n, _before), do: true
 
   defp change(name, before, n) when before not in [nil, n], do: "#{name} #{before} → #{n}"
   defp change(name, _before, n), do: "#{name} #{n}"
 
-  @doc "Mensaje para el grupo: lo mismo que la confirmación, más quién reportó (solo nombre)."
+  @doc "Message for the group: same as the confirmation, plus who reported (name only)."
   def group(resolution, mapping, reporter) do
     by = if reporter, do: "\nReportó: #{safe(reporter)}", else: ""
     captured(resolution, mapping) <> by
   end
 
-  @doc "Pide confirmar cifras que se salen de lo habitual (`suspects` de `Checks.outliers`, con nombres)."
+  @doc "Asks to confirm unusual figures (`suspects` from `Checks.outliers`, with names)."
   def confirm(suspects) do
     lines =
       for s <- suspects,
@@ -60,7 +60,7 @@ defmodule ReportesCm.Reports.Reply do
     Enum.join(["⚠️ No pude capturar #{name}:" | reasons], "\n")
   end
 
-  @doc "Aviso cuando un tope impide leer el mensaje con IA."
+  @doc "Notice when a limit prevents reading the message with AI."
   def limit(:too_long),
     do: "Tu mensaje es muy largo. Envía solo el reporte, con el nombre de tu grupo."
 
@@ -94,7 +94,7 @@ defmodule ReportesCm.Reports.Reply do
     "#{Enum.at(@days, Date.day_of_week(date) - 1)} #{date.day} de #{Enum.at(@months, date.month - 1)}"
   end
 
-  # El texto viene del líder: se tapan secuencias que parecen teléfonos.
+  # The text comes from the leader: sequences that look like phones are masked.
   defp safe(nil), do: nil
   defp safe(text), do: String.replace(text, ~r/\+?\d[\d\s-]{6,}\d/, "…")
 end
