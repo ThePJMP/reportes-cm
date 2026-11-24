@@ -41,8 +41,13 @@ Uno por categoría, campus y horario de servicio. Para crear: `category_id`, `ca
 - `GET /notes.json`: filtros `campus_id`, `week_reference`, `event_id`, `start_time`, `end_time`, `start_week`, `end_week`. Paginado.
 - `PUT /notes/ID.json`: edita (`text`, etc.); `204`.
 - `DELETE /notes/ID.json`: `204`.
-- La doc no dice el largo máximo del texto ni qué pasa al hacer POST de una segunda nota para el mismo
-  campus y horario (¿error, reemplazo, duplicado?). **Hay que probarlo con una cuenta de prueba.**
+- **Verificado con una cuenta de prueba (2026-11-24):**
+  - Un segundo `POST` para el mismo campus y horario responde `422` con
+    `"A note with a value already exists for this service time. Please update Note with id N"`.
+    Hay que hacer `GET` y luego `PUT`, o leer el `id` de ese error.
+  - El texto aceptó hasta 20 000 caracteres (sin límite práctico); nos ponemos un tope propio de 500.
+  - `PUT /notes/ID.json` con `{text}` responde `204`; `DELETE`, `204`.
+  - `service_date_time` se manda como `YYYY-MM-DDTHH:MM:SSZ` más `service_timezone`, igual que los registros.
 
 ### Qué implica para este proyecto
 
