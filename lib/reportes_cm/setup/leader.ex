@@ -47,6 +47,15 @@ defmodule ReportesCm.Setup.Leader do
     attribute :notes, :string, public?: true
     attribute :phones, {:array, :string}, allow_nil?: false, default: [], public?: true
 
+    # Campus (ids de `campuses`) con los que puede reportar. Reemplaza a `campus_id`.
+    attribute :campus_ids, {:array, :uuid}, allow_nil?: false, default: [], public?: true
+
+    # Lo que el líder dijo al escribir por primera vez; el admin lo confirma al autorizar.
+    attribute :requested_campus_ids, {:array, :uuid},
+      allow_nil?: false,
+      default: [],
+      public?: true
+
     attribute :status, :atom,
       constraints: [one_of: [:pending, :authorized, :revoked]],
       allow_nil?: false,
