@@ -21,6 +21,27 @@ defmodule ReportesCm.Setup.Category do
       accept [:metric, :supervision]
     end
 
+    # Cómo la llaman los líderes en sus reportes (el bot entiende estos nombres).
+    update :set_synonyms do
+      accept [:synonyms]
+    end
+
+    update :add_synonym do
+      require_atomic? false
+      argument :synonym, :string, allow_nil?: false
+
+      change fn changeset, _ ->
+        synonym = Ash.Changeset.get_argument(changeset, :synonym)
+        current = Ash.Changeset.get_attribute(changeset, :synonyms)
+
+        Ash.Changeset.force_change_attribute(
+          changeset,
+          :synonyms,
+          Enum.uniq(current ++ [synonym])
+        )
+      end
+    end
+
     create :upsert do
       primary? true
 
@@ -33,7 +54,8 @@ defmodule ReportesCm.Setup.Category do
         :active,
         :parent_cm_id,
         :metric,
-        :supervision
+        :supervision,
+        :synonyms
       ]
 
       upsert? true
@@ -56,6 +78,8 @@ defmodule ReportesCm.Setup.Category do
     attribute :metric, :atom, public?: true, constraints: [one_of: [:suma, :total, :none]]
     # Su valor mide la supervisión de la reunión (alimenta «sin supervisión constante»).
     attribute :supervision, :boolean, allow_nil?: false, default: false, public?: true
+
+    attribute :synonyms, {:array, :string}, allow_nil?: false, default: [], public?: true
 
     attribute :active, :boolean, allow_nil?: false, default: true, public?: true
     timestamps()

@@ -3,7 +3,7 @@ defmodule ReportesCm.Reports.Mapping do
 
   require Ash.Query
 
-  alias ReportesCm.Setup.{Campus, Category, RoleMapping, ServiceTime}
+  alias ReportesCm.Setup.{Campus, Category, ServiceTime}
 
   defstruct [:timezone, categories: [], roles: [], campuses: []]
 
@@ -14,19 +14,18 @@ defmodule ReportesCm.Reports.Mapping do
     # Las categorías padre solo agrupan (Church Metrics las calcula): no se llenan ni se piden.
     categories = Category.leaves(categories)
 
-    roles =
-      RoleMapping |> for_org(org) |> Ash.Query.load(:category) |> Ash.read!(authorize?: false)
-
     service_times =
       ServiceTime |> for_org(org) |> Ash.read!(authorize?: false) |> Map.new(&{&1.cm_id, &1})
 
     %__MODULE__{
       timezone: org.timezone,
       categories: Enum.map(categories, &%{cm_id: &1.cm_id, name: &1.name}),
+      # Lo que escribe el líder se resuelve directo a una categoría (clave «c<cm_id>»);
+      # el dinero no se reporta por WhatsApp.
       roles:
-        Enum.map(roles, fn r ->
-          %{key: r.key, label: r.label, synonyms: r.synonyms, category_cm_id: r.category.cm_id}
-        end),
+        for c <- categories, c.format != "currency" do
+          %{key: role_key(c.cm_id), label: c.name, synonyms: c.synonyms, category_cm_id: c.cm_id}
+        end,
       campuses:
         for c <-
               Campus
@@ -46,6 +45,9 @@ defmodule ReportesCm.Reports.Mapping do
         end
     }
   end
+
+  @doc "Clave con la que Claude y las sugerencias identifican a una categoría."
+  def role_key(cm_id), do: "c#{cm_id}"
 
   defp for_org(resource, org), do: Ash.Query.filter(resource, organization_id == ^org.id)
 end

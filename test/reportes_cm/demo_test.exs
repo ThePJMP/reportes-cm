@@ -25,7 +25,7 @@ defmodule ReportesCm.DemoTest do
 
     mapping = Mapping.load(org)
 
-    assert {:ok, %{"groups" => [%{"group" => "GP 042", "roles" => %{"lider" => 2}}]}} =
+    assert {:ok, %{"groups" => [%{"group" => "GP 042", "roles" => %{"c9002" => 2}}]}} =
              Parser.parse("Reporte GP 042\n2 líderes\n5 jóvenes", mapping)
 
     assert {:ok, %{"groups" => [%{"group" => "GP 7"}]}} =

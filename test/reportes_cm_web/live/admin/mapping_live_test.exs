@@ -4,7 +4,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
   import Phoenix.LiveViewTest
 
   alias ReportesCm.{Accounts, Setup}
-  alias ReportesCm.Setup.{Campus, Category, RoleMapping}
+  alias ReportesCm.Setup.{Campus, Category}
 
   defp log_in(conn, email) do
     strategy = AshAuthentication.Info.strategy!(ReportesCm.Accounts.User, :password)
@@ -58,7 +58,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     assert %{metric: :suma} = Ash.get!(Category, attendance.id, authorize?: false)
   end
 
-  test "admin saves campus aliases and adds/removes a role", %{conn: conn} do
+  test "admin saves campus aliases and sets category synonyms", %{conn: conn} do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     org = ReportesCm.SetupFixtures.organization!()
 
@@ -88,19 +88,11 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     assert [%{aliases: ["oak", "SG Oa"]}] = Ash.read!(Campus, authorize?: false)
 
     view
-    |> form("#role-form",
-      role: %{label: "Líderes", category_id: category.id, synonyms: "lideres, líder"}
-    )
-    |> render_submit()
+    |> element("#synonyms-form-#{category.id}")
+    |> render_change(%{"category_id" => category.id, "synonyms" => " lideres , líder "})
 
-    assert [%{key: "lideres", label: "Líderes", synonyms: ["lideres", "líder"]} = role] =
-             Ash.read!(RoleMapping, authorize?: false)
-
-    assert has_element?(view, "#role-#{role.id}")
-    assert [%Category{}] = Ash.read!(Category, authorize?: false)
-
-    view |> element("#role-#{role.id} button") |> render_click()
-    assert [] = Ash.read!(RoleMapping, authorize?: false)
+    assert %{synonyms: ["lideres", "líder"]} =
+             Ash.get!(Category, category.id, authorize?: false)
   end
 
   test "inbox assigns an unknown group and role, then requeues the report", %{conn: conn} do
@@ -188,7 +180,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
              Ash.get!(ReportesCm.Reports.Report, report.id, authorize?: false)
 
     view |> form("#pending-role-0", category_id: category.id) |> render_submit()
-    assert [%{key: "apoyo", label: "apoyo"}] = Ash.read!(RoleMapping, authorize?: false)
+    assert %{synonyms: ["apoyo"]} = Ash.get!(Category, category.id, authorize?: false)
 
     assert %{status: :received} =
              Ash.get!(ReportesCm.Reports.Report, role_report.id, authorize?: false)
@@ -330,29 +322,17 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
           authorize?: false
         )
 
-      role =
-        Setup.create_role_mapping!(
-          %{
-            organization_id: org.id,
-            key: "lider",
-            label: "Líder",
-            synonyms: [],
-            category_id: cat.id
-          },
-          authorize?: false
-        )
-
       s =
         Ash.create!(
           ReportesCm.Setup.SynonymSuggestion,
-          %{organization_id: org.id, role_key: "lider", text: "liderer"},
+          %{organization_id: org.id, role_key: "c9", text: "liderer"},
           authorize?: false
         )
 
-      %{conn: log_in(conn, "admin@iglesia.mx"), role: role, s: s}
+      %{conn: log_in(conn, "admin@iglesia.mx"), cat: cat, s: s}
     end
 
-    test "approving adds the synonym to the role", %{conn: conn, role: role, s: s} do
+    test "approving adds the synonym to the category", %{conn: conn, cat: cat, s: s} do
       {:ok, view, _} = live(conn, "/admin/review")
       assert has_element?(view, "#synonym-#{s.id}")
 
@@ -360,18 +340,18 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
 
       refute has_element?(view, "#synonym-#{s.id}")
       assert has_element?(view, "#review-empty")
-      assert %{synonyms: ["liderer"]} = Ash.get!(RoleMapping, role.id, authorize?: false)
+      assert %{synonyms: ["liderer"]} = Ash.get!(Category, cat.id, authorize?: false)
 
       assert %{status: :approved} =
                Ash.get!(ReportesCm.Setup.SynonymSuggestion, s.id, authorize?: false)
     end
 
-    test "dismissing leaves the role untouched", %{conn: conn, role: role, s: s} do
+    test "dismissing leaves the role untouched", %{conn: conn, cat: cat, s: s} do
       {:ok, view, _} = live(conn, "/admin/review")
       view |> element("#synonym-#{s.id} button", "Descartar") |> render_click()
 
       refute has_element?(view, "#synonym-#{s.id}")
-      assert %{synonyms: []} = Ash.get!(RoleMapping, role.id, authorize?: false)
+      assert %{synonyms: []} = Ash.get!(Category, cat.id, authorize?: false)
     end
   end
 end

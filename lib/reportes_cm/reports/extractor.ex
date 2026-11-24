@@ -6,6 +6,7 @@ defmodule ReportesCm.Reports.Extractor do
   """
 
   alias ReportesCm.AI.Anthropic
+  alias ReportesCm.Reports.Resolver
 
   @tool "record_report"
 
@@ -142,7 +143,11 @@ defmodule ReportesCm.Reports.Extractor do
   # El esquema no basta (el modelo puede desviarse): se valida en código.
   defp validate(%{"is_report" => is_report, "groups" => groups} = input, mapping)
        when is_boolean(is_report) and is_list(groups) do
-    keys = MapSet.new(mapping.roles, & &1.key)
+    # Vale la clave de la categoría o cualquier nombre que el mapeo reconozca (reportes viejos).
+    keys =
+      MapSet.new(
+        for(r <- mapping.roles, n <- [r.key, r.label | r.synonyms], do: Resolver.normalize(n))
+      )
 
     if Enum.all?(groups, &valid_group?(&1, keys)) and
          (is_nil(input["is_correction"]) or is_boolean(input["is_correction"])),
@@ -154,7 +159,7 @@ defmodule ReportesCm.Reports.Extractor do
 
   defp valid_group?(%{"group" => group, "roles" => roles} = g, keys)
        when (is_binary(group) or is_nil(group)) and is_map(roles) do
-    Enum.all?(roles, fn {k, n} -> MapSet.member?(keys, k) and count?(n) end) and
+    Enum.all?(roles, fn {k, n} -> MapSet.member?(keys, Resolver.normalize(k)) and count?(n) end) and
       valid_date?(g["date"]) and
       (is_nil(g["total"]) or count?(g["total"])) and
       Enum.all?(g["unknown_roles"] || [], &valid_unknown?/1)

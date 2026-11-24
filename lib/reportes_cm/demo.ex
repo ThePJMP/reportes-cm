@@ -10,7 +10,7 @@ defmodule ReportesCm.Demo do
   """
   alias ReportesCm.ChurchMetrics.Client
   alias ReportesCm.Setup
-  alias ReportesCm.Setup.{Campus, Category, RoleMapping}
+  alias ReportesCm.Setup.{Campus, Category}
 
   require Ash.Query
 
@@ -48,25 +48,15 @@ defmodule ReportesCm.Demo do
   @first_names ~w(María José Luis Ana Carlos Laura Miguel Sofía Jorge Daniela Pedro Karla Raúl Fernanda Andrés Paola Héctor Lucía Iván Elena)
   @last_names ~w(Canul Pech Chan Euán May Tun Poot Balam Cauich Dzul Herrera Gómez Ramírez Castillo Sosa Medina Aguilar Cruz Ortega Navarro)
 
+  # {cm_id, nombre, cómo los llaman los líderes}
   @categories [
-    {9001, "Supervisores"},
-    {9002, "Líderes"},
-    {9003, "Jóvenes"},
-    {9004, "Invitados"}
+    {9001, "Supervisores", ["supervisor", "supervisora", "sup", "pastor", "pastora"]},
+    {9002, "Líderes", ["líder", "lider", "lideres", "sublíder", "sublider", "sub líder"]},
+    {9003, "Jóvenes", ["joven", "jovenes", "chavos", "apoyo", "anfitrión", "anfitriona"]},
+    {9004, "Invitados", ["invitado", "invitada", "visitas"]}
   ]
 
-  @roles [
-    {"supervisor", "Supervisor", ["supervisora", "sup"], 9001},
-    {"pastor", "Pastor", ["pastora"], 9001},
-    {"lider", "Líder", ["lider", "líderes", "lideres"], 9002},
-    {"sublider", "Sublíder", ["sub líder", "sub-líder", "sublider"], 9002},
-    {"joven", "Joven", ["jóvenes", "jovenes", "chavos"], 9003},
-    {"apoyo", "Apoyo", [], 9003},
-    {"anfitrion", "Anfitrión", ["anfitriona"], 9003},
-    {"invitado", "Invitado", ["invitada", "invitados", "visitas"], 9004}
-  ]
-
-  @doc "Crea los grupos (y, si faltan, categorías y roles) de la organización."
+  @doc "Crea los grupos (y, si faltan, categorías con sus sinónimos) de la organización."
   def seed!(org) do
     categories? = seed_categories_and_roles!(org)
     for n <- 1..@groups, do: seed_group!(org, n)
@@ -323,34 +313,20 @@ defmodule ReportesCm.Demo do
   # Solo si la organización no tiene nada propio: no pisa lo sincronizado de CM.
   defp seed_categories_and_roles!(org) do
     empty? =
-      Enum.all?([Category, RoleMapping], fn r ->
-        r |> Ash.Query.filter(organization_id == ^org.id) |> Ash.read!(authorize?: false) == []
-      end)
+      Category
+      |> Ash.Query.filter(organization_id == ^org.id)
+      |> Ash.read!(authorize?: false) == []
 
     if empty? do
-      by_cm_id =
-        Map.new(@categories, fn {cm_id, name} ->
-          {cm_id,
-           Setup.upsert_category!(
-             %{
-               organization_id: org.id,
-               cm_id: cm_id,
-               name: name,
-               kind: "Attendance",
-               format: "number"
-             },
-             authorize?: false
-           )}
-        end)
-
-      for {key, label, synonyms, cm_id} <- @roles do
-        Setup.create_role_mapping!(
+      for {cm_id, name, synonyms} <- @categories do
+        Setup.upsert_category!(
           %{
             organization_id: org.id,
-            key: key,
-            label: label,
-            synonyms: synonyms,
-            category_id: Map.fetch!(by_cm_id, cm_id).id
+            cm_id: cm_id,
+            name: name,
+            kind: "Attendance",
+            format: "number",
+            synonyms: synonyms
           },
           authorize?: false
         )
