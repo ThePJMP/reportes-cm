@@ -46,7 +46,7 @@ msgstr ""
 msgid "(%{n} failed)"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/settings_live.ex:64
+#: lib/reportes_cm_web/live/admin/settings_live.ex:75
 #, elixir-autogen, elixir-format
 msgid "API key (leave blank to keep the current one)"
 msgstr ""
@@ -56,7 +56,7 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:86
+#: lib/reportes_cm_web/components/layouts.ex:87
 #, elixir-autogen, elixir-format
 msgid "Administration"
 msgstr ""
@@ -66,24 +66,24 @@ msgstr ""
 msgid "All caught up."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/settings_live.ex:50
+#: lib/reportes_cm_web/live/admin/settings_live.ex:61
 #, elixir-autogen, elixir-format
 msgid "Anthropic settings"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:94
+#: lib/reportes_cm_web/live/assistant_live.ex:118
 #, elixir-autogen, elixir-format
 msgid "Ask about your campuses' metrics"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:54
-#: lib/reportes_cm_web/live/assistant_live.ex:93
+#: lib/reportes_cm_web/components/layouts.ex:55
+#: lib/reportes_cm_web/live/assistant_live.ex:117
 #, elixir-autogen, elixir-format
 msgid "Assistant"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:169
-#: lib/reportes_cm_web/components/layouts.ex:184
+#: lib/reportes_cm_web/components/layouts.ex:170
+#: lib/reportes_cm_web/components/layouts.ex:185
 #, elixir-autogen, elixir-format
 msgid "Attempting to reconnect"
 msgstr ""
@@ -99,7 +99,7 @@ msgstr ""
 msgid "Configuration"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/settings_live.ex:23
+#: lib/reportes_cm_web/live/admin/settings_live.ex:29
 #, elixir-autogen, elixir-format
 msgid "Could not save: check the model"
 msgstr ""
@@ -119,7 +119,7 @@ msgstr ""
 msgid "Ignored"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/settings_live.ex:54
+#: lib/reportes_cm_web/live/admin/settings_live.ex:65
 #, elixir-autogen, elixir-format
 msgid "Key configured (%{hint})"
 msgstr ""
@@ -137,7 +137,7 @@ msgid "Leaders"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:458
-#: lib/reportes_cm_web/live/admin/settings_live.ex:71
+#: lib/reportes_cm_web/live/admin/settings_live.ex:82
 #, elixir-autogen, elixir-format
 msgid "Model"
 msgstr ""
@@ -152,12 +152,12 @@ msgstr ""
 msgid "Needs review"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/settings_live.ex:56
+#: lib/reportes_cm_web/live/admin/settings_live.ex:67
 #, elixir-autogen, elixir-format
 msgid "No key configured yet"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:102
+#: lib/reportes_cm_web/live/assistant_live.ex:126
 #, elixir-autogen, elixir-format
 msgid "No messages yet. Try: \"How are my campuses doing this week?\""
 msgstr ""
@@ -208,33 +208,33 @@ msgstr ""
 #: lib/reportes_cm_web/live/admin/campuses_live.ex:582
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:657
 #: lib/reportes_cm_web/live/admin/organization_live.ex:262
-#: lib/reportes_cm_web/live/admin/settings_live.ex:74
+#: lib/reportes_cm_web/live/admin/settings_live.ex:97
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:142
+#: lib/reportes_cm_web/live/assistant_live.ex:182
 #, elixir-autogen, elixir-format
 msgid "Send"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:50
+#: lib/reportes_cm_web/components/layouts.ex:51
 #, elixir-autogen, elixir-format
 msgid "Settings"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/settings_live.ex:20
+#: lib/reportes_cm_web/live/admin/settings_live.ex:26
 #, elixir-autogen, elixir-format
 msgid "Settings saved"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:78
-#: lib/reportes_cm_web/components/layouts.ex:120
+#: lib/reportes_cm_web/components/layouts.ex:79
+#: lib/reportes_cm_web/components/layouts.ex:121
 #, elixir-autogen, elixir-format
 msgid "Sign out"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:176
+#: lib/reportes_cm_web/components/layouts.ex:177
 #, elixir-autogen, elixir-format
 msgid "Something went wrong!"
 msgstr ""
@@ -254,12 +254,12 @@ msgstr ""
 msgid "The question needed too many steps. Try a more specific one."
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:120
+#: lib/reportes_cm_web/live/assistant_live.ex:160
 #, elixir-autogen, elixir-format
 msgid "Thinking…"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:137
+#: lib/reportes_cm_web/live/assistant_live.ex:177
 #, elixir-autogen, elixir-format
 msgid "Type your question"
 msgstr ""
@@ -269,7 +269,7 @@ msgstr ""
 msgid "Unauthorized"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:161
+#: lib/reportes_cm_web/components/layouts.ex:162
 #, elixir-autogen, elixir-format
 msgid "We can't find the internet"
 msgstr ""
@@ -629,6 +629,8 @@ msgid "Revoked"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:581
+#: lib/reportes_cm_web/live/admin/users_live.ex:128
+#: lib/reportes_cm_web/live/admin/users_live.ex:174
 #, elixir-autogen, elixir-format
 msgid "Role"
 msgstr ""
@@ -870,6 +872,7 @@ msgid "Created here and pushed to Church Metrics; whatever changes there arrives
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/campuses_live.ex:516
+#: lib/reportes_cm_web/live/admin/users_live.ex:187
 #, elixir-autogen, elixir-format
 msgid "Deactivate"
 msgstr ""
@@ -922,6 +925,7 @@ msgstr ""
 
 #: lib/reportes_cm_web/live/admin/campuses_live.ex:475
 #: lib/reportes_cm_web/live/admin/campuses_live.ex:505
+#: lib/reportes_cm_web/live/admin/users_live.ex:167
 #, elixir-autogen, elixir-format
 msgid "Inactive"
 msgstr ""
@@ -1222,6 +1226,7 @@ msgid "Done: WAHA will send messages to that URL."
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:384
+#: lib/reportes_cm_web/live/admin/users_live.ex:117
 #, elixir-autogen, elixir-format
 msgid "Email"
 msgstr ""
@@ -1247,6 +1252,7 @@ msgid "In WAHA → session"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:393
+#: lib/reportes_cm_web/live/admin/users_live.ex:121
 #, elixir-autogen, elixir-format
 msgid "Password"
 msgstr ""
@@ -1461,4 +1467,70 @@ msgstr ""
 #: lib/reportes_cm_web/time_zones.ex:45
 #, elixir-autogen, elixir-format
 msgid "United States and Canada"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/users_live.ex:37
+#, elixir-autogen, elixir-format
+msgid "%{email} created"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/users_live.ex:187
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Activate"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/users_live.ex:11
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Administrator"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/settings_live.ex:89
+#, elixir-autogen, elixir-format
+msgid "Assistant: monthly token limit (empty = assistant off)"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/settings_live.ex:95
+#, elixir-autogen, elixir-format
+msgid "Assistant: questions per user per day"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/users_live.ex:133
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Campuses"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/users_live.ex:12
+#, elixir-autogen, elixir-format
+msgid "Coordinator"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/users_live.ex:149
+#, elixir-autogen, elixir-format
+msgid "Create user"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/users_live.ex:113
+#, elixir-autogen, elixir-format
+msgid "New user"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/users_live.ex:146
+#, elixir-autogen, elixir-format
+msgid "No email is sent: give the user their password yourself."
+msgstr ""
+
+#: lib/reportes_cm_web/components/layouts.ex:50
+#: lib/reportes_cm_web/live/admin/users_live.ex:98
+#, elixir-autogen, elixir-format
+msgid "Users"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/users_live.ex:13
+#, elixir-autogen, elixir-format
+msgid "Viewer"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/users_live.ex:99
+#, elixir-autogen, elixir-format
+msgid "Who can sign in, with what role and which campuses."
 msgstr ""
