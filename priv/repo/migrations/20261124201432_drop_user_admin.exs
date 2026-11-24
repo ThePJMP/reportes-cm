@@ -18,6 +18,6 @@ defmodule ReportesCm.Repo.Migrations.DropUserAdmin do
       add :admin, :boolean, null: false, default: false
     end
 
-    execute "UPDATE users SET admin = (role = 'admin')"
+    execute "UPDATE users SET admin = (role = 'admin' AND active)"
   end
 end
