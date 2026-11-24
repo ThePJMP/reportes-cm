@@ -69,9 +69,7 @@ defmodule ReportesCmWeb.Admin.UsersLiveTest do
     u = user("v@iglesia.mx", :viewer)
     {admin, view} = admin_view(conn)
 
-    view
-    |> element("#user-#{u.id}-role")
-    |> render_change(%{"user_id" => u.id, "value" => "coordinator"})
+    view |> form("#user-#{u.id}-role-form", %{"role" => "coordinator"}) |> render_change()
 
     assert reload(admin, u).role == :coordinator
   end
@@ -93,9 +91,7 @@ defmodule ReportesCmWeb.Admin.UsersLiveTest do
     assert has_element?(view, "#users-error")
     assert reload(admin, admin).active
 
-    view
-    |> element("#user-#{admin.id}-role")
-    |> render_change(%{"user_id" => admin.id, "value" => "viewer"})
+    view |> form("#user-#{admin.id}-role-form", %{"role" => "viewer"}) |> render_change()
 
     assert has_element?(view, "#users-error")
     assert reload(admin, admin).role == :admin
@@ -108,5 +104,35 @@ defmodule ReportesCmWeb.Admin.UsersLiveTest do
       u = user("#{role}@iglesia.mx", role)
       assert {:error, {:redirect, _}} = live(log_in(conn, u), "/admin/users")
     end
+  end
+
+  test "admin sets campuses through the campuses form", %{conn: conn} do
+    org = Ash.Seed.seed!(ReportesCm.Setup.Organization, %{timezone: "America/Mexico_City"})
+
+    campus =
+      Ash.Seed.seed!(ReportesCm.Setup.Campus, %{name: "Norte", cm_id: 1, organization_id: org.id})
+
+    u = user("v@iglesia.mx", :viewer)
+    {admin, view} = admin_view(conn)
+
+    view |> form("#user-#{u.id}-campuses", %{"campus_ids" => [campus.id]}) |> render_change()
+    assert reload(admin, u).campus_ids == [campus.id]
+
+    view |> form("#user-#{u.id}-campuses", %{"campus_ids" => []}) |> render_change()
+    assert reload(admin, u).campus_ids == []
+  end
+
+  test "a non-admin cannot reach the events nor use the API", %{conn: conn} do
+    admin = Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    viewer = user("v@iglesia.mx", :viewer)
+
+    # The LiveView never mounts for a non-admin, so no event can be forged...
+    assert {:error, {:redirect, _}} = live(log_in(conn, viewer), "/admin/users")
+
+    # ...and the underlying actions refuse a non-admin actor anyway.
+    assert {:error, _} = Accounts.update_user(viewer, viewer, %{"role" => "admin"})
+    assert {:error, _} = Accounts.update_user(viewer, admin, %{"active" => false})
+    assert reload(admin, viewer).role == :viewer
+    assert reload(admin, admin).active
   end
 end
