@@ -84,6 +84,16 @@ defmodule ReportesCm.Reports.Extractor do
                   properties: %{label: %{type: "string"}, count: count}
                 }
               },
+              role_labels: %{
+                type: "array",
+                description:
+                  "Por cada rol de `roles`, el texto exacto con que lo escribió el líder (con sus errores).",
+                items: %{
+                  type: "object",
+                  required: ["written", "role"],
+                  properties: %{written: %{type: "string"}, role: %{type: "string"}}
+                }
+              },
               total: %{
                 type: ["integer", "null"],
                 description: "El «Total» que escribió el líder; null si no lo puso."
@@ -121,6 +131,7 @@ defmodule ReportesCm.Reports.Extractor do
     - Los animales, emojis y cosas que no son personas no se cuentan.
     - Corrige errores de dedo evidentes («liderer», «invitandos»).
     - Si una persona tiene un rol que no está en la lista, ponla en unknown_roles; no la metas en otro rol.
+    - En `role_labels` pon, por cada rol que llenaste, el texto tal como lo escribió el líder.
     - Copia el «Total» del mensaje en `total` sin recalcularlo. Si no hay total, null.
     - No inventes: si un rol no se menciona, no lo pongas. Si el mensaje no es un reporte, is_report=false.
     - Si el mensaje corrige un reporte anterior, is_correction=true y solo incluye lo que corrige.

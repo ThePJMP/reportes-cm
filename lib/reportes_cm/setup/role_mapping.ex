@@ -16,6 +16,22 @@ defmodule ReportesCm.Setup.RoleMapping do
       primary? true
       accept [:organization_id, :key, :label, :synonyms, :category_id]
     end
+
+    update :add_synonym do
+      require_atomic? false
+      argument :synonym, :string, allow_nil?: false
+
+      change fn changeset, _ ->
+        synonym = Ash.Changeset.get_argument(changeset, :synonym)
+        current = Ash.Changeset.get_attribute(changeset, :synonyms)
+
+        Ash.Changeset.force_change_attribute(
+          changeset,
+          :synonyms,
+          Enum.uniq(current ++ [synonym])
+        )
+      end
+    end
   end
 
   attributes do

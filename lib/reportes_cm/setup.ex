@@ -25,7 +25,10 @@ defmodule ReportesCm.Setup do
 
     resource ReportesCm.Setup.RoleMapping do
       define :create_role_mapping, action: :create
+      define :add_role_synonym, action: :add_synonym
     end
+
+    resource ReportesCm.Setup.SynonymSuggestion
 
     resource ReportesCm.Setup.Leader do
       define :request_leader, action: :request

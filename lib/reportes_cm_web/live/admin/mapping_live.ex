@@ -13,7 +13,16 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   alias ReportesCm.Reports.Resolver
   alias ReportesCm.Reports.Workers.ParseReport
   alias ReportesCm.Setup
-  alias ReportesCm.Setup.{Campus, Category, Leader, Leaders, Organization, RoleMapping}
+
+  alias ReportesCm.Setup.{
+    Campus,
+    Category,
+    Leader,
+    Leaders,
+    Organization,
+    RoleMapping,
+    SynonymSuggestion
+  }
 
   @impl true
   def mount(_params, _session, socket), do: {:ok, load(socket)}
@@ -109,6 +118,27 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
       Oban.insert!(ParseReport.new(%{report_id: report.id}))
     end
+
+    {:noreply, load(socket)}
+  end
+
+  # Bandeja: lo que Claude entendió y el parser no; al aprobar pasa a ser sinónimo del rol.
+  def handle_event("approve_synonym", %{"id" => id}, socket) do
+    with %{role_key: key, text: text} = s <- suggestion(socket, id),
+         %{} = role <- Enum.find(socket.assigns.roles, &(&1.key == key)) do
+      Setup.add_role_synonym!(role, %{synonym: text}, authorize?: false)
+      Ash.update!(s, %{status: :approved}, action: :resolve, authorize?: false)
+
+      {:noreply,
+       socket |> load() |> put_flash(:info, "«#{text}» ahora cuenta como #{role.label}")}
+    else
+      _ -> {:noreply, load(socket)}
+    end
+  end
+
+  def handle_event("dismiss_synonym", %{"id" => id}, socket) do
+    if s = suggestion(socket, id),
+      do: Ash.update!(s, %{status: :dismissed}, action: :resolve, authorize?: false)
 
     {:noreply, load(socket)}
   end
@@ -220,6 +250,8 @@ defmodule ReportesCmWeb.Admin.MappingLive do
     |> String.trim("_")
   end
 
+  defp suggestion(socket, id), do: Enum.find(socket.assigns.synonyms, &(&1.id == id))
+
   defp load(socket) do
     org = Ash.read!(Organization, authorize?: false) |> List.first()
 
@@ -262,6 +294,15 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           |> Ash.read!(authorize?: false),
         else: []
 
+    synonyms =
+      if org,
+        do:
+          SynonymSuggestion
+          |> Ash.Query.filter(organization_id == ^org.id and status == :pending)
+          |> Ash.Query.sort(count: :desc)
+          |> Ash.read!(authorize?: false),
+        else: []
+
     leaders =
       if org,
         do:
@@ -278,6 +319,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
       nav_counts: ReportesCm.AdminSummary.counts(),
       leaders: leaders,
       failed: failed,
+      synonyms: synonyms,
       org: org,
       campuses: campuses,
       categories: categories,
@@ -319,7 +361,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         <p
           :if={
             @live_action == :review and @failed == [] and @pending_groups == [] and
-              @pending_roles == [] and @other_campus == []
+              @pending_roles == [] and @other_campus == [] and @synonyms == []
           }
           id="review-empty"
           class="rounded-lg bg-success/10 p-3 text-sm"
@@ -495,6 +537,33 @@ defmodule ReportesCmWeb.Admin.MappingLive do
             </select>
             <button type="submit" class="btn btn-sm btn-primary">Asignar</button>
           </form>
+        </section>
+
+        <section
+          :if={@live_action == :review and @synonyms != []}
+          id="synonym-suggestions"
+          class="space-y-3 rounded-xl border border-info/40 bg-info/5 p-4"
+        >
+          <h2 class="text-lg font-semibold">Sinónimos sugeridos</h2>
+          <p class="text-sm text-base-content/60">
+            Palabras que los líderes escriben y que solo la IA supo leer. Al aprobarlas, el bot las entiende sin IA.
+          </p>
+          <div
+            :for={s <- @synonyms}
+            id={"synonym-#{s.id}"}
+            class="flex items-center gap-2 rounded-lg bg-base-100 p-3"
+          >
+            <span class="flex-1 text-sm">
+              «<strong>{s.text}</strong>» → {s.role_key}
+              <span class="text-base-content/50">({s.count}×)</span>
+            </span>
+            <button phx-click="approve_synonym" phx-value-id={s.id} class="btn btn-sm btn-primary">
+              Aprobar
+            </button>
+            <button phx-click="dismiss_synonym" phx-value-id={s.id} class="btn btn-sm btn-ghost">
+              Descartar
+            </button>
+          </div>
         </section>
 
         <p
