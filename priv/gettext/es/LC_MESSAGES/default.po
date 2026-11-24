@@ -130,6 +130,7 @@ msgid "Language"
 msgstr "Idioma"
 
 #: lib/reportes_cm_web/components/layouts.ex:44
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:513
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:326
 #, elixir-autogen, elixir-format
 msgid "Leaders"
@@ -203,6 +204,7 @@ msgstr "Reportes recientes"
 msgid "Review"
 msgstr "Revisión"
 
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:541
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:629
 #: lib/reportes_cm_web/live/admin/organization_live.ex:251
 #: lib/reportes_cm_web/live/admin/settings_live.ex:74
@@ -463,6 +465,7 @@ msgstr "Ej. oak, sg oak"
 msgid "First time? Use the step-by-step wizard"
 msgstr "¿Primera vez? Usa el asistente paso a paso"
 
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:24
 #: lib/reportes_cm_web/live/admin/organization_live.ex:23
 #, elixir-autogen, elixir-format
 msgid "Friday"
@@ -513,11 +516,13 @@ msgstr "Mide supervisión"
 msgid "Minimum weeks of history for that check"
 msgstr "Semanas de historial mínimas para esa comprobación"
 
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:20
 #: lib/reportes_cm_web/live/admin/organization_live.ex:19
 #, elixir-autogen, elixir-format
 msgid "Monday"
 msgstr "Lunes"
 
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:353
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:382
 #: lib/reportes_cm_web/live/admin/organization_live.ex:168
 #, elixir-autogen, elixir-format
@@ -544,6 +549,7 @@ msgstr "Todavía nadie le ha escrito al bot. Quien le escriba por privado aparec
 msgid "Not configured"
 msgstr "Sin configurar"
 
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:540
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:402
 #, elixir-autogen, elixir-format
 msgid "Notes"
@@ -624,6 +630,7 @@ msgstr "Rol"
 msgid "Same person"
 msgstr "Es el mismo"
 
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:25
 #: lib/reportes_cm_web/live/admin/organization_live.ex:24
 #, elixir-autogen, elixir-format
 msgid "Saturday"
@@ -634,6 +641,7 @@ msgstr "Sábado"
 msgid "Suggested synonyms"
 msgstr "Sinónimos sugeridos"
 
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:19
 #: lib/reportes_cm_web/live/admin/organization_live.ex:18
 #, elixir-autogen, elixir-format
 msgid "Sunday"
@@ -669,6 +677,7 @@ msgstr "El líder nombró un campus distinto al que tiene asignado. Aprueba solo
 msgid "This page is for advanced settings."
 msgstr "Esta página es para ajustes avanzados."
 
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:23
 #: lib/reportes_cm_web/live/admin/organization_live.ex:22
 #, elixir-autogen, elixir-format
 msgid "Thursday"
@@ -684,6 +693,7 @@ msgstr "Zona horaria (IANA)"
 msgid "To resolve"
 msgstr "Por resolver"
 
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:21
 #: lib/reportes_cm_web/live/admin/organization_live.ex:20
 #, elixir-autogen, elixir-format
 msgid "Tuesday"
@@ -715,6 +725,7 @@ msgstr "URL del webhook para WAHA:"
 msgid "Webhook secret (HMAC)"
 msgstr "Secreto del webhook (HMAC)"
 
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:22
 #: lib/reportes_cm_web/live/admin/organization_live.ex:21
 #, elixir-autogen, elixir-format
 msgid "Wednesday"
@@ -764,3 +775,286 @@ msgstr "error inesperado"
 #, elixir-autogen, elixir-format
 msgid "«%{text}» now counts as %{category}"
 msgstr "«%{text}» ahora cuenta como %{category}"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:74
+#, elixir-autogen, elixir-format
+msgid "%{campus} created in Church Metrics"
+msgstr "%{campus} creado en Church Metrics"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:102
+#, elixir-autogen, elixir-format
+msgid "%{campus} deactivated"
+msgstr "%{campus} desactivado"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:140
+#, elixir-autogen, elixir-format
+msgid "%{campus} details saved"
+msgstr "Datos de %{campus} guardados"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:85
+#, elixir-autogen, elixir-format
+msgid "%{campus} was created, but its schedule could not be created: add it in Church Metrics"
+msgstr "%{campus} se creó, pero no se pudo crear su horario: agrégalo en Church Metrics"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:427
+#, elixir-autogen, elixir-format
+msgid "%{n} of %{total} campuses have a location. Size is the week's value."
+msgstr "%{n} de %{total} campus tienen ubicación. El tamaño es el valor de la semana."
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:408
+#, elixir-autogen, elixir-format
+msgid "%{n} of %{total} without a report"
+msgstr "%{n} de %{total} sin reporte"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:460
+#, elixir-autogen, elixir-format
+msgid "Active"
+msgstr "Activos"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:526
+#, elixir-autogen, elixir-format
+msgid "Address"
+msgstr "Dirección"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:501
+#, elixir-autogen, elixir-format
+msgid "Aliases"
+msgstr "Alias"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:462
+#, elixir-autogen, elixir-format
+msgid "All"
+msgstr "Todos"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:93
+#, elixir-autogen, elixir-format
+msgid "Church Metrics did not accept the campus"
+msgstr "Church Metrics no aceptó el campus"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:530
+#, elixir-autogen, elixir-format
+msgid "City"
+msgstr "Ciudad"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:105
+#, elixir-autogen, elixir-format
+msgid "Could not deactivate in Church Metrics"
+msgstr "No se pudo desactivar en Church Metrics"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:58
+#, elixir-autogen, elixir-format
+msgid "Could not sync with Church Metrics"
+msgstr "No se pudo sincronizar con Church Metrics"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:381
+#, elixir-autogen, elixir-format
+msgid "Create in Church Metrics"
+msgstr "Crear en Church Metrics"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:336
+#, elixir-autogen, elixir-format
+msgid "Created here and pushed to Church Metrics; whatever changes there arrives on sync."
+msgstr "Se crean aquí y se suben a Church Metrics; lo que cambie allá llega al sincronizar."
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:494
+#, elixir-autogen, elixir-format
+msgid "Deactivate"
+msgstr "Desactivar"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:491
+#, elixir-autogen, elixir-format
+msgid "Deactivate %{campus} in Church Metrics too?"
+msgstr "¿Desactivar %{campus} también en Church Metrics?"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:29
+#, elixir-autogen, elixir-format
+msgid "Deteriorating"
+msgstr "Deteriorándose"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:517
+#, elixir-autogen, elixir-format
+msgid "Edit campus details"
+msgstr "Editar datos del campus"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:436
+#, elixir-autogen, elixir-format
+msgid "Enter a campus's latitude and longitude to see it on the map."
+msgstr "Captura latitud y longitud de un campus para verlo en el mapa."
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:77
+#, elixir-autogen, elixir-format
+msgid "Enter a name and a valid time"
+msgstr "Escribe un nombre y una hora válida"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:459
+#, elixir-autogen, elixir-format
+msgid "Filter"
+msgstr "Filtrar"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:507
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:534
+#, elixir-autogen, elixir-format
+msgid "Host"
+msgstr "Anfitrión"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:537
+#, elixir-autogen, elixir-format
+msgid "Host phone"
+msgstr "Teléfono del anfitrión"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:34
+#, elixir-autogen, elixir-format
+msgid "Improving"
+msgstr "Mejorando"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:461
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:485
+#, elixir-autogen, elixir-format
+msgid "Inactive"
+msgstr "Inactivos"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:31
+#, elixir-autogen, elixir-format
+msgid "Incomplete data"
+msgstr "Datos incompletos"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:532
+#, elixir-autogen, elixir-format
+msgid "Latitude"
+msgstr "Latitud"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:533
+#, elixir-autogen, elixir-format
+msgid "Longitude"
+msgstr "Longitud"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:364
+#, elixir-autogen, elixir-format
+msgid "Meeting day"
+msgstr "Día de reunión"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:396
+#, elixir-autogen, elixir-format
+msgid "Metric"
+msgstr "Métrica"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:346
+#, elixir-autogen, elixir-format
+msgid "New campus"
+msgstr "Nuevo campus"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:474
+#, elixir-autogen, elixir-format
+msgid "No campus matches the filter."
+msgstr "Ningún campus coincide con el filtro."
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:440
+#, elixir-autogen, elixir-format
+msgid "No campuses yet. Create one here or press «Sync now» to bring in Church Metrics'."
+msgstr "Aún no hay campus. Crea uno aquí o pulsa «Sincronizar ahora» para traer los de Church Metrics."
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:464
+#, elixir-autogen, elixir-format
+msgid "No leader"
+msgstr "Sin líder"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:511
+#, elixir-autogen, elixir-format
+msgid "No leaders assigned"
+msgstr "Sin líderes asignados"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:463
+#, elixir-autogen, elixir-format
+msgid "No location"
+msgstr "Sin ubicación"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:38
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:465
+#, elixir-autogen, elixir-format
+msgid "No report"
+msgstr "Sin reporte"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:321
+#, elixir-autogen, elixir-format
+msgid "No schedule"
+msgstr "Sin horario"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:36
+#, elixir-autogen, elixir-format
+msgid "Not enough history"
+msgstr "Sin historial suficiente"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:147
+#, elixir-autogen, elixir-format
+msgid "Not saved: check latitude (-90 to 90) and longitude (-180 to 180)"
+msgstr "No se guardó: revisa latitud (-90 a 90) y longitud (-180 a 180)"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:531
+#, elixir-autogen, elixir-format
+msgid "Postal code"
+msgstr "Código postal"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:32
+#, elixir-autogen, elixir-format
+msgid "Recovering"
+msgstr "Recuperándose"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:456
+#, elixir-autogen, elixir-format
+msgid "Search campuses"
+msgstr "Buscar campus"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:454
+#, elixir-autogen, elixir-format
+msgid "Search campuses…"
+msgstr "Buscar campus…"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:35
+#, elixir-autogen, elixir-format
+msgid "Stable"
+msgstr "Estable"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:33
+#, elixir-autogen, elixir-format
+msgid "Strong"
+msgstr "Fuerte"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:341
+#, elixir-autogen, elixir-format
+msgid "Sync now"
+msgstr "Sincronizar ahora"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:54
+#, elixir-autogen, elixir-format
+msgid "Synced: %{n} campuses"
+msgstr "Sincronizado: %{n} campus"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:372
+#, elixir-autogen, elixir-format
+msgid "Time"
+msgstr "Hora"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:30
+#, elixir-autogen, elixir-format
+msgid "Under watch"
+msgstr "En observación"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:387
+#, elixir-autogen, elixir-format
+msgid "Week"
+msgstr "Semana"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:393
+#, elixir-autogen, elixir-format
+msgid "Week of %{date}"
+msgstr "Semana del %{date}"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:504
+#, elixir-autogen, elixir-format
+msgid "ZIP"
+msgstr "CP"
+
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:498
+#, elixir-autogen, elixir-format
+msgid "no time zone"
+msgstr "sin zona horaria"
