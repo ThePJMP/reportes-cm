@@ -14,7 +14,10 @@ defmodule ReportesCm.ChurchMetrics.Client do
 
   @doc "Lista completa de un recurso, siguiendo `Link rel=\"next\"`."
   def list(creds, resource) when is_map_key(@resources, resource) do
-    fetch_pages(creds, @base <> Map.fetch!(@resources, resource), [])
+    # per_page alto: con páginas de 31, CM repite filas entre páginas (103 de 100 en service_times).
+    url = @base <> Map.fetch!(@resources, resource) <> "?per_page=200"
+
+    with {:ok, rows} <- fetch_pages(creds, url, []), do: {:ok, Enum.uniq_by(rows, & &1["id"])}
   end
 
   @doc """
@@ -65,7 +68,7 @@ defmodule ReportesCm.ChurchMetrics.Client do
   # Solo se sigue un `next` del mismo host, para no mandar las credenciales a otro lado.
   defp next_url({:ok, resp}) do
     with [link | _] <- Req.Response.get_header(resp, "link"),
-         [_, url] <- Regex.run(~r/<([^>]+)>\s*;\s*rel="next"/, link),
+         [_, url] <- Regex.run(~r/<([^>]+)>\s*;\s*rel=["']next["']/, link),
          %URI{host: "churchmetrics.com"} <- URI.parse(url) do
       url
     else
