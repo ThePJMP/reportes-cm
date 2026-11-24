@@ -32,12 +32,12 @@ defmodule ReportesCm.Assistant.Budget do
     end
   end
 
-  @doc "`:ok` o `{:error, :user_daily | :global_monthly}`."
+  @doc "`:ok` o `{:error, :disabled | :user_daily | :global_monthly}`."
   def check(user, today \\ Date.utc_today()) do
     month_start = Date.beginning_of_month(today)
 
     cond do
-      !config(:global_monthly_tokens) -> {:error, :global_monthly}
+      !config(:global_monthly_tokens) -> {:error, :disabled}
       tokens_since(month_start) >= config(:global_monthly_tokens) -> {:error, :global_monthly}
       questions_today(user, today) >= config(:user_daily_questions) -> {:error, :user_daily}
       true -> :ok
