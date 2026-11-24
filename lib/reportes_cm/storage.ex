@@ -1,7 +1,7 @@
 defmodule ReportesCm.Storage do
   @moduledoc """
-  Almacén de archivos (fotos de los reportes). Hoy un volumen local; para pasar a
-  RustFS/S3 se escribe otro adaptador con estos dos callbacks y se cambia la config.
+  File store (report photos). Currently a local volume; to move to
+  RustFS/S3, write another adapter with these two callbacks and change the config.
   """
 
   @callback put(key :: String.t(), binary()) :: :ok | {:error, term()}

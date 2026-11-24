@@ -16,7 +16,7 @@ defmodule ReportesCm.ChurchMetrics.History do
   @doc "CM `week_reference` that contains `date`."
   def week_reference(%Date{} = date), do: @epoch_week + div(Date.diff(date, @epoch_date), 7)
 
-  # El historial anterior no interesa: solo se importa desde esta fecha.
+  # Earlier history is irrelevant: only import from this date on.
   @since ~D[2026-06-07]
 
   @doc "Start for a short sync: the last 4 weeks (what changes after a report)."

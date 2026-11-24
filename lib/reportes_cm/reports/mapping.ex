@@ -1,5 +1,5 @@
 defmodule ReportesCm.Reports.Mapping do
-  @moduledoc "Mapeo de una organización (categorías, roles y campuses), armado desde la BD."
+  @moduledoc "An organization's mapping (categories, roles and campuses), built from the DB."
 
   require Ash.Query
 
@@ -11,7 +11,7 @@ defmodule ReportesCm.Reports.Mapping do
     categories =
       Category |> for_org(org) |> Ash.Query.filter(active == true) |> Ash.read!(authorize?: false)
 
-    # Las categorías padre solo agrupan (Church Metrics las calcula): no se llenan ni se piden.
+    # Parent categories only group (Church Metrics computes them): they are neither filled nor asked for.
     categories = Category.leaves(categories)
 
     service_times =
@@ -20,8 +20,8 @@ defmodule ReportesCm.Reports.Mapping do
     %__MODULE__{
       timezone: org.timezone,
       categories: Enum.map(categories, &%{cm_id: &1.cm_id, name: &1.name}),
-      # Lo que escribe el líder se resuelve directo a una categoría (clave «c<cm_id>»);
-      # el dinero no se reporta por WhatsApp.
+      # What the leader writes resolves directly to a category (key "c<cm_id>");
+      # money is not reported over WhatsApp.
       roles:
         for c <- categories, c.format != "currency" do
           %{
@@ -51,7 +51,7 @@ defmodule ReportesCm.Reports.Mapping do
     }
   end
 
-  @doc "Clave con la que Claude y las sugerencias identifican a una categoría."
+  @doc "Key Claude and the suggestions use to identify a category."
   def category_key(cm_id), do: "c#{cm_id}"
 
   defp for_org(resource, org), do: Ash.Query.filter(resource, organization_id == ^org.id)

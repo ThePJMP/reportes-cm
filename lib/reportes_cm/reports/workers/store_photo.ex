@@ -1,7 +1,7 @@
 defmodule ReportesCm.Reports.Workers.StorePhoto do
   @moduledoc """
-  Baja la foto de WAHA, la guarda en `Storage` y encola `ForwardPhotos`. Idempotente
-  por `message_id`: una entrega repetida no descarga otra vez.
+  Downloads the photo from WAHA, stores it in `Storage` and enqueues `ForwardPhotos`. Idempotent
+  by `message_id`: a repeated delivery does not download again.
   """
   use Oban.Worker, queue: :default, max_attempts: 5
 
@@ -59,7 +59,7 @@ defmodule ReportesCm.Reports.Workers.StorePhoto do
     )
   end
 
-  # Las llaves de WhatsApp traen «@» y «_»: se usa su hash.
+  # WhatsApp keys contain "@" and "_": their hash is used.
   defp key(org, message_id, "image/" <> subtype) do
     hash = :crypto.hash(:sha256, message_id) |> Base.url_encode64(padding: false)
     "photos/#{org.id}/#{hash}.#{String.replace(subtype, ~r/[^a-z0-9]/, "")}"

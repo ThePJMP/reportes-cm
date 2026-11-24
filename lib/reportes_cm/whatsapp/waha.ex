@@ -34,7 +34,7 @@ defmodule ReportesCm.WhatsApp.Waha do
     end
   end
 
-  # NOWEB responde un mapa `%{id => info}`; otros motores, una lista.
+  # NOWEB answers a `%{id => info}` map; other engines, a list.
   defp live_ids(live) when is_map(live), do: live |> Map.keys() |> MapSet.new()
 
   defp live_ids(live) when is_list(live),

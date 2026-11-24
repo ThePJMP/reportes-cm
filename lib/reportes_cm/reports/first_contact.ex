@@ -1,9 +1,9 @@
 defmodule ReportesCm.Reports.FirstContact do
   @moduledoc """
-  Qué hace el bot con quien aún no está autorizado: guarda su mensaje (sin IA), intenta
-  adivinar de qué grupo reporta comparando con nombres y alias de campus, y le contesta.
-  Máximo `@max_held` mensajes guardados por persona; después se ignora en silencio, así
-  que el bot contesta como mucho `@max_held` veces. El admin confirma el grupo al autorizar.
+  What the bot does with someone not yet authorized: stores their message (no AI), tries to
+  guess which group they report for by comparing with campus names and aliases, and replies.
+  At most `@max_held` stored messages per person; after that they are silently ignored, so
+  the bot replies at most `@max_held` times. The admin confirms the group on authorizing.
   """
   require Ash.Query
 
@@ -29,7 +29,7 @@ defmodule ReportesCm.Reports.FirstContact do
     :ok
   end
 
-  # Campus activos cuyo nombre o alias aparece (1 a 6 palabras seguidas) en el texto.
+  # Active campuses whose name or alias appears (1 to 6 consecutive words) in the text.
   def campuses_in(org, text) do
     words = String.split(text)
 
@@ -73,7 +73,7 @@ defmodule ReportesCm.Reports.FirstContact do
     )
   end
 
-  # Ya dijo su grupo antes: no se le repite nada.
+  # Already gave their group before: nothing is repeated.
   defp reply(_org, %{requested_campus_ids: [_ | _]}, _message, []), do: :ok
 
   defp reply(org, _leader, message, []) do

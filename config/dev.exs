@@ -9,7 +9,7 @@ config :reportes_cm, ReportesCm.Repo,
   username: "postgres",
   password: "postgres",
   hostname: "localhost",
-  # Postgres local con template1 en SQL_ASCII: crear las bases desde template0 en UTF8.
+  # Local Postgres with template1 in SQL_ASCII: create databases from template0 in UTF8.
   template: "template0",
   encoding: "UTF8",
   database: "reportes_cm_dev",
@@ -83,5 +83,5 @@ config :phoenix_live_view,
 # Disable swoosh api client as it is only required for production adapters.
 config :swoosh, :api_client, false
 
-# Llave maestra del Vault (solo desarrollo). En prod: VAULT_KEY en runtime.exs.
+# Vault master key (development only). In prod: VAULT_KEY in runtime.exs.
 config :reportes_cm, ReportesCm.Vault, key: "izVuz9ceAhe58QTCn1ornzPgAlQUGQQiHOM88EXEzw0="

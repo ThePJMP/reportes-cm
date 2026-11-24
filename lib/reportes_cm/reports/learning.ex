@@ -1,9 +1,9 @@
 defmodule ReportesCm.Reports.Learning do
   @moduledoc """
-  Bucle de aprendizaje: cuando Claude lee un reporte que el parser no pudo, anota con
-  qué texto escribió el líder cada rol (`role_labels`). Si ese texto no es todavía un
-  nombre ni sinónimo del rol, queda como sugerencia para que el admin la apruebe.
-  Nada se aprende solo: sin aprobación el parser no cambia.
+  Learning loop: when Claude reads a report the parser could not, it notes with
+  what text the leader wrote each role (`role_labels`). If that text is not yet a
+  name or synonym of the role, it becomes a suggestion for the admin to approve.
+  Nothing is learned automatically: without approval the parser does not change.
   """
 
   require Ash.Query
@@ -13,7 +13,7 @@ defmodule ReportesCm.Reports.Learning do
 
   @max_length 40
 
-  @doc "Registra las sugerencias de una extracción de Claude. Devuelve cuántas texto distintos tocó."
+  @doc "Records the suggestions from a Claude extraction. Returns how many distinct texts it touched."
   def suggest(org, extraction, mapping) do
     known = known(mapping)
 

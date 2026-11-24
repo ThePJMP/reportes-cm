@@ -1,8 +1,8 @@
 defmodule ReportesCm.Reports.WeeklySummary do
   @moduledoc """
-  Texto del resumen semanal para el grupo, de la última semana completa
-  (lunes–domingo en la zona de la organización). Solo agregados y nombres de
-  campus: nunca teléfonos ni nombres de líderes.
+  Weekly summary text for the group, for the last complete week
+  (Monday–Sunday in the organization's zone). Only aggregates and
+  campus names: never phones or leader names.
   """
   require Ash.Query
 
@@ -11,7 +11,7 @@ defmodule ReportesCm.Reports.WeeklySummary do
 
   @months ~w(ene feb mar abr may jun jul ago sep oct nov dic)
 
-  @doc "Texto del resumen, o `nil` si no hay datos de esa semana."
+  @doc "Summary text, or `nil` if there is no data for that week."
   def build(org, today) do
     monday = Date.add(Metrics.monday(local_noon(today, org.timezone), org.timezone), -7)
     cats = read(Category, org)
@@ -30,7 +30,7 @@ defmodule ReportesCm.Reports.WeeklySummary do
   defp local_noon(date, tz),
     do: DateTime.new!(date, ~T[12:00:00], tz) |> DateTime.shift_zone!("Etc/UTC")
 
-  # Formato de WhatsApp: *negrita*, _cursiva_, listas con "- ". Secciones separadas por línea en blanco.
+  # WhatsApp format: *bold*, _italic_, lists with "- ". Sections separated by a blank line.
   defp text(net, names, cats) do
     t = net.totals
     missing = for {id, name} <- names, id not in net.captured, do: name

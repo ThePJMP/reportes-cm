@@ -1,7 +1,7 @@
 defmodule ReportesCm.Reports.Resolver do
   @moduledoc """
-  El modelo propone, el código decide: de la extracción de Claude (conteos por rol)
-  a valores por categoría de Church Metrics. Puro: sin base de datos ni red.
+  The model proposes, the code decides: turns Claude's extraction (counts per role)
+  into Church Metrics category values. Pure: no database or network.
   """
 
   alias ReportesCm.Reports.Mapping
@@ -10,11 +10,11 @@ defmodule ReportesCm.Reports.Resolver do
 
   @type result :: {:ok, map()} | {:needs_review, map()}
 
-  # `own_campuses`: los campus del líder. Si el mensaje no nombra grupo, se usa el suyo
-  # cuando tiene uno solo (con varios no se adivina: revisión). Si nombra un campus que
-  # no es de los suyos, el reporte va a revisión (`:other_campus`).
-  # `prior`: `fn campus_cm_id -> Date | nil` con la fecha del último reporte publicado; una
-  # corrección sin fecha se ata a él (sin reporte previo → revisión `:no_prior_report`).
+  # `own_campuses`: the leader's campuses. If the message names no group, theirs is used
+  # when they have just one (with several nothing is guessed: review). If it names a campus that
+  # is not theirs, the report goes to review (`:other_campus`).
+  # `prior`: `fn campus_cm_id -> Date | nil` with the date of the last published report; a
+  # correction without a date is tied to it (no prior report → review `:no_prior_report`).
   @spec resolve(map(), %Mapping{}, DateTime.t(), [map()], (integer() -> Date.t() | nil)) ::
           :ignore | [result()]
   def resolve(extraction, mapping, at, own_campuses \\ [], prior \\ fn _ -> nil end)
@@ -93,7 +93,7 @@ defmodule ReportesCm.Reports.Resolver do
   defp total_reason(total, sum) when total != sum, do: :total_mismatch
   defp total_reason(_total, _sum), do: nil
 
-  # Lo no mencionado es 0. Una corrección solo toca lo que menciona.
+  # Anything not mentioned is 0. A correction only touches what it mentions.
   defp values(_mapping, by_category, true), do: by_category
 
   defp values(mapping, by_category, false),
@@ -152,11 +152,11 @@ defmodule ReportesCm.Reports.Resolver do
     end
   end
 
-  @doc "Todos los nombres con que se reconoce un rol (clave, etiqueta y sinónimos), normalizados."
+  @doc "All names a role is recognized by (key, label and synonyms), normalized."
   def role_names(role),
     do: Enum.map([role.key, role.label | role.synonyms], &normalize/1)
 
-  @doc "Minúsculas, sin acentos, sin espacios ni puntuación."
+  @doc "Lowercase, no accents, no spaces or punctuation."
   def normalize(text) do
     text
     |> String.downcase()
