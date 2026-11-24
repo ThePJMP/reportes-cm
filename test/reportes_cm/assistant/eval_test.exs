@@ -35,7 +35,12 @@ defmodule ReportesCm.Assistant.EvalTest do
 
     results =
       for q <- @questions do
-        {:ok, out} = Agent.ask(users[q.as], [%{role: :user, content: q.q}], api_key: key)
+        {:ok, out} =
+          Agent.ask(users[q.as], [%{role: :user, content: q.q}],
+            api_key: key,
+            runner: &AshAi.ToolLoop.run/2
+          )
+
         called = Enum.map(out.tool_calls, &String.to_existing_atom(&1.name))
         ok? = passes?(q, out.answer, called)
         IO.puts("#{if ok?, do: "OK  ", else: "FAIL"} [#{q.as}] #{q.q}")
