@@ -66,10 +66,10 @@ defmodule ReportesCm.Assistant.AgentTest do
     assert {row.questions, row.input_tokens, row.output_tokens} == {1, 120, 30}
   end
 
-  test "an exhausted budget never calls the model", %{user: u} do
+  test "a disabled assistant never calls the model", %{user: u} do
     Application.put_env(:reportes_cm, Budget, [])
 
-    assert {:error, :global_monthly} =
+    assert {:error, :disabled} =
              Agent.ask(u, [%{role: :user, content: "hola"}],
                runner: runner(self(), result()),
                api_key: "k"
