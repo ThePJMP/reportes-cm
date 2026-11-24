@@ -50,7 +50,9 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
       subtitle={gettext("%{n} report(s) in the last 7 days", n: @week)}
     >
       <section id="attention" class="overflow-hidden rounded-xl border border-base-300 bg-base-100">
-        <h2 class="border-b border-base-300 px-4 py-3 text-sm font-semibold">{gettext("Needs attention")}</h2>
+        <h2 class="border-b border-base-300 px-4 py-3 text-sm font-semibold">
+          {gettext("Needs attention")}
+        </h2>
         <ul class="divide-y divide-base-300">
           <li :if={@counts.leaders > 0}>
             <.link
@@ -73,7 +75,10 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
             >
               <.icon name="hero-inbox" class="size-5 text-warning" />
               <span class="flex-1">
-                {gettext("%{n} report(s) to review", n: @counts.review)}<span :if={@counts.failed > 0}> {gettext("(%{n} failed)", n: @counts.failed)}</span>
+                {gettext("%{n} report(s) to review", n: @counts.review)}<span :if={@counts.failed > 0}>{gettext(
+                  "(%{n} failed)",
+                  n: @counts.failed
+                )}</span>
               </span>
               <.icon name="hero-chevron-right" class="size-4 text-base-content/40" />
             </.link>
@@ -89,9 +94,13 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
       </section>
 
       <section id="recent" class="overflow-hidden rounded-xl border border-base-300 bg-base-100">
-        <h2 class="border-b border-base-300 px-4 py-3 text-sm font-semibold">{gettext("Recent reports")}</h2>
+        <h2 class="border-b border-base-300 px-4 py-3 text-sm font-semibold">
+          {gettext("Recent reports")}
+        </h2>
         <p :if={@recent == []} id="recent-empty" class="px-4 py-6 text-sm text-base-content/60">
-          {gettext("No reports yet. When an authorized leader messages the bot, it will show up here.")}
+          {gettext(
+            "No reports yet. When an authorized leader messages the bot, it will show up here."
+          )}
         </p>
         <ul class="divide-y divide-base-300">
           <li
@@ -110,7 +119,10 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
                 {note}
               </p>
             </div>
-            <span class={["badge badge-sm", elem(status(row), 1)]}>{Gettext.gettext(ReportesCmWeb.Gettext, elem(status(row), 0))}</span>
+            <span class={["badge badge-sm", elem(status(row), 1)]}>{Gettext.gettext(
+              ReportesCmWeb.Gettext,
+              elem(status(row), 0)
+            )}</span>
           </li>
         </ul>
       </section>

@@ -71,7 +71,9 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
     case Campuses.create(org, attrs) do
       {:ok, campus} ->
         {:noreply,
-         socket |> load() |> put_flash(:info, gettext("%{campus} created in Church Metrics", campus: campus.name))}
+         socket
+         |> load()
+         |> put_flash(:info, gettext("%{campus} created in Church Metrics", campus: campus.name))}
 
       {:error, :invalid} ->
         {:noreply, put_flash(socket, :error, gettext("Enter a name and a valid time"))}
@@ -99,7 +101,10 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
 
     case row && Campuses.deactivate(socket.assigns.org, row.campus) do
       {:ok, campus} ->
-        {:noreply, socket |> load() |> put_flash(:info, gettext("%{campus} deactivated", campus: campus.name))}
+        {:noreply,
+         socket
+         |> load()
+         |> put_flash(:info, gettext("%{campus} deactivated", campus: campus.name))}
 
       _ ->
         {:noreply, put_flash(socket, :error, gettext("Could not deactivate in Church Metrics"))}
@@ -333,7 +338,9 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
       active={:campuses}
       counts={@nav_counts}
       title="Campus"
-      subtitle={gettext("Created here and pushed to Church Metrics; whatever changes there arrives on sync.")}
+      subtitle={
+        gettext("Created here and pushed to Church Metrics; whatever changes there arrives on sync.")
+      }
     >
       <div class="space-y-4">
         <div class="flex justify-end">
@@ -343,7 +350,9 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
         </div>
 
         <details :if={@org} id="new-campus" class="rounded-xl border border-base-300 p-3">
-          <summary class="cursor-pointer text-sm font-medium text-primary">{gettext("New campus")}</summary>
+          <summary class="cursor-pointer text-sm font-medium text-primary">
+            {gettext("New campus")}
+          </summary>
           <form
             id="new-campus-form"
             phx-submit="create_campus"
@@ -424,7 +433,10 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
             </li>
           </ul>
           <p class="text-xs text-base-content/60">
-            {gettext("%{n} of %{total} campuses have a location. Size is the week's value.", n: length(@markers), total: length(@rows)) }
+            {gettext("%{n} of %{total} campuses have a location. Size is the week's value.",
+              n: length(@markers),
+              total: length(@rows)
+            )}
           </p>
         </div>
 
@@ -437,7 +449,9 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
         </p>
 
         <p :if={@rows == []} id="campuses-empty" class="rounded-lg bg-base-200 p-3 text-sm">
-          {gettext("No campuses yet. Create one here or press «Sync now» to bring in Church Metrics'.")}
+          {gettext(
+            "No campuses yet. Create one here or press «Sync now» to bring in Church Metrics'."
+          )}
         </p>
 
         <form
@@ -460,9 +474,15 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
             <option value="active" selected={@filter == "active"}>{gettext("Active")}</option>
             <option value="inactive" selected={@filter == "inactive"}>{gettext("Inactive")}</option>
             <option value="all" selected={@filter == "all"}>{gettext("All")}</option>
-            <option value="no_location" selected={@filter == "no_location"}>{gettext("No location")}</option>
-            <option value="no_leader" selected={@filter == "no_leader"}>{gettext("No leader")}</option>
-            <option value="no_report" selected={@filter == "no_report"}>{gettext("No report")}</option>
+            <option value="no_location" selected={@filter == "no_location"}>
+              {gettext("No location")}
+            </option>
+            <option value="no_leader" selected={@filter == "no_leader"}>
+              {gettext("No leader")}
+            </option>
+            <option value="no_report" selected={@filter == "no_report"}>
+              {gettext("No report")}
+            </option>
           </select>
         </form>
 
@@ -488,7 +508,9 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
                 id={"deactivate-#{r.campus.id}"}
                 phx-click="deactivate_campus"
                 phx-value-id={r.campus.id}
-                data-confirm={gettext("Deactivate %{campus} in Church Metrics too?", campus: r.campus.name)}
+                data-confirm={
+                  gettext("Deactivate %{campus} in Church Metrics too?", campus: r.campus.name)
+                }
                 class="btn btn-xs btn-ghost ml-auto"
               >
                 {gettext("Deactivate")}
@@ -501,7 +523,11 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
               {gettext("Aliases")}: {Enum.join(r.campus.aliases, ", ")}
             </p>
             <p :if={r.campus.address || r.campus.host_name} class="text-sm text-base-content/70">
-              {[r.campus.address, r.campus.city, r.campus.postal_code && "#{gettext("ZIP")} #{r.campus.postal_code}"]
+              {[
+                r.campus.address,
+                r.campus.city,
+                r.campus.postal_code && "#{gettext("ZIP")} #{r.campus.postal_code}"
+              ]
               |> Enum.reject(&is_nil/1)
               |> Enum.join(", ")}
               <span :if={r.campus.host_name}>· {gettext("Host")}: {r.campus.host_name}</span>
@@ -510,11 +536,17 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
               <%= if r.leaders == [] do %>
                 {gettext("No leaders assigned")}
               <% else %>
-                {gettext("Leaders")}: {Enum.map_join(r.leaders, ", ", &(&1.name || List.first(&1.chat_ids)))}
+                {gettext("Leaders")}: {Enum.map_join(
+                  r.leaders,
+                  ", ",
+                  &(&1.name || List.first(&1.chat_ids))
+                )}
               <% end %>
             </p>
             <details class="pt-1">
-              <summary class="cursor-pointer text-sm text-primary">{gettext("Edit campus details")}</summary>
+              <summary class="cursor-pointer text-sm text-primary">
+                {gettext("Edit campus details")}
+              </summary>
               <form
                 id={"campus-form-#{r.campus.id}"}
                 phx-submit="save_campus"
@@ -528,7 +560,11 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
                   class="sm:col-span-2"
                 />
                 <.field name="city" label={gettext("City")} value={r.campus.city} />
-                <.field name="postal_code" label={gettext("Postal code")} value={r.campus.postal_code} />
+                <.field
+                  name="postal_code"
+                  label={gettext("Postal code")}
+                  value={r.campus.postal_code}
+                />
                 <.field name="latitude" label={gettext("Latitude")} value={r.campus.latitude} />
                 <.field name="longitude" label={gettext("Longitude")} value={r.campus.longitude} />
                 <.field name="host_name" label={gettext("Host")} value={r.campus.host_name} />
@@ -537,7 +573,12 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
                   label={gettext("Host phone")}
                   value={r.campus.host_phone}
                 />
-                <.field name="notes" label={gettext("Notes")} value={r.campus.notes} class="sm:col-span-2" />
+                <.field
+                  name="notes"
+                  label={gettext("Notes")}
+                  value={r.campus.notes}
+                  class="sm:col-span-2"
+                />
                 <button class="btn btn-sm btn-primary sm:col-span-2">{gettext("Save")}</button>
               </form>
             </details>

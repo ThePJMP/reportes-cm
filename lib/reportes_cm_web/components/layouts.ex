@@ -45,11 +45,14 @@ defmodule ReportesCmWeb.Layouts do
     campuses: {"Campus", "/admin/campuses", "hero-map-pin", nil},
     review: {gettext_noop("Review"), "/admin/review", "hero-inbox", :review},
     config: {gettext_noop("Configuration"), "/admin/config", "hero-adjustments-horizontal", nil},
-    organization: {gettext_noop("Organization"), "/admin/organization", "hero-building-office", nil},
+    organization:
+      {gettext_noop("Organization"), "/admin/organization", "hero-building-office", nil},
     settings: {gettext_noop("Settings"), "/admin/settings", "hero-cog-6-tooth", nil}
   ]
 
-  @assistant_nav [assistant: {gettext_noop("Assistant"), "/assistant", "hero-chat-bubble-left-right", nil}]
+  @assistant_nav [
+    assistant: {gettext_noop("Assistant"), "/assistant", "hero-chat-bubble-left-right", nil}
+  ]
 
   def app(assigns) do
     assigns =

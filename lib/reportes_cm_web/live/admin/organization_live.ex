@@ -83,16 +83,23 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
     case Sync.run(socket.assigns.org) do
       {:ok, %{campuses: c, categories: k, service_times: t}} ->
         msg =
-          gettext("Synced: %{campuses} campuses, %{categories} categories, %{times} service times",
+          gettext(
+            "Synced: %{campuses} campuses, %{categories} categories, %{times} service times",
             campuses: c,
             categories: k,
             times: t
           )
+
         {:noreply, put_flash(socket, :info, msg)}
 
       {:error, reason} ->
         # No response details: they could carry account data.
-        {:noreply, put_flash(socket, :error, gettext("Could not sync (%{reason})", reason: error_kind(reason)))}
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("Could not sync (%{reason})", reason: error_kind(reason))
+         )}
     end
   end
 
@@ -174,7 +181,11 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
           />
           <.input field={@form[:timezone]} label={gettext("Time zone (IANA)")} />
           <.input field={@form[:waha_url]} label={gettext("WAHA URL")} />
-          <.secret name="waha_api_key" label={gettext("WAHA API key")} set?={@configured["waha_api_key"]} />
+          <.secret
+            name="waha_api_key"
+            label={gettext("WAHA API key")}
+            set?={@configured["waha_api_key"]}
+          />
           <button
             :if={@org}
             id="discover-waha"
