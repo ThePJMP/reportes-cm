@@ -47,6 +47,7 @@ defmodule ReportesCmWeb.Layouts do
     config: {gettext_noop("Configuration"), "/admin/config", "hero-adjustments-horizontal", nil},
     organization:
       {gettext_noop("Organization"), "/admin/organization", "hero-building-office", nil},
+    users: {gettext_noop("Users"), "/admin/users", "hero-users", nil},
     settings: {gettext_noop("Settings"), "/admin/settings", "hero-cog-6-tooth", nil}
   ]
 
