@@ -154,7 +154,7 @@ defmodule ReportesCmWeb.Admin.CampusesLiveTest do
 
     assert has_element?(view, "#map-controls select[name=week]")
     assert has_element?(view, "#campus-map[data-markers*='\"value\":12']")
-    assert has_element?(view, "#unreported", "1 de 2 sin reporte")
+    assert has_element?(view, "#unreported", "1 of 2 without a report")
 
     view |> element("#unreported") |> render_click()
     assert has_element?(view, "#campus-row-#{silent.id}")
