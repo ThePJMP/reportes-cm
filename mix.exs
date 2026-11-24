@@ -41,11 +41,13 @@ defmodule ReportesCm.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
+      {:tidewave, "~> 0.9", only: [:dev]},
       {:bcrypt_elixir, "~> 3.0"},
       {:picosat_elixir, "~> 0.2"},
       {:sourceror, "~> 1.8", only: [:dev, :test]},
       {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},
       {:oban, "~> 2.0"},
+      {:tz, "~> 0.28"},
       {:ash_cloak, "~> 0.5"},
       {:ash_oban, "~> 0.10"},
       {:ash_authentication_phoenix, "~> 2.0"},

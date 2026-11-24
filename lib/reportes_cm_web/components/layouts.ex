@@ -31,42 +31,99 @@ defmodule ReportesCmWeb.Layouts do
     default: nil,
     doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
 
+  attr :active, :atom, default: nil, doc: "sección del menú que se resalta"
+  attr :counts, :map, default: %{}, doc: "pendientes que se muestran junto al menú"
+  attr :title, :string, default: nil
+  attr :subtitle, :string, default: nil
+
   slot :inner_block, required: true
 
-  def app(assigns) do
-    ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8">
-      <div class="flex-1">
-        <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={~p"/images/logo.svg"} width="36" />
-          <span class="text-sm font-semibold">v{Application.spec(:phoenix, :vsn)}</span>
-        </a>
-      </div>
-      <div class="flex-none">
-        <ul class="flex px-1 space-x-4 items-center">
-          <li>
-            <a href="https://phoenixframework.org/" class="btn btn-ghost">Website</a>
-          </li>
-          <li>
-            <a href="https://github.com/phoenixframework/phoenix" class="btn btn-ghost">GitHub</a>
-          </li>
-          <li>
-            <.theme_toggle />
-          </li>
-          <li>
-            <a href="https://phoenix.hexdocs.pm/overview.html" class="btn btn-primary">
-              Get Started <span aria-hidden="true">&rarr;</span>
-            </a>
-          </li>
-        </ul>
-      </div>
-    </header>
+  @nav [
+    dashboard: {"Resumen", "/admin", "hero-squares-2x2", nil},
+    leaders: {"Líderes", "/admin/leaders", "hero-user-group", :leaders},
+    campuses: {"Campus", "/admin/campuses", "hero-map-pin", nil},
+    review: {"Revisión", "/admin/review", "hero-inbox", :review},
+    config: {"Configuración", "/admin/config", "hero-adjustments-horizontal", nil},
+    organization: {"Organización", "/admin/organization", "hero-building-office", nil},
+    settings: {"Ajustes", "/admin/settings", "hero-cog-6-tooth", nil}
+  ]
 
-    <main class="px-4 py-20 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-2xl space-y-4">
-        {render_slot(@inner_block)}
-      </div>
-    </main>
+  def app(assigns) do
+    assigns = assign(assigns, :nav, @nav)
+
+    ~H"""
+    <div class="min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <aside
+        id="admin-nav"
+        class="bg-[#0F2E2A] text-white/80 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col"
+      >
+        <div class="flex items-center justify-between gap-3 px-4 py-3 lg:py-5">
+          <.link navigate={~p"/admin"} class="flex items-center gap-2.5 font-semibold text-white">
+            <img src={~p"/images/logo.svg"} width="26" alt="" /> SG Attendance
+          </.link>
+          <.link
+            href={~p"/sign-out"}
+            id="nav-sign-out-mobile"
+            class="rounded-lg p-2 text-white/60 transition hover:bg-white/10 hover:text-white lg:hidden"
+            aria-label="Cerrar sesión"
+          >
+            <.icon name="hero-arrow-right-start-on-rectangle" class="size-5" />
+          </.link>
+        </div>
+
+        <nav
+          class="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-visible lg:pb-0"
+          aria-label="Administración"
+        >
+          <.link
+            :for={{key, {label, path, icon, badge}} <- @nav}
+            id={"nav-#{key}"}
+            navigate={path}
+            aria-current={if(@active == key, do: "page")}
+            class={[
+              "group flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm transition-colors",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A33D]",
+              if(@active == key,
+                do: "bg-white/12 font-medium text-white",
+                else: "hover:bg-white/8 hover:text-white"
+              )
+            ]}
+          >
+            <.icon name={icon} class="size-[18px] shrink-0" />
+            <span class="flex-1">{label}</span>
+            <span
+              :if={badge && Map.get(@counts, badge, 0) > 0}
+              id={"nav-#{key}-count"}
+              class="rounded-full bg-[#E8A33D] px-1.5 text-xs font-semibold text-[#2A1C00] tabular-nums"
+            >
+              {Map.get(@counts, badge)}
+            </span>
+          </.link>
+        </nav>
+
+        <div class="hidden items-center justify-between gap-2 border-t border-white/10 p-3 lg:flex">
+          <.theme_toggle />
+          <.link
+            href={~p"/sign-out"}
+            id="nav-sign-out"
+            class="rounded-lg p-2 text-white/60 transition hover:bg-white/10 hover:text-white"
+            aria-label="Cerrar sesión"
+          >
+            <.icon name="hero-arrow-right-start-on-rectangle" class="size-5" />
+          </.link>
+        </div>
+      </aside>
+
+      <main class="min-w-0 bg-base-200/50 px-4 py-6 sm:px-8 lg:py-10">
+        <div class="mx-auto max-w-3xl space-y-6">
+          <header :if={@title}>
+            <h1 class="text-2xl font-semibold tracking-tight">{@title}</h1>
+            <p :if={@subtitle} class="mt-1 text-sm text-base-content/60">{@subtitle}</p>
+          </header>
+          {render_slot(@inner_block)}
+        </div>
+      </main>
+    </div>
 
     <.flash_group flash={@flash} />
     """

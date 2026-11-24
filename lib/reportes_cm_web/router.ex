@@ -13,6 +13,7 @@ defmodule ReportesCmWeb.Router do
     plug :protect_from_forgery
     plug :put_secure_browser_headers
     plug :load_from_session
+    plug ReportesCmWeb.Plugs.RequireSetup
   end
 
   pipeline :api do
@@ -35,6 +36,15 @@ defmodule ReportesCmWeb.Router do
       #
       # If an authenticated user must *not* be present:
       # on_mount {ReportesCmWeb.LiveUserAuth, :live_no_user}
+
+      live "/admin/settings", Admin.SettingsLive
+      live "/admin/organization", Admin.OrganizationLive
+      live "/admin/onboarding", Admin.OnboardingLive
+      live "/admin", Admin.DashboardLive
+      live "/admin/leaders", Admin.MappingLive, :leaders
+      live "/admin/campuses", Admin.CampusesLive
+      live "/admin/review", Admin.MappingLive, :review
+      live "/admin/config", Admin.MappingLive, :config
     end
   end
 
@@ -48,8 +58,7 @@ defmodule ReportesCmWeb.Router do
       overrides: [ReportesCmWeb.AuthOverrides, AshAuthentication.Phoenix.Overrides.Default]
 
     # Remove these if you'd like to use your own authentication views
-    sign_in_route register_path: "/register",
-                  reset_path: "/reset",
+    sign_in_route reset_path: "/reset",
                   auth_routes_prefix: "/auth",
                   on_mount: [{ReportesCmWeb.LiveUserAuth, :live_no_user}],
                   overrides: [
@@ -74,6 +83,12 @@ defmodule ReportesCmWeb.Router do
       auth_routes_prefix: "/auth",
       overrides: [ReportesCmWeb.AuthOverrides, AshAuthentication.Phoenix.Overrides.Default]
     )
+  end
+
+  scope "/webhooks", ReportesCmWeb do
+    pipe_through :api
+
+    post "/waha", WahaWebhookController, :create
   end
 
   # Other scopes may use custom stacks.

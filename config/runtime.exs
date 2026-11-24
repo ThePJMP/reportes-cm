@@ -40,6 +40,23 @@ if config_env() == :dev do
     ]
 end
 
+# Dónde se guardan las fotos de los reportes (monta aquí un volumen persistente).
+if root = System.get_env("STORAGE_ROOT") do
+  config :reportes_cm, ReportesCm.Storage, root: root
+end
+
+# Modelo de Claude para extraer reportes (ver ReportesCm.AI.Anthropic.supported_models/0).
+if model = System.get_env("ANTHROPIC_MODEL") do
+  config :reportes_cm, ReportesCm.AI.Anthropic, model: model
+end
+
+# Respaldo opcional: la llave normal la sube el admin desde la UI (BD, cifrada).
+anthropic_key = System.get_env("ANTHROPIC_API_KEY")
+
+if config_env() != :test and anthropic_key do
+  config :reportes_cm, ReportesCm.AI.Anthropic, api_key: anthropic_key
+end
+
 if config_env() == :prod do
   database_url =
     System.get_env("DATABASE_URL") ||
@@ -47,6 +64,13 @@ if config_env() == :prod do
       environment variable DATABASE_URL is missing.
       For example: ecto://USER:PASS@HOST/DATABASE
       """
+
+  config :reportes_cm, ReportesCm.Vault,
+    key:
+      System.get_env("VAULT_KEY") ||
+        raise(
+          "environment variable VAULT_KEY is missing (base64 de 32 bytes: openssl rand -base64 32)"
+        )
 
   maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
