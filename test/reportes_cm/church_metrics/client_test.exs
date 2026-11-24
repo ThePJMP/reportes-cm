@@ -52,7 +52,7 @@ defmodule ReportesCm.ChurchMetrics.ClientTest do
     test "follows the Link rel=next header until there is none" do
       stub(fn conn ->
         case conn.query_string do
-          "" ->
+          "per_page=200" ->
             conn
             |> Plug.Conn.put_resp_header(
               "link",
@@ -69,10 +69,29 @@ defmodule ReportesCm.ChurchMetrics.ClientTest do
       assert {:ok, [%{"id" => 1}, %{"id" => 2}]} = Client.list(@creds, :campuses)
     end
 
+    test "also follows single-quoted rel='next' (what service_times.json sends)" do
+      stub(fn conn ->
+        case conn.query_string do
+          "per_page=200" ->
+            conn
+            |> Plug.Conn.put_resp_header(
+              "link",
+              "<https://churchmetrics.com/api/v1/service_times.json?page=2>; rel='next'"
+            )
+            |> Req.Test.json([%{"id" => 1}])
+
+          "page=2" ->
+            Req.Test.json(conn, [%{"id" => 2}])
+        end
+      end)
+
+      assert {:ok, [%{"id" => 1}, %{"id" => 2}]} = Client.list(@creds, :service_times)
+    end
+
     test "an error on any page fails the whole listing" do
       stub(fn conn ->
         case conn.query_string do
-          "" ->
+          "per_page=200" ->
             conn
             |> Plug.Conn.put_resp_header(
               "link",
