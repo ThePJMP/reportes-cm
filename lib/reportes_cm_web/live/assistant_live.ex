@@ -71,8 +71,11 @@ defmodule ReportesCmWeb.AssistantLive do
   def handle_async(:ask, {:exit, _}, socket),
     do: {:noreply, assign(socket, pending?: false, error: error_text(:crash))}
 
-  defp error_text(:user_daily), do: gettext("You've reached today's question limit. Come back tomorrow.")
-  defp error_text(:global_monthly), do: gettext("The assistant has reached its monthly usage limit.")
+  defp error_text(:user_daily),
+    do: gettext("You've reached today's question limit. Come back tomorrow.")
+
+  defp error_text(:global_monthly),
+    do: gettext("The assistant has reached its monthly usage limit.")
 
   defp error_text(:iteration_cap),
     do: gettext("The question needed too many steps. Try a more specific one.")

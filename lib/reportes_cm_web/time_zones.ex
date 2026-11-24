@@ -50,14 +50,18 @@ defmodule ReportesCmWeb.TimeZones do
        {gettext_noop("Pacific (Los Angeles)"), "America/Los_Angeles"},
        {"Toronto", "America/Toronto"}
      ]},
-    {gettext_noop("Europe and others"), [{gettext_noop("Spain (Madrid)"), "Europe/Madrid"}, {"UTC", "Etc/UTC"}]}
+    {gettext_noop("Europe and others"),
+     [{gettext_noop("Spain (Madrid)"), "Europe/Madrid"}, {"UTC", "Etc/UTC"}]}
   ]
 
   @doc "Grouped options; keeps `current` even if it isn't in the list."
   def options(current) do
     known = for {_, zones} <- @groups, {_, id} <- zones, do: id
 
-    groups = if current in [nil, ""] or current in known, do: @groups, else: [{gettext_noop("Current"), [{current, current}]} | @groups]
+    groups =
+      if current in [nil, ""] or current in known,
+        do: @groups,
+        else: [{gettext_noop("Current"), [{current, current}]} | @groups]
 
     for {group, zones} <- groups do
       {translate(group), for({name, id} <- zones, do: {translate(name), id})}

@@ -102,8 +102,11 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
 
   def handle_event("pick_session", %{"waha" => %{"waha_session" => session}}, socket) do
     case upsert(socket.assigns.org, %{waha_session: blank_nil(session), report_chat_id: nil}) do
-      {:ok, _} -> {:noreply, socket |> load() |> discover()}
-      {:error, _} -> {:noreply, put_flash(socket, :error, gettext("That session is already in use"))}
+      {:ok, _} ->
+        {:noreply, socket |> load() |> discover()}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, gettext("That session is already in use"))}
     end
   end
 
@@ -144,7 +147,10 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         {:noreply,
          socket
          |> load()
-         |> put_flash(:error, gettext("Could not configure WAHA: %{reason}", reason: waha_error(reason)))}
+         |> put_flash(
+           :error,
+           gettext("Could not configure WAHA: %{reason}", reason: waha_error(reason))
+         )}
     end
   end
 
@@ -170,8 +176,11 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   # Sync uses `!` functions: a database failure arrives as an exception.
   defp sync(org) do
     case Sync.run(org) do
-      {:ok, counts} -> {:ok, counts}
-      {:error, reason} -> {:error, gettext("Could not sync: %{reason}", reason: error_kind(reason))}
+      {:ok, counts} ->
+        {:ok, counts}
+
+      {:error, reason} ->
+        {:error, gettext("Could not sync: %{reason}", reason: error_kind(reason))}
     end
   rescue
     e ->
@@ -230,7 +239,8 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
 
     error =
       if sessions == [] and groups == [],
-        do: gettext("WAHA did not respond: check the URL, the key and that it has read permission.")
+        do:
+          gettext("WAHA did not respond: check the URL, the key and that it has read permission.")
 
     assign(socket, sessions: sessions, groups: groups, waha_error: error)
   end
@@ -287,7 +297,9 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         <header class="mb-8">
           <h1 class="text-2xl font-semibold tracking-tight">{gettext("Set up your bot")}</h1>
           <p class="mt-1 text-sm text-base-content/60">
-            {gettext("A few steps, a few minutes. You can leave and come back: what you saved is kept.")}
+            {gettext(
+              "A few steps, a few minutes. You can leave and come back: what you saved is kept."
+            )}
           </p>
         </header>
 
@@ -351,7 +363,11 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     ~H"""
     <.heading
       title={gettext("Create your administrator account")}
-      hint={gettext("This will be the only person who can configure the bot. Choose a password of at least 8 characters.")}
+      hint={
+        gettext(
+          "This will be the only person who can configure the bot. Choose a password of at least 8 characters."
+        )
+      }
     />
     <.form
       for={%{}}
@@ -416,7 +432,11 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     ~H"""
     <.heading
       title={gettext("Connect Claude")}
-      hint={gettext("Claude reads the reports and extracts the numbers. Create a key at console.anthropic.com.")}
+      hint={
+        gettext(
+          "Claude reads the reports and extracts the numbers. Create a key at console.anthropic.com."
+        )
+      }
     />
     <.form for={%{}} as={:ai} id="ai-form" phx-submit="save_ai" class="space-y-5">
       <.input
@@ -425,7 +445,9 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         name="ai[anthropic_api_key]"
         value=""
         label={gettext("API key")}
-        placeholder={if @ai_set?, do: gettext("Already configured — leave blank to keep"), else: "sk-ant-…"}
+        placeholder={
+          if @ai_set?, do: gettext("Already configured — leave blank to keep"), else: "sk-ant-…"
+        }
         autocomplete="off"
       />
       <.input
@@ -462,7 +484,9 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         name="waha[waha_api_key]"
         value=""
         label={gettext("WAHA API key")}
-        placeholder={if @org && @org.waha_api_key, do: gettext("Already configured — leave blank to keep")}
+        placeholder={
+          if @org && @org.waha_api_key, do: gettext("Already configured — leave blank to keep")
+        }
         autocomplete="off"
       />
       <button id="connect-waha" type="submit" class="btn btn-soft btn-primary w-full">
@@ -527,7 +551,9 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           label={gettext("Group chat (…@g.us)")}
         />
         <p :if={@sessions != []} id="no-groups" class="-mt-2 text-xs text-warning">
-          {gettext("This number is not in any group right now. Add it in WhatsApp to the group where you want the bot to post and press «Reconnect and load lists», or paste the chat id by hand.")}
+          {gettext(
+            "This number is not in any group right now. Add it in WhatsApp to the group where you want the bot to post and press «Reconnect and load lists», or paste the chat id by hand."
+          )}
         </p>
         <.nav back={1} next={gettext("Save and continue")} />
       </.form>
@@ -540,7 +566,11 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     ~H"""
     <.heading
       title={gettext("Connect Church Metrics")}
-      hint={gettext("With your credentials we bring in campuses, categories and schedules. Saving syncs automatically.")}
+      hint={
+        gettext(
+          "With your credentials we bring in campuses, categories and schedules. Saving syncs automatically."
+        )
+      }
     />
     <.form for={%{}} as={:cm} id="cm-form" phx-submit="save_cm" class="space-y-5">
       <div class="grid gap-5 sm:grid-cols-2">
@@ -573,7 +603,9 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         name="cm[cm_api_key]"
         value=""
         label={gettext("Church Metrics API key")}
-        placeholder={if @org && @org.cm_api_key, do: gettext("Already configured — leave blank to keep")}
+        placeholder={
+          if @org && @org.cm_api_key, do: gettext("Already configured — leave blank to keep")
+        }
         autocomplete="off"
       />
       <.nav back={2} next={gettext("Save and sync")} />
@@ -585,7 +617,11 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     ~H"""
     <.heading
       title={gettext("Connect the webhook")}
-      hint={gettext("WAHA will send every new message to the app, signed. We configure it for you through the API.")}
+      hint={
+        gettext(
+          "WAHA will send every new message to the app, signed. We configure it for you through the API."
+        )
+      }
     />
     <div class="space-y-5">
       <div :if={@sync} id="sync-result" class="rounded-lg bg-success/10 p-3 text-sm text-success">
@@ -613,7 +649,9 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         id="localhost-warning"
         class="rounded-lg bg-warning/10 p-3 text-sm text-warning"
       >
-        {gettext("This is a local address: WAHA cannot reach it. Use a tunnel (ngrok, cloudflared) or your domain and paste it above.")}
+        {gettext(
+          "This is a local address: WAHA cannot reach it. Use a tunnel (ngrok, cloudflared) or your domain and paste it above."
+        )}
       </p>
       <p :if={@webhook_ok} id="webhook-ok" class="rounded-lg bg-success/10 p-3 text-sm text-success">
         {gettext("Done: WAHA will send messages to that URL.")}
@@ -623,7 +661,11 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         type="button"
         phx-click="setup_webhook"
         phx-disable-with={gettext("Configuring…")}
-        data-confirm={gettext("WAHA will restart the session for a few seconds when saving the webhook. Continue?")}
+        data-confirm={
+          gettext(
+            "WAHA will restart the session for a few seconds when saving the webhook. Continue?"
+          )
+        }
         disabled={!(@org && @org.waha_session)}
         class="btn btn-primary w-full"
       >

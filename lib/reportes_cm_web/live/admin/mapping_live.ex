@@ -32,7 +32,11 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
     if campus do
       Setup.map_campus!(campus, %{aliases: split(text)}, authorize?: false)
-      {:noreply, socket |> load() |> put_flash(:info, gettext("Aliases for %{campus} saved", campus: campus.name))}
+
+      {:noreply,
+       socket
+       |> load()
+       |> put_flash(:info, gettext("Aliases for %{campus} saved", campus: campus.name))}
     else
       {:noreply, socket}
     end
@@ -91,7 +95,12 @@ defmodule ReportesCmWeb.Admin.MappingLive do
       Ash.update!(s, %{status: :approved}, action: :resolve, authorize?: false)
 
       {:noreply,
-       socket |> load() |> put_flash(:info, gettext("«%{text}» now counts as %{category}", text: text, category: category.name))}
+       socket
+       |> load()
+       |> put_flash(
+         :info,
+         gettext("«%{text}» now counts as %{category}", text: text, category: category.name)
+       )}
     else
       _ -> {:noreply, load(socket)}
     end
@@ -189,6 +198,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   end
 
   defp requeued_msg(what, 0), do: gettext("%{what} saved", what: what)
+
   defp requeued_msg(what, n),
     do: gettext("%{what} saved; reprocessing %{n} report(s)", what: what, n: n)
 
@@ -347,7 +357,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           id="leaders-empty"
           class="rounded-lg bg-base-200 p-3 text-sm"
         >
-          {gettext("Nobody has messaged the bot yet. Whoever messages it privately will show up here.")}
+          {gettext(
+            "Nobody has messaged the bot yet. Whoever messages it privately will show up here."
+          )}
         </p>
 
         <p
@@ -363,7 +375,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
         <section :if={@live_action == :leaders and @leaders != []} id="leaders" class="space-y-3">
           <p class="text-sm text-base-content/60">
-            {gettext("Whoever messages the bot privately shows up here; only authorized leaders can report.")}
+            {gettext(
+              "Whoever messages the bot privately shows up here; only authorized leaders can report."
+            )}
           </p>
           <ul class="divide-y divide-base-300 rounded-xl border border-base-300">
             <li :for={l <- @leaders} id={"leader-#{l.id}"} class="space-y-2 p-3">
@@ -469,7 +483,11 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                 class="flex items-center gap-2"
               >
                 <input type="hidden" name="leader_id" value={l.id} />
-                <select name="target_id" class="select select-sm flex-1" aria-label={gettext("Is the same as")}>
+                <select
+                  name="target_id"
+                  class="select select-sm flex-1"
+                  aria-label={gettext("Is the same as")}
+                >
                   <option :for={o <- @leaders} :if={o.id != l.id} value={o.id}>
                     {o.name || List.first(o.chat_ids)}
                   </option>
@@ -490,7 +508,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
             {@failed |> hd() |> Map.get(:review) |> Map.get("error")}
           </p>
           <p class="text-sm text-base-content/60">
-            {gettext("%{n} report(s). Fix the cause (balance, key) and reprocess them.", n: length(@failed))}
+            {gettext("%{n} report(s). Fix the cause (balance, key) and reprocess them.",
+              n: length(@failed)
+            )}
           </p>
           <button id="retry-failed" phx-click="retry_failed" class="btn btn-sm btn-primary">
             {gettext("Reprocess")}
@@ -504,7 +524,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         >
           <h2 class="text-lg font-semibold">{gettext("Reports from another campus")}</h2>
           <p class="text-sm">
-            {gettext("The leader named a campus other than the one assigned. Approve only if it is correct.")}
+            {gettext(
+              "The leader named a campus other than the one assigned. Approve only if it is correct."
+            )}
           </p>
           <div
             :for={r <- @other_campus}
@@ -531,7 +553,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         >
           <h2 class="text-lg font-semibold">{gettext("To resolve")}</h2>
           <p class="text-sm text-base-content/60">
-            {gettext("Names from reports under review. Assigning them teaches the bot and the report is reprocessed.")}
+            {gettext(
+              "Names from reports under review. Assigning them teaches the bot and the report is reprocessed."
+            )}
           </p>
           <form
             :for={{name, i} <- Enum.with_index(@pending_groups)}
@@ -570,7 +594,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         >
           <h2 class="text-lg font-semibold">{gettext("Suggested synonyms")}</h2>
           <p class="text-sm text-base-content/60">
-            {gettext("Words leaders write that only the AI could read. Once approved, the bot understands them without the AI.")}
+            {gettext(
+              "Words leaders write that only the AI could read. Once approved, the bot understands them without the AI."
+            )}
           </p>
           <div
             :for={s <- @synonyms}
@@ -605,7 +631,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         >
           <h2 class="text-lg font-semibold">{gettext("Campus aliases")}</h2>
           <p class="text-sm text-base-content/60">
-            {gettext("Comma-separated. The exact name is compared (ignoring accents, spaces and case).")}
+            {gettext(
+              "Comma-separated. The exact name is compared (ignoring accents, spaces and case)."
+            )}
           </p>
           <.form
             :for={c <- @campuses}
@@ -633,7 +661,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         <section :if={@live_action == :config and @org} id="metric-categories" class="space-y-3">
           <h2 class="text-lg font-semibold">{gettext("Categories")}</h2>
           <p class="text-sm text-base-content/70">
-            {gettext("How leaders call them in their reports (comma-separated) and whether they add to the attendance on the map and weekly summary. Money categories don't count.")}
+            {gettext(
+              "How leaders call them in their reports (comma-separated) and whether they add to the attendance on the map and weekly summary. Money categories don't count."
+            )}
           </p>
           <ul class="divide-y divide-base-300 rounded-lg border border-base-300">
             <li

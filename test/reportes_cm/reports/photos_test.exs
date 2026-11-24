@@ -83,7 +83,8 @@ defmodule ReportesCm.Reports.PhotosTest do
       |> Ash.Query.filter(organization_id == ^org.id)
       |> Ash.read_one!(authorize?: false)
 
-  test "StorePhoto downloads the photo, stores it and enqueues the forward; a repeat does not duplicate", %{org: org} do
+  test "StorePhoto downloads the photo, stores it and enqueues the forward; a repeat does not duplicate",
+       %{org: org} do
     assert :ok = store!(org, "m1")
     assert %{storage_key: key, mimetype: "image/jpeg", forwarded_at: nil} = photo(org)
     assert {:ok, "BYTES-DE-FOTO"} = Storage.get(key)
@@ -93,7 +94,9 @@ defmodule ReportesCm.Reports.PhotosTest do
     assert [_] = Ash.read!(ReportPhoto, authorize?: false)
   end
 
-  test "forwards to the group with the campus when a report is published in the window", %{org: org} do
+  test "forwards to the group with the campus when a report is published in the window", %{
+    org: org
+  } do
     posted_report!(org)
     store!(org, "m1", DateTime.add(@at, 5 * 60))
 
