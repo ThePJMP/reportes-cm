@@ -76,6 +76,27 @@ defmodule ReportesCmWeb.Admin.OrganizationLiveTest do
     assert [%{summary_day: nil}] = Ash.read!(Organization, authorize?: false)
   end
 
+  test "admin tunes the correction window and the outlier check", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+    assert {org.correction_window_days, org.outlier_factor, org.outlier_min_weeks} == {7, 3, 4}
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/organization")
+
+    view
+    |> form("#org-form",
+      org: %{correction_window_days: "3", outlier_factor: "5", outlier_min_weeks: "6"}
+    )
+    |> render_submit()
+
+    assert [%{correction_window_days: 3, outlier_factor: 5, outlier_min_weeks: 6}] =
+             Ash.read!(Organization, authorize?: false)
+
+    # Vacío conserva lo guardado.
+    view |> form("#org-form", org: %{correction_window_days: ""}) |> render_submit()
+    assert [%{correction_window_days: 3}] = Ash.read!(Organization, authorize?: false)
+  end
+
   test "discover fills the session and group selectors from WAHA", %{conn: conn} do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     ReportesCm.SetupFixtures.organization!(%{waha_session: "default"})
