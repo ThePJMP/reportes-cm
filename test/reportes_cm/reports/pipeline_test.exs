@@ -317,6 +317,41 @@ defmodule ReportesCm.Reports.PipelineTest do
       assert [%{"category_id" => ^jovenes}] = cm_posts()
       assert reload(report).status == :posted
     end
+
+    test "on the last attempt the report is marked failed and the leader is told", %{
+      report: report
+    } do
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+      stub_waha()
+      stub_cm(fn _ -> {:error, 503} end)
+
+      assert {:error, _} = perform_job(PublishReport, %{"report_id" => report.id}, attempt: 1)
+      assert reload(report).status == :parsed
+
+      assert :ok = perform_job(PublishReport, %{"report_id" => report.id}, attempt: 10)
+      assert reload(report).status == :failed
+      assert_received {:waha, _, %{"text" => text}}
+      assert text =~ "No pude publicar"
+    end
+
+    test "a campus that disappeared fails the report instead of crashing", %{report: report} do
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+      stub_waha()
+      stub_cm()
+
+      import Ecto.Query
+      ReportesCm.Repo.update_all(from(r in "report_records"), set: [campus_cm_id: 999_999])
+
+      assert :ok = perform_job(PublishReport, %{"report_id" => report.id})
+      assert reload(report).status == :failed
+      assert cm_posts() == []
+    end
+
+    test "running ParseReport again does not duplicate records", %{report: report} do
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+      assert length(records(report)) == 4
+    end
   end
 
   test "a report whose total does not add up is not posted and the leader is told", %{org: org} do

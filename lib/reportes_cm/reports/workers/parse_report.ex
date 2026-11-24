@@ -4,7 +4,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
   `PublishReport`, o pide revisión, o ignora el mensaje. Si Claude falla devuelve
   `{:error, _}` y el reporte sigue `:received` para que Oban reintente.
   """
-  use Oban.Worker, queue: :default, max_attempts: 5
+  use Oban.Worker, queue: :default, max_attempts: 10
 
   require Logger
 
@@ -24,10 +24,18 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
   alias ReportesCm.WhatsApp.Waha
 
   @impl Oban.Worker
-  def perform(%Oban.Job{args: %{"report_id" => id}}) do
+  def perform(%Oban.Job{args: %{"report_id" => id}, attempt: attempt, max_attempts: max}) do
     report = Ash.get!(Report, id, load: :organization, authorize?: false)
 
-    if report.status == :received, do: parse(report), else: :ok
+    case if(report.status == :received, do: parse(report), else: :ok) do
+      {:error, reason} when attempt >= max ->
+        Logger.error("No se pudo leer el reporte #{id}: #{inspect(reason)}")
+        update(report, %{status: :failed, review: %{"error" => inspect(reason)}})
+        reply(report.organization, report, "No pude leer tu reporte. Un admin lo revisará.")
+
+      result ->
+        result
+    end
   end
 
   # Campus por defecto del líder que escribió (si ya se le asignó uno).
@@ -93,9 +101,14 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
     if oks == [] do
       update(report, Map.merge(attrs, %{status: :needs_review, review: review_map(reviews)}))
     else
-      Enum.each(oks, &create_records(report, &1))
-      update(report, Map.merge(attrs, %{status: :parsed, review: review_map(reviews)}))
-      with {:ok, _} <- Oban.insert(PublishReport.new(%{report_id: report.id})), do: :ok
+      # Todo o nada: un reintento nunca duplica registros ni deja el reporte sin publicar.
+      ReportesCm.Repo.transaction(fn ->
+        Enum.each(oks, &create_records(report, &1))
+        update(report, Map.merge(attrs, %{status: :parsed, review: review_map(reviews)}))
+        Oban.insert!(PublishReport.new(%{report_id: report.id}))
+      end)
+
+      :ok
     end
   end
 

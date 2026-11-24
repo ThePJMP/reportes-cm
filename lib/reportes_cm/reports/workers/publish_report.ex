@@ -3,7 +3,7 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
   Publica en Church Metrics solo los registros pendientes. Cuando todos quedan
   `:posted`, el reporte pasa a `:posted` y se contesta en el grupo.
   """
-  use Oban.Worker, queue: :default, max_attempts: 5
+  use Oban.Worker, queue: :default, max_attempts: 10
 
   require Logger
 
@@ -13,10 +13,43 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
   alias ReportesCm.WhatsApp.Waha
 
   @impl Oban.Worker
-  def perform(%Oban.Job{args: %{"report_id" => id}}) do
+  def perform(%Oban.Job{args: %{"report_id" => id}, attempt: attempt, max_attempts: max}) do
     report = Ash.get!(Report, id, load: [:organization, :records], authorize?: false)
 
-    if report.status == :posted do
+    with :ok <- publish_all(report) do
+      :ok
+    else
+      {:error, :campus_unavailable} = error ->
+        fail(report, error)
+
+      {:error, _} = error when attempt >= max ->
+        fail(report, error)
+
+      error ->
+        error
+    end
+  end
+
+  # Agotados los reintentos: queda `:failed` (visible al admin) y se avisa al líder.
+  defp fail(report, {:error, reason}) do
+    Logger.error("No se pudo publicar el reporte #{report.id}: #{inspect(reason)}")
+
+    Ash.update!(report, %{status: :failed, review: %{"error" => inspect(reason)}},
+      authorize?: false
+    )
+
+    send_text(
+      report,
+      report.chat_id,
+      "No pude publicar tu reporte en Church Metrics. Un admin lo revisará.",
+      report.message_id
+    )
+
+    :ok
+  end
+
+  defp publish_all(report) do
+    if report.status != :received and report.status != :parsed do
       :ok
     else
       mapping = Mapping.load(report.organization)
@@ -28,15 +61,24 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
             do: reason
 
       case errors do
-        [] -> finish(report, mapping)
-        [reason | _] -> {:error, reason}
+        [] ->
+          finish(report, mapping)
+          :ok
+
+        [reason | _] ->
+          {:error, reason}
       end
     end
   end
 
   defp publish(creds, mapping, record) do
-    campus = Enum.find(mapping.campuses, &(&1.cm_id == record.campus_cm_id))
+    case Enum.find(mapping.campuses, &(&1.cm_id == record.campus_cm_id)) do
+      %{time_of_day: tod} = campus when not is_nil(tod) -> do_publish(creds, campus, record)
+      _ -> {:error, :campus_unavailable}
+    end
+  end
 
+  defp do_publish(creds, campus, record) do
     body = %{
       campus_id: record.campus_cm_id,
       category_id: record.category_cm_id,
