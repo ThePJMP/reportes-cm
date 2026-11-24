@@ -42,7 +42,7 @@ defmodule ReportesCmWeb.LiveUserAuth do
     end
   end
 
-  # Asistente de configuración: abierto solo mientras no exista ningún admin.
+  # Setup wizard: open only while no admin exists.
   def on_mount(:live_setup_or_admin, params, session, socket) do
     if ReportesCm.Accounts.admin_exists?(),
       do: on_mount(:live_admin_required, params, session, socket),

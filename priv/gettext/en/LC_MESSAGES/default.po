@@ -1099,6 +1099,7 @@ msgstr ""
 
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:428
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:465
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:576
 #, elixir-autogen, elixir-format
 msgid "Already configured — leave blank to keep"
 msgstr ""
@@ -1380,4 +1381,84 @@ msgstr ""
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:649
 #, elixir-autogen, elixir-format
 msgid "the URL above, event"
+msgstr ""
+
+#: lib/reportes_cm_web/time_zones.ex:43
+#, elixir-autogen, elixir-format
+msgid "Brazil (São Paulo)"
+msgstr ""
+
+#: lib/reportes_cm_web/time_zones.ex:48
+#, elixir-autogen, elixir-format
+msgid "Central (Chicago)"
+msgstr ""
+
+#: lib/reportes_cm_web/time_zones.ex:20
+#, elixir-autogen, elixir-format
+msgid "Central America and the Caribbean"
+msgstr ""
+
+#: lib/reportes_cm_web/time_zones.ex:60
+#, elixir-autogen, elixir-format
+msgid "Current"
+msgstr ""
+
+#: lib/reportes_cm_web/time_zones.ex:28
+#, elixir-autogen, elixir-format
+msgid "Dominican Republic"
+msgstr ""
+
+#: lib/reportes_cm_web/time_zones.ex:47
+#, elixir-autogen, elixir-format
+msgid "Eastern (New York)"
+msgstr ""
+
+#: lib/reportes_cm_web/time_zones.ex:53
+#, elixir-autogen, elixir-format
+msgid "Europe and others"
+msgstr ""
+
+#: lib/reportes_cm_web/time_zones.ex:10
+#, elixir-autogen, elixir-format
+msgid "Mexico"
+msgstr ""
+
+#: lib/reportes_cm_web/time_zones.ex:12
+#, elixir-autogen, elixir-format
+msgid "Mexico City, Guadalajara, Monterrey"
+msgstr ""
+
+#: lib/reportes_cm_web/time_zones.ex:49
+#, elixir-autogen, elixir-format
+msgid "Mountain (Denver)"
+msgstr ""
+
+#: lib/reportes_cm_web/time_zones.ex:50
+#, elixir-autogen, elixir-format
+msgid "Pacific (Los Angeles)"
+msgstr ""
+
+#: lib/reportes_cm_web/time_zones.ex:27
+#, elixir-autogen, elixir-format
+msgid "Panama"
+msgstr ""
+
+#: lib/reportes_cm_web/time_zones.ex:35
+#, elixir-autogen, elixir-format
+msgid "Peru"
+msgstr ""
+
+#: lib/reportes_cm_web/time_zones.ex:32
+#, elixir-autogen, elixir-format
+msgid "South America"
+msgstr ""
+
+#: lib/reportes_cm_web/time_zones.ex:53
+#, elixir-autogen, elixir-format
+msgid "Spain (Madrid)"
+msgstr ""
+
+#: lib/reportes_cm_web/time_zones.ex:45
+#, elixir-autogen, elixir-format
+msgid "United States and Canada"
 msgstr ""

@@ -6,7 +6,7 @@ defmodule ReportesCmWeb.WahaWebhookController do
   alias ReportesCm.Setup.{Leader, Leaders}
   alias ReportesCm.WhatsApp.{Waha, Webhook}
 
-  # 401 solo si la firma falla; todo lo demás se confirma con 200 para que WAHA no reintente.
+  # 401 only if the signature fails; everything else is acknowledged with 200 so WAHA doesn't retry.
   def create(conn, params) do
     with {:ok, org} <- find_org(params),
          :ok <-
@@ -32,7 +32,7 @@ defmodule ReportesCmWeb.WahaWebhookController do
 
   defp find_org(_), do: :unknown_session
 
-  # Solo privados (los grupos no se leen). Quien no está autorizado queda pendiente.
+  # Private chats only (groups are not read). Anyone not authorized stays pending.
   defp store(org, params) do
     store_text(org, params)
     store_photo(org, params)
@@ -43,7 +43,7 @@ defmodule ReportesCmWeb.WahaWebhookController do
          false <- String.ends_with?(chat_id, "@g.us") do
       case leader(org, message) do
         %{status: :authorized} ->
-          # «sí» a una confirmación pendiente se consume; sin pendiente sigue el flujo normal.
+          # A "yes" to a pending confirmation is consumed; with none pending the normal flow continues.
           if Reports.confirm_pending(org, message) == :none,
             do: Reports.receive_message(org, message)
 
@@ -56,7 +56,7 @@ defmodule ReportesCmWeb.WahaWebhookController do
     end
   end
 
-  # Las fotos solo cuentan si las manda un líder ya autorizado; no se le pide autorización por una foto.
+  # Photos only count if sent by an already-authorized leader; a photo never triggers an authorization request.
   defp store_photo(org, params) do
     with {:ok, %{chat_id: chat_id} = photo} <- Webhook.parse_photo(params),
          false <- String.ends_with?(chat_id, "@g.us"),
@@ -72,8 +72,8 @@ defmodule ReportesCmWeb.WahaWebhookController do
     end
   end
 
-  # 1) id conocido; 2) mismo teléfono que alguien ya registrado (se suma el id);
-  # 3) primera vez: queda pendiente (`FirstContact` guarda su mensaje y le contesta).
+  # 1) known id; 2) same phone as someone already registered (the id is added);
+  # 3) first time: stays pending (`FirstContact` stores their message and replies).
   defp leader(org, message) do
     case Leaders.find_by_chat(org.id, message.chat_id) do
       %Leader{} = leader ->
