@@ -91,6 +91,12 @@ defmodule ReportesCm.Assistant.AgentTest do
              Agent.ask(u, q, runner: runner(self(), {:error, :boom}), api_key: "k")
   end
 
+  test "without a runner the test env refuses to reach the real model", %{user: u} do
+    assert_raise RuntimeError, ~r/sin :runner/, fn ->
+      Agent.ask(u, [%{role: :user, content: "hola"}], api_key: "k")
+    end
+  end
+
   test "a missing API key is a readable error and does not call the model", %{user: u} do
     assert {:error, {:anthropic, :no_api_key}} =
              Agent.ask(u, [%{role: :user, content: "hola"}],
