@@ -4,13 +4,15 @@ defmodule ReportesCm.AdminSummary do
   require Ash.Query
 
   alias ReportesCm.Reports.Report
-  alias ReportesCm.Setup.Leader
+  alias ReportesCm.Setup.{Leader, SynonymSuggestion}
 
-  @doc "Contadores del menú: líderes por autorizar y reportes por revisar (revisión + fallidos)."
+  @doc "Contadores del menú: líderes por autorizar y reportes por revisar (revisión + fallidos) y sinónimos sugeridos."
   def counts do
     %{
       leaders: count(Leader |> Ash.Query.filter(status == :pending)),
-      review: count(Report |> Ash.Query.filter(status in [:needs_review, :failed])),
+      review:
+        count(Report |> Ash.Query.filter(status in [:needs_review, :failed])) +
+          count(SynonymSuggestion |> Ash.Query.filter(status == :pending)),
       failed: count(Report |> Ash.Query.filter(status == :failed))
     }
   end

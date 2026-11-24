@@ -8,7 +8,17 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
 
   require Logger
 
-  alias ReportesCm.Reports.{Extractor, Mapping, Parser, Reply, Report, ReportRecord, Resolver}
+  alias ReportesCm.Reports.{
+    Extractor,
+    Learning,
+    Mapping,
+    Parser,
+    Reply,
+    Report,
+    ReportRecord,
+    Resolver
+  }
+
   alias ReportesCm.Reports.Workers.PublishReport
   alias ReportesCm.Setup.{Leader, Leaders}
   alias ReportesCm.WhatsApp.Waha
@@ -36,6 +46,8 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
     mapping = Mapping.load(org)
 
     with {:ok, extraction, usage} <- extract(report.text, mapping) do
+      if extraction["source"] != "parser", do: Learning.suggest(org, extraction, mapping)
+
       attrs = %{
         extraction: extraction,
         input_tokens: usage.input_tokens,

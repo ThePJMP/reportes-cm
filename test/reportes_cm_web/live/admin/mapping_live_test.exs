@@ -278,4 +278,66 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     assert has_element?(view, "#review-empty")
     refute has_element?(view, "#roles")
   end
+
+  describe "synonym suggestions" do
+    setup %{conn: conn} do
+      Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+      org = ReportesCm.SetupFixtures.organization!()
+
+      cat =
+        Setup.upsert_category!(
+          %{
+            organization_id: org.id,
+            cm_id: 9,
+            name: "Líderes",
+            kind: "Attendance",
+            format: "number"
+          },
+          authorize?: false
+        )
+
+      role =
+        Setup.create_role_mapping!(
+          %{
+            organization_id: org.id,
+            key: "lider",
+            label: "Líder",
+            synonyms: [],
+            category_id: cat.id
+          },
+          authorize?: false
+        )
+
+      s =
+        Ash.create!(
+          ReportesCm.Setup.SynonymSuggestion,
+          %{organization_id: org.id, role_key: "lider", text: "liderer"},
+          authorize?: false
+        )
+
+      %{conn: log_in(conn, "admin@iglesia.mx"), role: role, s: s}
+    end
+
+    test "approving adds the synonym to the role", %{conn: conn, role: role, s: s} do
+      {:ok, view, _} = live(conn, "/admin/review")
+      assert has_element?(view, "#synonym-#{s.id}")
+
+      view |> element("#synonym-#{s.id} button", "Aprobar") |> render_click()
+
+      refute has_element?(view, "#synonym-#{s.id}")
+      assert has_element?(view, "#review-empty")
+      assert %{synonyms: ["liderer"]} = Ash.get!(RoleMapping, role.id, authorize?: false)
+
+      assert %{status: :approved} =
+               Ash.get!(ReportesCm.Setup.SynonymSuggestion, s.id, authorize?: false)
+    end
+
+    test "dismissing leaves the role untouched", %{conn: conn, role: role, s: s} do
+      {:ok, view, _} = live(conn, "/admin/review")
+      view |> element("#synonym-#{s.id} button", "Descartar") |> render_click()
+
+      refute has_element?(view, "#synonym-#{s.id}")
+      assert %{synonyms: []} = Ash.get!(RoleMapping, role.id, authorize?: false)
+    end
+  end
 end
