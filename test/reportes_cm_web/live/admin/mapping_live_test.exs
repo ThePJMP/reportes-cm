@@ -197,16 +197,16 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
       )
 
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/leaders")
-    assert has_element?(view, "#leader-#{leader.id}", "Pendiente")
+    assert has_element?(view, "#leader-#{leader.id}", "Pending")
 
-    view |> element("#leader-#{leader.id} button", "Autorizar") |> render_click()
+    view |> element("#leader-#{leader.id} button", "Authorize") |> render_click()
     assert %{status: :authorized} = Ash.get!(Setup.Leader, leader.id, authorize?: false)
 
-    view |> element("#leader-#{leader.id} button", "Revocar") |> render_click()
+    view |> element("#leader-#{leader.id} button", "Revoke") |> render_click()
     assert %{status: :revoked} = Ash.get!(Setup.Leader, leader.id, authorize?: false)
-    assert has_element?(view, "#leader-#{leader.id}", "Revocado")
+    assert has_element?(view, "#leader-#{leader.id}", "Revoked")
 
-    view |> element("#leader-#{leader.id} button", "Restaurar") |> render_click()
+    view |> element("#leader-#{leader.id} button", "Restore") |> render_click()
     assert %{status: :authorized} = Ash.get!(Setup.Leader, leader.id, authorize?: false)
   end
 
@@ -235,7 +235,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/review")
     assert has_element?(view, "#other-campus-#{report.id}")
 
-    view |> element("#other-campus-#{report.id} button", "Aprobar") |> render_click()
+    view |> element("#other-campus-#{report.id} button", "Approve") |> render_click()
 
     assert %{status: :received, review: %{"allow_other_campus" => true}} =
              Ash.get!(ReportesCm.Reports.Report, report.id, authorize?: false)
@@ -329,7 +329,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/leaders")
     assert has_element?(view, "#leader-requested-#{leader.id}", "CJ Haciendas")
 
-    view |> element("#leader-#{leader.id} button", "Autorizar") |> render_click()
+    view |> element("#leader-#{leader.id} button", "Authorize") |> render_click()
 
     assert %{status: :authorized, campus_ids: ids} =
              Ash.get!(Setup.Leader, leader.id, authorize?: false)
@@ -383,7 +383,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
       {:ok, view, _} = live(conn, "/admin/review")
       assert has_element?(view, "#synonym-#{s.id}")
 
-      view |> element("#synonym-#{s.id} button", "Aprobar") |> render_click()
+      view |> element("#synonym-#{s.id} button", "Approve") |> render_click()
 
       refute has_element?(view, "#synonym-#{s.id}")
       assert has_element?(view, "#review-empty")
@@ -395,7 +395,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
 
     test "dismissing leaves the role untouched", %{conn: conn, cat: cat, s: s} do
       {:ok, view, _} = live(conn, "/admin/review")
-      view |> element("#synonym-#{s.id} button", "Descartar") |> render_click()
+      view |> element("#synonym-#{s.id} button", "Dismiss") |> render_click()
 
       refute has_element?(view, "#synonym-#{s.id}")
       assert %{synonyms: []} = Ash.get!(Category, cat.id, authorize?: false)

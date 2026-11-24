@@ -1,7 +1,7 @@
 defmodule ReportesCmWeb.Admin.MappingLive do
   @moduledoc """
-  Mapeo (solo admin): alias de cada campus (cómo lo nombran en los reportes) y, por
-  categoría de Church Metrics, sus sinónimos y cómo cuenta en las métricas.
+  Mapping (admin only): each campus's aliases (how reports name it) and, per
+  Church Metrics category, its synonyms and how it counts in the metrics.
   """
   use ReportesCmWeb, :live_view
 
@@ -32,13 +32,13 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
     if campus do
       Setup.map_campus!(campus, %{aliases: split(text)}, authorize?: false)
-      {:noreply, socket |> load() |> put_flash(:info, "Alias de #{campus.name} guardados")}
+      {:noreply, socket |> load() |> put_flash(:info, gettext("Aliases for %{campus} saved", campus: campus.name))}
     else
       {:noreply, socket}
     end
   end
 
-  # Bandeja: un nombre de grupo desconocido pasa a ser alias de un campus.
+  # Inbox: an unknown group name becomes an alias of a campus.
   def handle_event("assign_group", %{"name" => name, "campus_id" => id}, socket) do
     campus = Enum.find(socket.assigns.campuses, &(&1.id == id))
 
@@ -52,15 +52,15 @@ defmodule ReportesCmWeb.Admin.MappingLive do
       {:noreply,
        socket |> load() |> put_flash(:info, requeued_msg("«#{name}» → #{campus.name}", n))}
     else
-      {:noreply, put_flash(socket, :error, "Elige un campus")}
+      {:noreply, put_flash(socket, :error, gettext("Choose a campus"))}
     end
   end
 
-  # Bandeja: un nombre desconocido pasa a ser sinónimo de la categoría elegida.
+  # Inbox: an unknown name becomes a synonym of the chosen category.
   def handle_event("assign_role", %{"label" => label, "category_id" => cat}, socket) do
     case Enum.find(socket.assigns.categories, &(&1.id == cat)) do
       nil ->
-        {:noreply, put_flash(socket, :error, "Elige una categoría")}
+        {:noreply, put_flash(socket, :error, gettext("Choose a category"))}
 
       category ->
         Setup.add_category_synonym!(category, %{synonym: label}, authorize?: false)
@@ -69,7 +69,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
     end
   end
 
-  # Aprobar el campus ajeno: se reprocesa sin la restricción para ese reporte.
+  # Approving the other campus: the report is reprocessed without the restriction.
   def handle_event("approve_other_campus", %{"id" => id}, socket) do
     if report = Enum.find(socket.assigns.other_campus, &(&1.id == id)) do
       Ash.update!(report, %{status: :received, review: %{"allow_other_campus" => true}},
@@ -82,7 +82,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
     {:noreply, load(socket)}
   end
 
-  # Bandeja: lo que Claude entendió y el parser no; al aprobar pasa a ser sinónimo del rol.
+  # Inbox: what Claude understood and the parser didn't; approving makes it a synonym of the role.
   def handle_event("approve_synonym", %{"id" => id}, socket) do
     with %{category_key: key, text: text} = s <- suggestion(socket, id),
          %{} = category <-
@@ -91,7 +91,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
       Ash.update!(s, %{status: :approved}, action: :resolve, authorize?: false)
 
       {:noreply,
-       socket |> load() |> put_flash(:info, "«#{text}» ahora cuenta como #{category.name}")}
+       socket |> load() |> put_flash(:info, gettext("«%{text}» now counts as %{category}", text: text, category: category.name))}
     else
       _ -> {:noreply, load(socket)}
     end
@@ -106,20 +106,20 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
   def handle_event("retry_failed", _, socket) do
     n = requeue(socket.assigns.failed, fn _ -> true end)
-    {:noreply, socket |> load() |> put_flash(:info, "Se reprocesan #{n} reporte(s)")}
+    {:noreply, socket |> load() |> put_flash(:info, gettext("Reprocessing %{n} report(s)", n: n))}
   end
 
   def handle_event("authorize_leader", %{"id" => id}, socket),
     do: {:noreply, socket |> set_leader(id, fn l, _opts -> Leaders.authorize(l) end) |> load()}
 
-  # Sin `load/1`: recargar la lista pisaría lo que se sigue escribiendo.
+  # No `load/1`: reloading the list would overwrite what is still being typed.
   def handle_event("save_leader", %{"leader_id" => id} = p, socket) do
     name = String.trim(p["name"] || "")
     attrs = %{name: if(name == "", do: nil, else: name), notes: p["notes"]}
 
     socket = set_leader(socket, id, &Setup.edit_leader!(&1, attrs, &2))
 
-    # Elegir un campus en el selector lo agrega a la lista (sí recarga: el selector se limpia).
+    # Picking a campus in the selector adds it to the list (does reload: the selector resets).
     case p["add_campus_id"] do
       campus when campus in [nil, ""] -> {:noreply, socket}
       campus -> {:noreply, socket |> change_campuses(id, &Enum.uniq(&1 ++ [campus])) |> load()}
@@ -179,7 +179,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
     socket
   end
 
-  # Solo reportes sin nada publicado (`:needs_review`): reprocesar uno parcial duplicaría registros.
+  # Only reports with nothing published (`:needs_review`): reprocessing a partial one would duplicate records.
   defp requeue(pending, matches?) do
     for report <- pending, matches?.(report) do
       Ash.update!(report, %{status: :received}, authorize?: false)
@@ -188,8 +188,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
     |> length()
   end
 
-  defp requeued_msg(what, 0), do: "#{what} guardado"
-  defp requeued_msg(what, n), do: "#{what} guardado; se reprocesan #{n} reporte(s)"
+  defp requeued_msg(what, 0), do: gettext("%{what} saved", what: what)
+  defp requeued_msg(what, n),
+    do: gettext("%{what} saved; reprocessing %{n} report(s)", what: what, n: n)
 
   defp items(report), do: (report.review || %{})["items"] || []
 
@@ -202,7 +203,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   defp mentions_role?(report, label),
     do: Enum.any?(items(report), &(label in (&1["unknown_roles"] || [])))
 
-  # Nombres de grupo / roles que siguen sin resolver con el mapeo actual.
+  # Group names / roles still unresolved with the current mapping.
   defp unresolved_groups(pending, campuses) do
     known =
       for c <- campuses, n <- [c.name | c.aliases], into: MapSet.new(), do: Resolver.normalize(n)
@@ -316,19 +317,19 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
   defp metric_options do
     [
-      {"none", "No cuenta"},
-      {"suma", "Suma a la asistencia"},
-      {"total", "Es la asistencia total"}
+      {"none", gettext("Doesn't count")},
+      {"suma", gettext("Adds to attendance")},
+      {"total", gettext("Is the total attendance")}
     ]
   end
 
-  defp title(:leaders), do: "Líderes"
-  defp title(:review), do: "Revisión"
-  defp title(:config), do: "Configuración"
+  defp title(:leaders), do: gettext("Leaders")
+  defp title(:review), do: gettext("Review")
+  defp title(:config), do: gettext("Configuration")
 
-  defp subtitle(:leaders), do: "Quién puede reportar por WhatsApp y de qué campus."
-  defp subtitle(:review), do: "Lo que el bot no pudo resolver solo."
-  defp subtitle(:config), do: "Cómo se nombran campus y categorías en los reportes."
+  defp subtitle(:leaders), do: gettext("Who can report via WhatsApp and for which campus.")
+  defp subtitle(:review), do: gettext("What the bot couldn't resolve on its own.")
+  defp subtitle(:config), do: gettext("How campuses and categories are named in reports.")
 
   @impl true
   def render(assigns) do
@@ -346,7 +347,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           id="leaders-empty"
           class="rounded-lg bg-base-200 p-3 text-sm"
         >
-          Todavía nadie le ha escrito al bot. Quien le escriba por privado aparecerá aquí.
+          {gettext("Nobody has messaged the bot yet. Whoever messages it privately will show up here.")}
         </p>
 
         <p
@@ -357,12 +358,12 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           id="review-empty"
           class="rounded-lg bg-success/10 p-3 text-sm"
         >
-          Todo al día: no hay nada por revisar.
+          {gettext("All caught up: nothing to review.")}
         </p>
 
         <section :if={@live_action == :leaders and @leaders != []} id="leaders" class="space-y-3">
           <p class="text-sm text-base-content/60">
-            Quien le escribe al bot por privado aparece aquí; solo los autorizados pueden reportar.
+            {gettext("Whoever messages the bot privately shows up here; only authorized leaders can report.")}
           </p>
           <ul class="divide-y divide-base-300 rounded-xl border border-base-300">
             <li :for={l <- @leaders} id={"leader-#{l.id}"} class="space-y-2 p-3">
@@ -378,16 +379,16 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                   value={l.name}
                   placeholder={List.first(l.chat_ids)}
                   phx-debounce="600"
-                  aria-label="Nombre"
+                  aria-label={gettext("Name")}
                   class="input input-sm font-medium"
                 />
                 <select
                   name="add_campus_id"
                   id={"add-campus-#{l.id}"}
                   class="select select-sm"
-                  aria-label="Agregar campus"
+                  aria-label={gettext("Add campus")}
                 >
-                  <option value="">Agregar campus…</option>
+                  <option value="">{gettext("Add campus…")}</option>
                   <option :for={c <- @campuses} :if={c.id not in l.campus_ids} value={c.id}>
                     {c.name}
                   </option>
@@ -396,9 +397,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                   type="text"
                   name="notes"
                   value={l.notes}
-                  placeholder="Notas: teléfono, rol, a quién reporta…"
+                  placeholder={gettext("Notes: phone, role, who they report to…")}
                   phx-debounce="600"
-                  aria-label="Notas"
+                  aria-label={gettext("Notes")}
                   class="input input-sm sm:col-span-2"
                 />
               </form>
@@ -410,7 +411,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                     phx-click="remove_leader_campus"
                     phx-value-id={l.id}
                     phx-value-campus={c.id}
-                    aria-label={"Quitar #{c.name}"}
+                    aria-label={gettext("Remove %{campus}", campus: c.name)}
                     class="ml-1 opacity-60 hover:opacity-100"
                   >
                     ×
@@ -421,9 +422,12 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                   id={"leader-requested-#{l.id}"}
                   class="text-sm text-warning"
                 >
-                  Pidió: {@campuses
-                  |> Enum.filter(&(&1.id in l.requested_campus_ids))
-                  |> Enum.map_join(", ", & &1.name)} (se asigna al autorizar)
+                  {gettext("Requested: %{campuses} (assigned on authorization)",
+                    campuses:
+                      @campuses
+                      |> Enum.filter(&(&1.id in l.requested_campus_ids))
+                      |> Enum.map_join(", ", & &1.name)
+                  )}
                 </span>
               </div>
               <div class="flex items-center justify-between">
@@ -435,11 +439,11 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                   >
                     {Enum.map_join(l.phones, ", ", &"+#{&1}")}
                   </span>
-                  <span :if={l.status == :pending} class="badge badge-warning">Pendiente</span>
+                  <span :if={l.status == :pending} class="badge badge-warning">{gettext("Pending")}</span>
                   <span :if={l.status == :authorized} class="badge badge-success badge-soft">
-                    Autorizado
+                    {gettext("Authorized")}
                   </span>
-                  <span :if={l.status == :revoked} class="badge badge-ghost">Revocado</span>
+                  <span :if={l.status == :revoked} class="badge badge-ghost">{gettext("Revoked")}</span>
                 </span>
                 <button
                   :if={l.status in [:pending, :revoked]}
@@ -447,7 +451,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                   phx-value-id={l.id}
                   class={["btn btn-sm", if(l.status == :pending, do: "btn-primary", else: "btn-soft")]}
                 >
-                  {if l.status == :pending, do: "Autorizar", else: "Restaurar"}
+                  {if l.status == :pending, do: gettext("Authorize"), else: gettext("Restore")}
                 </button>
                 <button
                   :if={l.status == :authorized}
@@ -455,7 +459,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                   phx-value-id={l.id}
                   class="btn btn-sm btn-ghost"
                 >
-                  Revocar
+                  {gettext("Revoke")}
                 </button>
               </div>
               <form
@@ -465,12 +469,12 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                 class="flex items-center gap-2"
               >
                 <input type="hidden" name="leader_id" value={l.id} />
-                <select name="target_id" class="select select-sm flex-1" aria-label="Es el mismo que">
+                <select name="target_id" class="select select-sm flex-1" aria-label={gettext("Is the same as")}>
                   <option :for={o <- @leaders} :if={o.id != l.id} value={o.id}>
                     {o.name || List.first(o.chat_ids)}
                   </option>
                 </select>
-                <button class="btn btn-sm btn-soft">Es el mismo</button>
+                <button class="btn btn-sm btn-soft">{gettext("Same person")}</button>
               </form>
             </li>
           </ul>
@@ -481,15 +485,15 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           id="failed-reports"
           class="space-y-2 rounded-xl border border-error/40 bg-error/5 p-4"
         >
-          <h2 class="text-lg font-semibold">Reportes que no se pudieron procesar</h2>
+          <h2 class="text-lg font-semibold">{gettext("Reports that could not be processed")}</h2>
           <p class="text-sm">
             {@failed |> hd() |> Map.get(:review) |> Map.get("error")}
           </p>
           <p class="text-sm text-base-content/60">
-            {length(@failed)} reporte(s). Corrige la causa (saldo, llave) y reprocésalos.
+            {gettext("%{n} report(s). Fix the cause (balance, key) and reprocess them.", n: length(@failed))}
           </p>
           <button id="retry-failed" phx-click="retry_failed" class="btn btn-sm btn-primary">
-            Reprocesar
+            {gettext("Reprocess")}
           </button>
         </section>
 
@@ -498,9 +502,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           id="other-campus"
           class="space-y-2 rounded-xl border border-warning/40 bg-warning/5 p-4"
         >
-          <h2 class="text-lg font-semibold">Reportes de otro campus</h2>
+          <h2 class="text-lg font-semibold">{gettext("Reports from another campus")}</h2>
           <p class="text-sm">
-            El líder nombró un campus distinto al que tiene asignado. Aprueba solo si es correcto.
+            {gettext("The leader named a campus other than the one assigned. Approve only if it is correct.")}
           </p>
           <div
             :for={r <- @other_campus}
@@ -515,7 +519,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
               phx-value-id={r.id}
               class="btn btn-sm btn-primary"
             >
-              Aprobar
+              {gettext("Approve")}
             </button>
           </div>
         </section>
@@ -525,9 +529,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           id="review-inbox"
           class="space-y-3 rounded-xl border border-warning/40 bg-warning/5 p-4"
         >
-          <h2 class="text-lg font-semibold">Por resolver</h2>
+          <h2 class="text-lg font-semibold">{gettext("To resolve")}</h2>
           <p class="text-sm text-base-content/60">
-            Nombres de reportes en revisión. Al asignarlos se aprenden y el reporte se reprocesa.
+            {gettext("Names from reports under review. Assigning them teaches the bot and the report is reprocessed.")}
           </p>
           <form
             :for={{name, i} <- Enum.with_index(@pending_groups)}
@@ -536,12 +540,12 @@ defmodule ReportesCmWeb.Admin.MappingLive do
             class="flex items-center gap-2"
           >
             <input type="hidden" name="name" value={name} />
-            <span class="flex-1 text-sm">Campus «<strong>{name}</strong>»</span>
+            <span class="flex-1 text-sm">{gettext("Campus")} «<strong>{name}</strong>»</span>
             <select name="campus_id" class="select select-bordered select-sm">
-              <option value="">¿Qué campus es?</option>
+              <option value="">{gettext("Which campus is it?")}</option>
               <option :for={c <- @campuses} value={c.id}>{c.name}</option>
             </select>
-            <button type="submit" class="btn btn-sm btn-primary">Asignar</button>
+            <button type="submit" class="btn btn-sm btn-primary">{gettext("Assign")}</button>
           </form>
           <form
             :for={{label, i} <- Enum.with_index(@pending_roles)}
@@ -550,12 +554,12 @@ defmodule ReportesCmWeb.Admin.MappingLive do
             class="flex items-center gap-2"
           >
             <input type="hidden" name="label" value={label} />
-            <span class="flex-1 text-sm">Rol «<strong>{label}</strong>»</span>
+            <span class="flex-1 text-sm">{gettext("Role")} «<strong>{label}</strong>»</span>
             <select name="category_id" class="select select-bordered select-sm">
-              <option value="">¿A qué categoría?</option>
+              <option value="">{gettext("Which category?")}</option>
               <option :for={k <- @categories} value={k.id}>{k.name}</option>
             </select>
-            <button type="submit" class="btn btn-sm btn-primary">Asignar</button>
+            <button type="submit" class="btn btn-sm btn-primary">{gettext("Assign")}</button>
           </form>
         </section>
 
@@ -564,9 +568,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           id="synonym-suggestions"
           class="space-y-3 rounded-xl border border-info/40 bg-info/5 p-4"
         >
-          <h2 class="text-lg font-semibold">Sinónimos sugeridos</h2>
+          <h2 class="text-lg font-semibold">{gettext("Suggested synonyms")}</h2>
           <p class="text-sm text-base-content/60">
-            Palabras que los líderes escriben y que solo la IA supo leer. Al aprobarlas, el bot las entiende sin IA.
+            {gettext("Words leaders write that only the AI could read. Once approved, the bot understands them without the AI.")}
           </p>
           <div
             :for={s <- @synonyms}
@@ -578,10 +582,10 @@ defmodule ReportesCmWeb.Admin.MappingLive do
               <span class="text-base-content/50">({s.count}×)</span>
             </span>
             <button phx-click="approve_synonym" phx-value-id={s.id} class="btn btn-sm btn-primary">
-              Aprobar
+              {gettext("Approve")}
             </button>
             <button phx-click="dismiss_synonym" phx-value-id={s.id} class="btn btn-sm btn-ghost">
-              Descartar
+              {gettext("Dismiss")}
             </button>
           </div>
         </section>
@@ -591,7 +595,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           id="mapping-empty"
           class="rounded-lg bg-warning/10 p-3 text-sm"
         >
-          Aún no hay campus. Sincroniza con Church Metrics en el asistente.
+          {gettext("No campuses yet. Sync with Church Metrics in the wizard.")}
         </p>
 
         <section
@@ -599,9 +603,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           id="campus-aliases"
           class="space-y-3"
         >
-          <h2 class="text-lg font-semibold">Alias de campus</h2>
+          <h2 class="text-lg font-semibold">{gettext("Campus aliases")}</h2>
           <p class="text-sm text-base-content/60">
-            Separados por coma. Se compara el nombre exacto (sin acentos, espacios ni mayúsculas).
+            {gettext("Comma-separated. The exact name is compared (ignoring accents, spaces and case).")}
           </p>
           <.form
             :for={c <- @campuses}
@@ -618,18 +622,18 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                 id={"aliases-#{c.id}"}
                 name="campus[aliases]"
                 value={Enum.join(c.aliases, ", ")}
-                placeholder="Ej. haciendas, cj haciendas"
+                placeholder={gettext("E.g. haciendas, cj haciendas")}
                 class="input input-bordered w-full"
               />
             </div>
-            <button type="submit" class="btn btn-sm">Guardar</button>
+            <button type="submit" class="btn btn-sm">{gettext("Save")}</button>
           </.form>
         </section>
 
         <section :if={@live_action == :config and @org} id="metric-categories" class="space-y-3">
-          <h2 class="text-lg font-semibold">Categorías</h2>
+          <h2 class="text-lg font-semibold">{gettext("Categories")}</h2>
           <p class="text-sm text-base-content/70">
-            Cómo las llaman los líderes en sus reportes (separa con comas) y si suman a la asistencia del mapa y del resumen semanal. Las de dinero no cuentan.
+            {gettext("How leaders call them in their reports (comma-separated) and whether they add to the attendance on the map and weekly summary. Money categories don't count.")}
           </p>
           <ul class="divide-y divide-base-300 rounded-lg border border-base-300">
             <li
@@ -647,7 +651,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                 <input
                   name="synonyms"
                   value={Enum.join(c.synonyms, ", ")}
-                  placeholder="Sinónimos: líderes, sublíder…"
+                  placeholder={gettext("Synonyms: leaders, sub-leader…")}
                   phx-debounce="600"
                   class="input input-bordered input-sm w-full"
                 />
@@ -675,7 +679,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                     value="true"
                     checked={c.supervision}
                     class="checkbox checkbox-xs"
-                  /> Mide supervisión
+                  /> {gettext("Measures supervision")}
                 </label>
               </form>
             </li>

@@ -27,7 +27,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLiveTest do
   test "admin creates the organization; secrets are never rendered back", %{conn: conn} do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/organization")
-    assert has_element?(view, "#waha_api_key-status", "Sin configurar")
+    assert has_element?(view, "#waha_api_key-status", "Not configured")
     refute has_element?(view, "#sync-org")
 
     html =
@@ -47,7 +47,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLiveTest do
       )
       |> render_submit()
 
-    assert has_element?(view, "#waha_api_key-status", "Configurada")
+    assert has_element?(view, "#waha_api_key-status", "Configured")
     assert has_element?(view, "#sync-org")
     refute html =~ "waha-secreta-1"
     refute html =~ "hmac-secreto-1"
