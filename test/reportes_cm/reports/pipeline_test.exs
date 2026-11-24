@@ -455,29 +455,61 @@ defmodule ReportesCm.Reports.PipelineTest do
     assert reloaded.review["error"] =~ "credit balance"
   end
 
-  test "a correction only overwrites the categories it mentions", %{org: org, ids: ids} do
-    stub_claude(%{
-      "is_report" => true,
-      "is_correction" => true,
-      "groups" => [
-        %{
-          "group" => "CJ 518",
-          "date" => nil,
-          "roles" => %{"joven" => 7},
-          "unknown_roles" => [],
-          "total" => nil
-        }
-      ]
-    })
+  describe "a correction" do
+    defp correction(group) do
+      %{
+        "is_report" => true,
+        "is_correction" => true,
+        "groups" => [Map.merge(base_group(), group)]
+      }
+    end
 
-    stub_cm()
-    stub_waha()
+    defp base_group,
+      do: %{
+        "group" => "CJ 518",
+        "date" => nil,
+        "roles" => %{"joven" => 7},
+        "unknown_roles" => [],
+        "total" => nil
+      }
 
-    report = receive!(org, "Perdón, en CJ 518 eran 7 jóvenes")
-    :ok = perform_job(ParseReport, %{"report_id" => report.id})
-    :ok = perform_job(PublishReport, %{"report_id" => report.id})
+    defp publish!(org, text) do
+      report = receive!(org, text)
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+      :ok = perform_job(PublishReport, %{"report_id" => report.id})
+      report
+    end
 
-    jovenes = ids.jovenes
-    assert [%{"category_id" => ^jovenes, "value" => 7, "replaces" => true}] = cm_posts()
+    test "only overwrites the categories it mentions and says what changed", %{org: org, ids: ids} do
+      stub_cm()
+      stub_waha()
+      publish!(org, "Reporte de asistencia CJ 518\n2 líderes\n5 jóvenes")
+      _ = cm_posts()
+
+      stub_claude(correction(%{}))
+      report = publish!(org, "Perdón, en CJ 518 eran 7 jóvenes")
+
+      jovenes = ids.jovenes
+      assert [%{"category_id" => ^jovenes, "value" => 7, "replaces" => true}] = cm_posts()
+      assert reload(report).status == :posted
+
+      assert_received {:waha, _, %{"text" => "✏️" <> _ = text}}
+      assert text =~ "5 → 7"
+    end
+
+    test "with no previous report it is not published and the leader is told", %{org: org} do
+      stub_cm()
+      stub_waha()
+      stub_claude(correction(%{}))
+
+      report = receive!(org, "Perdón, en CJ 518 eran 7 jóvenes")
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+
+      assert reload(report).status == :needs_review
+      assert records(report) == []
+      assert cm_posts() == []
+      assert_received {:waha, _, %{"text" => text}}
+      assert text =~ "Envíalo completo"
+    end
   end
 end

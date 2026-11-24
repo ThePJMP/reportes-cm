@@ -50,7 +50,9 @@ defmodule ReportesCm.Reports.ReplyTest do
           ]
         },
         mapping,
-        @received_at
+        @received_at,
+        [],
+        fn _ -> ~D[2026-11-20] end
       )
 
     text = Reply.captured(resolution, mapping)
