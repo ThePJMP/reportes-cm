@@ -81,7 +81,7 @@ defmodule ReportesCm.Reports.ExtractorTest do
     } do
       stub_extraction(report(3).extraction)
       {:ok, _, _} = Extractor.extract(report(3).text, mapping)
-      assert_received {:request, %{"system" => system}}
+      assert_received {:request, %{"system" => [%{"text" => system}]}}
 
       assert system =~ "sublider"
       assert system =~ "sub líder"

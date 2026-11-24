@@ -116,6 +116,45 @@ defmodule ReportesCm.Reports.PipelineTest do
     assert length(records(report)) > 0
   end
 
+  describe "limits before calling Claude" do
+    setup %{org: org} do
+      Req.Test.stub(Anthropic, fn _ -> flunk("no debía llamar a Claude") end)
+      stub_waha()
+      %{text: free_form("Reporte de CJ 518\n5 jóvenes"), org: org}
+    end
+
+    defp limited(report, reason) do
+      assert :ok = perform_job(ParseReport, %{"report_id" => report.id})
+      report = reload(report)
+      assert report.status == :needs_review
+      assert report.review == %{"limit" => reason}
+      assert report.input_tokens == nil
+      assert_received {:waha, _, %{"text" => _}}
+    end
+
+    test "a text that is too long", %{org: org, text: text} do
+      limited(receive!(org, text <> String.duplicate("x", 2100)), "too_long")
+    end
+
+    test "a leader who already used Claude too many times today", %{org: org, text: text} do
+      Application.put_env(:reportes_cm, ReportesCm.Reports.Limits, leader_daily: 1)
+      on_exit(fn -> Application.delete_env(:reportes_cm, ReportesCm.Reports.Limits) end)
+
+      used = receive!(org, "otro mensaje")
+      Ash.update!(used, %{input_tokens: 10, output_tokens: 5}, authorize?: false)
+      limited(receive!(org, text), "leader_cap")
+    end
+
+    test "an organization over its daily token budget", %{org: org, text: text} do
+      Application.put_env(:reportes_cm, ReportesCm.Reports.Limits, org_daily_tokens: 100)
+      on_exit(fn -> Application.delete_env(:reportes_cm, ReportesCm.Reports.Limits) end)
+
+      used = receive!(org, "otro mensaje")
+      Ash.update!(used, %{input_tokens: 90, output_tokens: 20}, authorize?: false)
+      limited(receive!(org, text), "budget")
+    end
+  end
+
   describe "a report that names no group" do
     test "uses the leader's default campus", %{org: org} do
       %{text: text, extraction: extraction} = report(5)

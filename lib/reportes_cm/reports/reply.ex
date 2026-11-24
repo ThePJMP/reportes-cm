@@ -26,6 +26,13 @@ defmodule ReportesCm.Reports.Reply do
     Enum.join(["⚠️ No pude capturar #{name}:" | reasons], "\n")
   end
 
+  @doc "Aviso cuando un tope impide leer el mensaje con IA."
+  def limit(:too_long),
+    do: "Tu mensaje es muy largo. Envía solo el reporte, con el nombre de tu grupo."
+
+  def limit(_),
+    do: "Hoy recibí muchos mensajes tuyos y no pude leer este. Un admin lo revisará."
+
   defp reason(:unknown_group, review) do
     written = if review[:group], do: " («#{safe(review.group)}»)", else: ""
 

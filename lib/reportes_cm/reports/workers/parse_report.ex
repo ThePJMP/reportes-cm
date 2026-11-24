@@ -12,6 +12,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
   alias ReportesCm.Reports.{
     Extractor,
     Learning,
+    Limits,
     Mapping,
     Parser,
     Reply,
@@ -60,7 +61,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
   defp parse(%{organization: org} = report) do
     mapping = Mapping.load(org)
 
-    with {:ok, extraction, usage} <- extract(report.text, mapping) do
+    with {:ok, extraction, usage} <- extract(report, mapping) do
       if extraction["source"] != "parser", do: Learning.suggest(org, extraction, mapping)
 
       attrs = %{
@@ -80,6 +81,11 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
       end
     else
       # Saldo, llave o permisos: reintentar no sirve. Se marca fallido con el motivo.
+      # Tope de texto, de reportes por líder o de presupuesto: sin tokens, a revisión.
+      {:error, {:limit, reason}} ->
+        update(report, %{status: :needs_review, review: %{"limit" => Atom.to_string(reason)}})
+        reply(org, report, Reply.limit(reason))
+
       {:error, {:permanent, status, message}} ->
         Logger.error("Anthropic rechazó el reporte (#{status}): #{message}")
         update(report, %{status: :failed, review: %{"error" => message, "http" => status}})
@@ -90,12 +96,20 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
   end
 
   # Plantilla reconocida → sin IA (0 tokens); lo demás va a Claude.
-  defp extract(text, mapping) do
-    case Parser.parse(text, mapping) do
-      {:ok, extraction} -> {:ok, extraction, %{input_tokens: 0, output_tokens: 0}}
-      :fallback -> Extractor.extract(text, mapping)
+  defp extract(report, mapping) do
+    case Parser.parse(report.text, mapping) do
+      {:ok, extraction} ->
+        {:ok, extraction, %{input_tokens: 0, output_tokens: 0}}
+
+      :fallback ->
+        with :ok <- Limits.check(report) |> limit() do
+          Extractor.extract(report.text, mapping)
+        end
     end
   end
+
+  defp limit(:ok), do: :ok
+  defp limit({:error, reason}), do: {:error, {:limit, reason}}
 
   defp handle_results(report, org, attrs, results) do
     oks = for {:ok, resolution} <- results, do: resolution
