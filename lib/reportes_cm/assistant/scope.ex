@@ -1,11 +1,11 @@
 defmodule ReportesCm.Assistant.Scope do
-  @moduledoc "Qué campus puede ver un usuario del asistente: el admin todos; el pastor, los suyos."
+  @moduledoc "Which campuses an assistant user can see: the admin all; a pastor, their own."
 
   require Ash.Query
 
   alias ReportesCm.Setup.Campus
 
-  @doc "`:all` para admin; si no, los `cm_id` de sus campus (`[]` si no tiene)."
+  @doc "`:all` for admin; otherwise the `cm_id`s of their campuses (`[]` if none)."
   def campus_cm_ids(%{admin: true}), do: :all
   def campus_cm_ids(%{campus_ids: []}), do: []
   def campus_cm_ids(nil), do: []
