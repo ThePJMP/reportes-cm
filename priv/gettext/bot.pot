@@ -1,0 +1,332 @@
+## This file is a PO Template file.
+##
+## "msgid"s here are often extracted from source code.
+## Add new messages manually only if they're dynamic
+## messages that can't be statically extracted.
+##
+## Run "mix gettext.extract" to bring this file up to
+## date. Leave "msgstr"s empty as changing them here has no
+## effect: edit them in PO (.po) files instead.
+#
+msgid ""
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:68
+#, elixir-autogen, elixir-format
+msgid "\nReported by: %{name}"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:135
+#, elixir-autogen, elixir-format
+msgid "%{m1} %{d1} – %{m2} %{d2}"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:165
+#, elixir-autogen, elixir-format
+msgid "%{weekday} %{month} %{day}"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:63
+#, elixir-autogen, elixir-format
+msgid "*%{reported} of %{total} campuses reported*"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:60
+#, elixir-autogen, elixir-format
+msgid "*Total attendance: %{n}*"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:17
+#, elixir-autogen, elixir-format
+msgid "Apr"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:20
+#, elixir-autogen, elixir-format
+msgid "April"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:21
+#, elixir-autogen, elixir-format
+msgid "Aug"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:24
+#, elixir-autogen, elixir-format
+msgid "August"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:25
+#, elixir-autogen, elixir-format
+msgid "Dec"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:28
+#, elixir-autogen, elixir-format
+msgid "December"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:68
+#, elixir-autogen, elixir-format
+msgid "Deteriorating"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:15
+#, elixir-autogen, elixir-format
+msgid "Feb"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:18
+#, elixir-autogen, elixir-format
+msgid "February"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:12
+#, elixir-autogen, elixir-format
+msgid "Friday"
+msgstr ""
+
+#: lib/reportes_cm/reports/first_contact.ex:89
+#, elixir-autogen, elixir-format
+msgid "Hi, which group are you reporting for? Send me its code (for example \"%{example}\"). Your message is kept until an administrator authorizes you."
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:137
+#, elixir-autogen, elixir-format
+msgid "I cannot find a recent report of yours for that group to correct. Send it in full."
+msgstr ""
+
+#: lib/reportes_cm/reports/workers/publish_report.ex:46
+#, elixir-autogen, elixir-format
+msgid "I could not publish your report to Church Metrics. An admin will review it."
+msgstr ""
+
+#: lib/reportes_cm/reports/workers/parse_report.ex:44
+#, elixir-autogen, elixir-format
+msgid "I could not read your report. An admin will review it."
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:153
+#, elixir-autogen, elixir-format
+msgid "I did not recognize %{roles}. An admin will review it."
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:115
+#, elixir-autogen, elixir-format
+msgid "I did not recognize the group (\"%{group}\"). Start your report with your group's name and send it again."
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:121
+#, elixir-autogen, elixir-format
+msgid "I did not recognize the group. Start your report with your group's name and send it again."
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:107
+#, elixir-autogen, elixir-format
+msgid "I received many messages from you today and could not read this one. An admin will review it."
+msgstr ""
+
+#: lib/reportes_cm/reports/first_contact.ex:74
+#, elixir-autogen, elixir-format
+msgid "I received your message about %{names}. An administrator will authorize you and I will publish it."
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:87
+#, elixir-autogen, elixir-format
+msgid "If they are correct, reply *yes*. If not, send the corrected report."
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:14
+#, elixir-autogen, elixir-format
+msgid "Jan"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:17
+#, elixir-autogen, elixir-format
+msgid "January"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:20
+#, elixir-autogen, elixir-format
+msgid "Jul"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:23
+#, elixir-autogen, elixir-format
+msgid "July"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:19
+#, elixir-autogen, elixir-format
+msgid "Jun"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:22
+#, elixir-autogen, elixir-format
+msgid "June"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:16
+#, elixir-autogen, elixir-format
+msgid "Mar"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:19
+#, elixir-autogen, elixir-format
+msgid "March"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:21
+#, elixir-autogen, elixir-format
+msgid "May"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:8
+#, elixir-autogen, elixir-format
+msgid "Monday"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:67
+#, elixir-autogen, elixir-format
+msgid "No report"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:24
+#, elixir-autogen, elixir-format
+msgid "Nov"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:27
+#, elixir-autogen, elixir-format
+msgid "November"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:23
+#, elixir-autogen, elixir-format
+msgid "Oct"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:26
+#, elixir-autogen, elixir-format
+msgid "October"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:70
+#, elixir-autogen, elixir-format
+msgid "Recovering"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:13
+#, elixir-autogen, elixir-format
+msgid "Saturday"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:22
+#, elixir-autogen, elixir-format
+msgid "Sep"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:25
+#, elixir-autogen, elixir-format
+msgid "September"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:71
+#, elixir-autogen, elixir-format
+msgid "Strong"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:14
+#, elixir-autogen, elixir-format
+msgid "Sunday"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:159
+#, elixir-autogen, elixir-format
+msgid "The date is not valid (future, or more than 14 days ago). Check it and resend."
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:144
+#, elixir-autogen, elixir-format
+msgid "The numbers do not add up: I got %{sum} but the total says %{total}. Fix it and resend."
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:11
+#, elixir-autogen, elixir-format
+msgid "Thursday"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:48
+#, elixir-autogen, elixir-format
+msgid "Total %{n}"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:9
+#, elixir-autogen, elixir-format
+msgid "Tuesday"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:69
+#, elixir-autogen, elixir-format
+msgid "Under watch"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:10
+#, elixir-autogen, elixir-format
+msgid "Wednesday"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:111
+#, elixir-autogen, elixir-format
+msgid "Without constant supervision"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:129
+#, elixir-autogen, elixir-format
+msgid "Your account is assigned to %{campuses}. An admin will review whether you can report for another campus."
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:103
+#, elixir-autogen, elixir-format
+msgid "Your message is too long. Send only the report, with your group's name."
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:122
+#, elixir-autogen, elixir-format
+msgid "_%{arrow} %{diff} (%{pct}%) vs previous week_"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:95
+#, elixir-autogen, elixir-format
+msgid "your report"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:78
+#, elixir-autogen, elixir-format
+msgid "• %{campus}: %{category} %{value} (usually around %{usual})"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:86
+#, elixir-autogen, elixir-format
+msgid "⚠️ Check your report, these figures look very high:"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:98
+#, elixir-autogen, elixir-format
+msgid "⚠️ I could not capture %{name}:"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:59
+#, elixir-autogen, elixir-format
+msgid "📊 *Weekly summary*\n_%{range}_"
+msgstr ""
+
+#: lib/reportes_cm/reports/reply.ex:154
+#, elixir-autogen, elixir-format
+msgid "\"%{text}\""
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:18
+#, elixir-autogen, elixir-format
+msgid "May."
+msgstr ""

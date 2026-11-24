@@ -5,9 +5,11 @@ defmodule ReportesCm.Reports.FirstContact do
   At most `@max_held` stored messages per person; after that they are silently ignored, so
   the bot replies at most `@max_held` times. The admin confirms the group on authorizing.
   """
+  use Gettext, backend: ReportesCmWeb.Gettext
   require Ash.Query
 
   alias ReportesCm.Reports
+  alias ReportesCm.Reports.Lang
   alias ReportesCm.Reports.Resolver
   alias ReportesCm.Setup
   alias ReportesCm.Setup.Campus
@@ -22,7 +24,7 @@ defmodule ReportesCm.Reports.FirstContact do
 
       with {:ok, _} <- Reports.hold_message(org, message) do
         leader = remember(leader, campuses)
-        reply(org, leader, message, campuses)
+        Lang.run(org, fn -> reply(org, leader, message, campuses) end)
       end
     end
 
@@ -69,7 +71,11 @@ defmodule ReportesCm.Reports.FirstContact do
     say(
       org,
       message,
-      "Recibí tu mensaje sobre #{names}. Un administrador te autorizará y lo publicaré."
+      dgettext(
+        "bot",
+        "I received your message about %{names}. An administrator will authorize you and I will publish it.",
+        names: names
+      )
     )
   end
 
@@ -80,8 +86,11 @@ defmodule ReportesCm.Reports.FirstContact do
     say(
       org,
       message,
-      "Hola, ¿de qué grupo reportas? Escríbeme su código (por ejemplo «#{example(org)}»). " <>
-        "Tu mensaje queda guardado hasta que un administrador te autorice."
+      dgettext(
+        "bot",
+        "Hi, which group are you reporting for? Send me its code (for example \"%{example}\"). Your message is kept until an administrator authorizes you.",
+        example: example(org)
+      )
     )
   end
 

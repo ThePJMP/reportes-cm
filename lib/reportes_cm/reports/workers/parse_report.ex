@@ -4,6 +4,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
   `PublishReport`, or asks for review, or ignores the message. If Claude fails it returns
   `{:error, _}` and the report stays `:received` so Oban retries.
   """
+  use Gettext, backend: ReportesCmWeb.Gettext
   use Oban.Worker, queue: :default, max_attempts: 10
 
   require Ash.Query
@@ -22,6 +23,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
     Resolver
   }
 
+  alias ReportesCm.Reports.Lang
   alias ReportesCm.Reports.Workers.PublishReport
   alias ReportesCm.Setup.{Campus, Leader, Leaders}
   alias ReportesCm.WhatsApp.Waha
@@ -34,7 +36,14 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
       {:error, reason} when attempt >= max ->
         Logger.error("No se pudo leer el reporte #{id}: #{inspect(reason)}")
         update(report, %{status: :failed, review: %{"error" => inspect(reason)}})
-        reply(report.organization, report, "No pude leer tu reporte. Un admin lo revisará.")
+
+        reply(
+          report.organization,
+          report,
+          Lang.run(report.organization, fn ->
+            dgettext("bot", "I could not read your report. An admin will review it.")
+          end)
+        )
 
       result ->
         result
@@ -86,7 +95,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
       # Text, per-leader report or budget limit: no tokens, to review.
       {:error, {:limit, reason}} ->
         update(report, %{status: :needs_review, review: %{"limit" => Atom.to_string(reason)}})
-        reply(org, report, Reply.limit(reason))
+        reply(org, report, Lang.run(org, fn -> Reply.limit(reason) end))
 
       {:error, {:permanent, status, message}} ->
         Logger.error("Anthropic rechazó el reporte (#{status}): #{message}")
@@ -127,7 +136,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
     reviews = for {:needs_review, review} <- results, do: review
 
     Enum.each(reviews, fn review ->
-      reply(org, report, Reply.needs_review(review))
+      reply(org, report, Lang.run(org, fn -> Reply.needs_review(review) end))
     end)
 
     suspects = if confirmed?(report), do: [], else: suspects(org, mapping, oks)
@@ -140,7 +149,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
           Map.merge(attrs, %{status: :needs_confirmation, review: %{"outliers" => suspects}})
         )
 
-        reply(org, report, Reply.confirm(suspects))
+        reply(org, report, Lang.run(org, fn -> Reply.confirm(suspects) end))
 
       oks == [] ->
         update(report, Map.merge(attrs, %{status: :needs_review, review: review_map(reviews)}))

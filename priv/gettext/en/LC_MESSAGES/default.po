@@ -21,7 +21,7 @@ msgstr ""
 msgid "%{n} h ago"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:63
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:65
 #, elixir-autogen, elixir-format
 msgid "%{n} leader(s) awaiting authorization"
 msgstr ""
@@ -36,12 +36,12 @@ msgstr ""
 msgid "%{n} report(s) in the last 7 days"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:76
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:78
 #, elixir-autogen, elixir-format
 msgid "%{n} report(s) to review"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:76
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:78
 #, elixir-autogen, elixir-format
 msgid "(%{n} failed)"
 msgstr ""
@@ -56,12 +56,12 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:83
+#: lib/reportes_cm_web/components/layouts.ex:86
 #, elixir-autogen, elixir-format
 msgid "Administration"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:86
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:91
 #, elixir-autogen, elixir-format
 msgid "All caught up."
 msgstr ""
@@ -71,19 +71,19 @@ msgstr ""
 msgid "Anthropic settings"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:91
+#: lib/reportes_cm_web/live/assistant_live.ex:94
 #, elixir-autogen, elixir-format
 msgid "Ask about your campuses' metrics"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:52
-#: lib/reportes_cm_web/live/assistant_live.ex:90
+#: lib/reportes_cm_web/components/layouts.ex:54
+#: lib/reportes_cm_web/live/assistant_live.ex:93
 #, elixir-autogen, elixir-format
 msgid "Assistant"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:166
-#: lib/reportes_cm_web/components/layouts.ex:181
+#: lib/reportes_cm_web/components/layouts.ex:169
+#: lib/reportes_cm_web/components/layouts.ex:184
 #, elixir-autogen, elixir-format
 msgid "Attempting to reconnect"
 msgstr ""
@@ -94,7 +94,7 @@ msgid "Awaiting confirmation"
 msgstr ""
 
 #: lib/reportes_cm_web/components/layouts.ex:47
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:328
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:338
 #, elixir-autogen, elixir-format
 msgid "Configuration"
 msgstr ""
@@ -109,7 +109,7 @@ msgstr ""
 msgid "Failed"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:81
+#: lib/reportes_cm_web/live/assistant_live.ex:84
 #, elixir-autogen, elixir-format
 msgid "I couldn't answer right now. Please try again in a moment."
 msgstr ""
@@ -124,25 +124,25 @@ msgstr ""
 msgid "Key configured (%{hint})"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:172
+#: lib/reportes_cm_web/live/admin/organization_live.ex:179
 #, elixir-autogen, elixir-format
 msgid "Language"
 msgstr ""
 
 #: lib/reportes_cm_web/components/layouts.ex:44
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:513
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:326
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:539
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:336
 #, elixir-autogen, elixir-format
 msgid "Leaders"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:436
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:458
 #: lib/reportes_cm_web/live/admin/settings_live.ex:71
 #, elixir-autogen, elixir-format
 msgid "Model"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:53
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:54
 #, elixir-autogen, elixir-format
 msgid "Needs attention"
 msgstr ""
@@ -157,18 +157,18 @@ msgstr ""
 msgid "No key configured yet"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:99
+#: lib/reportes_cm_web/live/assistant_live.ex:102
 #, elixir-autogen, elixir-format
 msgid "No messages yet. Try: \"How are my campuses doing this week?\""
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:94
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:101
 #, elixir-autogen, elixir-format
 msgid "No reports yet. When an authorized leader messages the bot, it will show up here."
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:48
-#: lib/reportes_cm_web/live/admin/organization_live.ex:162
+#: lib/reportes_cm_web/components/layouts.ex:49
+#: lib/reportes_cm_web/live/admin/organization_live.ex:169
 #, elixir-autogen, elixir-format
 msgid "Organization"
 msgstr ""
@@ -194,31 +194,31 @@ msgstr ""
 msgid "Received"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:92
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:98
 #, elixir-autogen, elixir-format
 msgid "Recent reports"
 msgstr ""
 
 #: lib/reportes_cm_web/components/layouts.ex:46
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:327
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:337
 #, elixir-autogen, elixir-format
 msgid "Review"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:541
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:629
-#: lib/reportes_cm_web/live/admin/organization_live.ex:251
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:582
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:657
+#: lib/reportes_cm_web/live/admin/organization_live.ex:262
 #: lib/reportes_cm_web/live/admin/settings_live.ex:74
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:139
+#: lib/reportes_cm_web/live/assistant_live.ex:142
 #, elixir-autogen, elixir-format
 msgid "Send"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:49
+#: lib/reportes_cm_web/components/layouts.ex:50
 #, elixir-autogen, elixir-format
 msgid "Settings"
 msgstr ""
@@ -228,38 +228,38 @@ msgstr ""
 msgid "Settings saved"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:75
-#: lib/reportes_cm_web/components/layouts.ex:117
+#: lib/reportes_cm_web/components/layouts.ex:78
+#: lib/reportes_cm_web/components/layouts.ex:120
 #, elixir-autogen, elixir-format
 msgid "Sign out"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:173
+#: lib/reportes_cm_web/components/layouts.ex:176
 #, elixir-autogen, elixir-format
 msgid "Something went wrong!"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:75
+#: lib/reportes_cm_web/live/assistant_live.ex:78
 #, elixir-autogen, elixir-format
 msgid "The assistant has reached its monthly usage limit."
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:80
+#: lib/reportes_cm_web/live/assistant_live.ex:83
 #, elixir-autogen, elixir-format
 msgid "The assistant isn't configured yet."
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:78
+#: lib/reportes_cm_web/live/assistant_live.ex:81
 #, elixir-autogen, elixir-format
 msgid "The question needed too many steps. Try a more specific one."
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:117
+#: lib/reportes_cm_web/live/assistant_live.ex:120
 #, elixir-autogen, elixir-format
 msgid "Thinking…"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:134
+#: lib/reportes_cm_web/live/assistant_live.ex:137
 #, elixir-autogen, elixir-format
 msgid "Type your question"
 msgstr ""
@@ -269,12 +269,12 @@ msgstr ""
 msgid "Unauthorized"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:158
+#: lib/reportes_cm_web/components/layouts.ex:161
 #, elixir-autogen, elixir-format
 msgid "We can't find the internet"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:74
+#: lib/reportes_cm_web/live/assistant_live.ex:75
 #, elixir-autogen, elixir-format
 msgid "You've reached today's question limit. Come back tomorrow."
 msgstr ""
@@ -289,134 +289,134 @@ msgstr ""
 msgid "now"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:493
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:511
 #, elixir-autogen, elixir-format
 msgid "%{n} report(s). Fix the cause (balance, key) and reprocess them."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:191
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:200
 #, elixir-autogen, elixir-format
 msgid "%{what} saved"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:193
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:203
 #, elixir-autogen, elixir-format
 msgid "%{what} saved; reprocessing %{n} report(s)"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:260
-#: lib/reportes_cm_web/live/admin/organization_live.ex:100
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:270
+#: lib/reportes_cm_web/live/admin/organization_live.ex:107
 #, elixir-autogen, elixir-format
 msgid "API rate limit, try again in a minute"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:389
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:403
 #, elixir-autogen, elixir-format
 msgid "Add campus"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:391
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:405
 #, elixir-autogen, elixir-format
 msgid "Add campus…"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:321
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:331
 #, elixir-autogen, elixir-format
 msgid "Adds to attendance"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:35
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:39
 #, elixir-autogen, elixir-format
 msgid "Aliases for %{campus} saved"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:361
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:373
 #, elixir-autogen, elixir-format
 msgid "All caught up: nothing to review."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:522
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:585
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:544
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:611
 #, elixir-autogen, elixir-format
 msgid "Approve"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:226
+#: lib/reportes_cm_web/live/admin/organization_live.ex:237
 #, elixir-autogen, elixir-format
 msgid "Ask for confirmation if a figure exceeds N times the campus's usual"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:548
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:562
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:572
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:586
 #, elixir-autogen, elixir-format
 msgid "Assign"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:454
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:468
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Authorize"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:444
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:458
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Authorized"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:543
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:567
 #, elixir-autogen, elixir-format
 msgid "Campus"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:606
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:632
 #, elixir-autogen, elixir-format
 msgid "Campus aliases"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:634
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:662
 #, elixir-autogen, elixir-format
 msgid "Categories"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:55
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:59
 #, elixir-autogen, elixir-format
 msgid "Choose a campus"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:63
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:67
 #, elixir-autogen, elixir-format
 msgid "Choose a category"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:518
-#: lib/reportes_cm_web/live/admin/organization_live.ex:204
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:542
+#: lib/reportes_cm_web/live/admin/organization_live.ex:215
 #, elixir-autogen, elixir-format
 msgid "Choose a group"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:575
-#: lib/reportes_cm_web/live/admin/organization_live.ex:248
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:605
+#: lib/reportes_cm_web/live/admin/organization_live.ex:259
 #, elixir-autogen, elixir-format
 msgid "Church Metrics API key"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:259
-#: lib/reportes_cm_web/live/admin/organization_live.ex:99
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:269
+#: lib/reportes_cm_web/live/admin/organization_live.ex:106
 #, elixir-autogen, elixir-format
 msgid "Church Metrics credentials rejected"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:568
-#: lib/reportes_cm_web/live/admin/organization_live.ex:240
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:598
+#: lib/reportes_cm_web/live/admin/organization_live.ex:251
 #, elixir-autogen, elixir-format
 msgid "Church Metrics email"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:608
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:634
 #, elixir-autogen, elixir-format
 msgid "Comma-separated. The exact name is compared (ignoring accents, spaces and case)."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:284
+#: lib/reportes_cm_web/live/admin/organization_live.ex:295
 #, elixir-autogen, elixir-format
 msgid "Configured (blank = keep)"
 msgstr ""
@@ -431,42 +431,42 @@ msgstr ""
 msgid "Could not save: check the fields"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:95
+#: lib/reportes_cm_web/live/admin/organization_live.ex:101
 #, elixir-autogen, elixir-format
 msgid "Could not sync (%{reason})"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:211
+#: lib/reportes_cm_web/live/admin/organization_live.ex:222
 #, elixir-autogen, elixir-format
 msgid "Day of the weekly summary in the group (8:00)"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:219
+#: lib/reportes_cm_web/live/admin/organization_live.ex:230
 #, elixir-autogen, elixir-format
 msgid "Days to correct an already published report"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:212
+#: lib/reportes_cm_web/live/admin/organization_live.ex:223
 #, elixir-autogen, elixir-format
 msgid "Disabled"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:588
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:614
 #, elixir-autogen, elixir-format
 msgid "Dismiss"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:320
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:330
 #, elixir-autogen, elixir-format
 msgid "Doesn't count"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:625
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:653
 #, elixir-autogen, elixir-format
 msgid "E.g. haciendas, cj haciendas"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:157
+#: lib/reportes_cm_web/live/admin/organization_live.ex:164
 #, elixir-autogen, elixir-format
 msgid "First time? Use the step-by-step wizard"
 msgstr ""
@@ -477,49 +477,49 @@ msgstr ""
 msgid "Friday"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:527
-#: lib/reportes_cm_web/live/admin/organization_live.ex:198
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:551
+#: lib/reportes_cm_web/live/admin/organization_live.ex:209
 #, elixir-autogen, elixir-format
 msgid "Group chat (…@g.us)"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:517
-#: lib/reportes_cm_web/live/admin/organization_live.ex:203
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:541
+#: lib/reportes_cm_web/live/admin/organization_live.ex:214
 #, elixir-autogen, elixir-format
 msgid "Group where the bot posts reports"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:332
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:342
 #, elixir-autogen, elixir-format
 msgid "How campuses and categories are named in reports."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:636
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:664
 #, elixir-autogen, elixir-format
 msgid "How leaders call them in their reports (comma-separated) and whether they add to the attendance on the map and weekly summary. Money categories don't count."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:472
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:489
 #, elixir-autogen, elixir-format
 msgid "Is the same as"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:322
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:332
 #, elixir-autogen, elixir-format
 msgid "Is the total attendance"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:185
+#: lib/reportes_cm_web/live/admin/organization_live.ex:196
 #, elixir-autogen, elixir-format
 msgid "Load sessions and groups from WAHA"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:682
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:712
 #, elixir-autogen, elixir-format
 msgid "Measures supervision"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:233
+#: lib/reportes_cm_web/live/admin/organization_live.ex:244
 #, elixir-autogen, elixir-format
 msgid "Minimum weeks of history for that check"
 msgstr ""
@@ -530,40 +530,40 @@ msgstr ""
 msgid "Monday"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:353
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:382
-#: lib/reportes_cm_web/live/admin/organization_live.ex:168
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:362
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:396
+#: lib/reportes_cm_web/live/admin/organization_live.ex:175
 #, elixir-autogen, elixir-format
 msgid "Name"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:534
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:556
 #, elixir-autogen, elixir-format
 msgid "Names from reports under review. Assigning them teaches the bot and the report is reprocessed."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:598
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:624
 #, elixir-autogen, elixir-format
 msgid "No campuses yet. Sync with Church Metrics in the wizard."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:350
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:360
 #, elixir-autogen, elixir-format
 msgid "Nobody has messaged the bot yet. Whoever messages it privately will show up here."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:284
+#: lib/reportes_cm_web/live/admin/organization_live.ex:295
 #, elixir-autogen, elixir-format
 msgid "Not configured"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:540
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:402
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:578
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:416
 #, elixir-autogen, elixir-format
 msgid "Notes"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:400
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:414
 #, elixir-autogen, elixir-format
 msgid "Notes: phone, role, who they report to…"
 msgstr ""
@@ -573,67 +573,67 @@ msgstr ""
 msgid "Organization saved"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:442
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:456
 #, elixir-autogen, elixir-format
 msgid "Pending"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:238
+#: lib/reportes_cm_web/live/admin/organization_live.ex:249
 #, elixir-autogen, elixir-format
 msgid "Publish report notes to Church Metrics (no phone numbers or emails)"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:414
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:428
 #, elixir-autogen, elixir-format
 msgid "Remove %{campus}"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:505
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:525
 #, elixir-autogen, elixir-format
 msgid "Reports from another campus"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:488
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:506
 #, elixir-autogen, elixir-format
 msgid "Reports that could not be processed"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:496
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:516
 #, elixir-autogen, elixir-format
 msgid "Reprocess"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:109
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:118
 #, elixir-autogen, elixir-format
 msgid "Reprocessing %{n} report(s)"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:425
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:439
 #, elixir-autogen, elixir-format
 msgid "Requested: %{campuses} (assigned on authorization)"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:454
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:468
 #, elixir-autogen, elixir-format
 msgid "Restore"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:462
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:476
 #, elixir-autogen, elixir-format
 msgid "Revoke"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:446
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:460
 #, elixir-autogen, elixir-format
 msgid "Revoked"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:557
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:581
 #, elixir-autogen, elixir-format
 msgid "Role"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:477
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:495
 #, elixir-autogen, elixir-format
 msgid "Same person"
 msgstr ""
@@ -644,7 +644,7 @@ msgstr ""
 msgid "Saturday"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:571
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:595
 #, elixir-autogen, elixir-format
 msgid "Suggested synonyms"
 msgstr ""
@@ -655,33 +655,33 @@ msgstr ""
 msgid "Sunday"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:261
+#: lib/reportes_cm_web/live/admin/organization_live.ex:272
 #, elixir-autogen, elixir-format
 msgid "Sync with Church Metrics"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:592
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:628
 #: lib/reportes_cm_web/live/admin/organization_live.ex:86
 #, elixir-autogen, elixir-format
 msgid "Synced: %{campuses} campuses, %{categories} categories, %{times} service times"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:258
+#: lib/reportes_cm_web/live/admin/organization_live.ex:269
 #, elixir-autogen, elixir-format
 msgid "Syncing…"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:654
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:684
 #, elixir-autogen, elixir-format
 msgid "Synonyms: leaders, sub-leader…"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:507
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:527
 #, elixir-autogen, elixir-format
 msgid "The leader named a campus other than the one assigned. Approve only if it is correct."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:158
+#: lib/reportes_cm_web/live/admin/organization_live.ex:165
 #, elixir-autogen, elixir-format
 msgid "This page is for advanced settings."
 msgstr ""
@@ -692,12 +692,12 @@ msgstr ""
 msgid "Thursday"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:175
+#: lib/reportes_cm_web/live/admin/organization_live.ex:182
 #, elixir-autogen, elixir-format
 msgid "Time zone (IANA)"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:532
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:554
 #, elixir-autogen, elixir-format
 msgid "To resolve"
 msgstr ""
@@ -708,30 +708,30 @@ msgstr ""
 msgid "Tuesday"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:464
-#: lib/reportes_cm_web/live/admin/organization_live.ex:177
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:486
+#: lib/reportes_cm_web/live/admin/organization_live.ex:186
 #, elixir-autogen, elixir-format
 msgid "WAHA API key"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:456
-#: lib/reportes_cm_web/live/admin/organization_live.ex:176
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:478
+#: lib/reportes_cm_web/live/admin/organization_live.ex:183
 #, elixir-autogen, elixir-format
 msgid "WAHA URL"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:188
-#: lib/reportes_cm_web/live/admin/organization_live.ex:193
+#: lib/reportes_cm_web/live/admin/organization_live.ex:199
+#: lib/reportes_cm_web/live/admin/organization_live.ex:204
 #, elixir-autogen, elixir-format
 msgid "WAHA session"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:164
+#: lib/reportes_cm_web/live/admin/organization_live.ex:171
 #, elixir-autogen, elixir-format
 msgid "Webhook URL for WAHA:"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:243
+#: lib/reportes_cm_web/live/admin/organization_live.ex:254
 #, elixir-autogen, elixir-format
 msgid "Webhook secret (HMAC)"
 msgstr ""
@@ -742,114 +742,114 @@ msgstr ""
 msgid "Wednesday"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:331
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:341
 #, elixir-autogen, elixir-format
 msgid "What the bot couldn't resolve on its own."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:545
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:569
 #, elixir-autogen, elixir-format
 msgid "Which campus is it?"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:559
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:583
 #, elixir-autogen, elixir-format
 msgid "Which category?"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:330
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:340
 #, elixir-autogen, elixir-format
 msgid "Who can report via WhatsApp and for which campus."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:366
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:378
 #, elixir-autogen, elixir-format
 msgid "Whoever messages the bot privately shows up here; only authorized leaders can report."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:573
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:597
 #, elixir-autogen, elixir-format
 msgid "Words leaders write that only the AI could read. Once approved, the bot understands them without the AI."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:264
-#: lib/reportes_cm_web/live/admin/organization_live.ex:104
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:274
+#: lib/reportes_cm_web/live/admin/organization_live.ex:111
 #, elixir-autogen, elixir-format
 msgid "network error"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:269
-#: lib/reportes_cm_web/live/admin/organization_live.ex:109
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:279
+#: lib/reportes_cm_web/live/admin/organization_live.ex:116
 #, elixir-autogen, elixir-format
 msgid "unexpected error"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:94
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:102
 #, elixir-autogen, elixir-format
 msgid "«%{text}» now counts as %{category}"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:74
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:76
 #, elixir-autogen, elixir-format
 msgid "%{campus} created in Church Metrics"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:102
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:107
 #, elixir-autogen, elixir-format
 msgid "%{campus} deactivated"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:140
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:145
 #, elixir-autogen, elixir-format
 msgid "%{campus} details saved"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:85
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:87
 #, elixir-autogen, elixir-format
 msgid "%{campus} was created, but its schedule could not be created: add it in Church Metrics"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:427
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:436
 #, elixir-autogen, elixir-format
 msgid "%{n} of %{total} campuses have a location. Size is the week's value."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:408
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:417
 #, elixir-autogen, elixir-format
 msgid "%{n} of %{total} without a report"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:460
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:474
 #, elixir-autogen, elixir-format
 msgid "Active"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:526
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:558
 #, elixir-autogen, elixir-format
 msgid "Address"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:501
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:523
 #, elixir-autogen, elixir-format
 msgid "Aliases"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:462
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:476
 #, elixir-autogen, elixir-format
 msgid "All"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:93
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:95
 #, elixir-autogen, elixir-format
 msgid "Church Metrics did not accept the campus"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:530
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:562
 #, elixir-autogen, elixir-format
 msgid "City"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:105
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:110
 #, elixir-autogen, elixir-format
 msgid "Could not deactivate in Church Metrics"
 msgstr ""
@@ -859,22 +859,22 @@ msgstr ""
 msgid "Could not sync with Church Metrics"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:381
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:390
 #, elixir-autogen, elixir-format
 msgid "Create in Church Metrics"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:336
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:342
 #, elixir-autogen, elixir-format
 msgid "Created here and pushed to Church Metrics; whatever changes there arrives on sync."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:494
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:516
 #, elixir-autogen, elixir-format
 msgid "Deactivate"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:491
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:512
 #, elixir-autogen, elixir-format
 msgid "Deactivate %{campus} in Church Metrics too?"
 msgstr ""
@@ -884,33 +884,33 @@ msgstr ""
 msgid "Deteriorating"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:517
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:548
 #, elixir-autogen, elixir-format
 msgid "Edit campus details"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:436
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:448
 #, elixir-autogen, elixir-format
 msgid "Enter a campus's latitude and longitude to see it on the map."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:77
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:79
 #, elixir-autogen, elixir-format
 msgid "Enter a name and a valid time"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:459
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:473
 #, elixir-autogen, elixir-format
 msgid "Filter"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:507
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:534
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:533
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:570
 #, elixir-autogen, elixir-format
 msgid "Host"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:537
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:573
 #, elixir-autogen, elixir-format
 msgid "Host phone"
 msgstr ""
@@ -920,8 +920,8 @@ msgstr ""
 msgid "Improving"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:461
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:485
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:475
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:505
 #, elixir-autogen, elixir-format
 msgid "Inactive"
 msgstr ""
@@ -931,63 +931,63 @@ msgstr ""
 msgid "Incomplete data"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:532
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:568
 #, elixir-autogen, elixir-format
 msgid "Latitude"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:533
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:569
 #, elixir-autogen, elixir-format
 msgid "Longitude"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:364
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:373
 #, elixir-autogen, elixir-format
 msgid "Meeting day"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:396
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:405
 #, elixir-autogen, elixir-format
 msgid "Metric"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:346
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:354
 #, elixir-autogen, elixir-format
 msgid "New campus"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:474
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:494
 #, elixir-autogen, elixir-format
 msgid "No campus matches the filter."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:440
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:452
 #, elixir-autogen, elixir-format
 msgid "No campuses yet. Create one here or press «Sync now» to bring in Church Metrics'."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:464
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:481
 #, elixir-autogen, elixir-format
 msgid "No leader"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:511
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:537
 #, elixir-autogen, elixir-format
 msgid "No leaders assigned"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:463
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:478
 #, elixir-autogen, elixir-format
 msgid "No location"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/campuses_live.ex:38
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:465
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:484
 #, elixir-autogen, elixir-format
 msgid "No report"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:321
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:326
 #, elixir-autogen, elixir-format
 msgid "No schedule"
 msgstr ""
@@ -997,12 +997,12 @@ msgstr ""
 msgid "Not enough history"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:147
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:152
 #, elixir-autogen, elixir-format
 msgid "Not saved: check latitude (-90 to 90) and longitude (-180 to 180)"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:531
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:565
 #, elixir-autogen, elixir-format
 msgid "Postal code"
 msgstr ""
@@ -1012,12 +1012,12 @@ msgstr ""
 msgid "Recovering"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:456
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:470
 #, elixir-autogen, elixir-format
 msgid "Search campuses"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:454
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:468
 #, elixir-autogen, elixir-format
 msgid "Search campuses…"
 msgstr ""
@@ -1032,7 +1032,7 @@ msgstr ""
 msgid "Strong"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:341
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:348
 #, elixir-autogen, elixir-format
 msgid "Sync now"
 msgstr ""
@@ -1042,7 +1042,7 @@ msgstr ""
 msgid "Synced: %{n} campuses"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:372
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:381
 #, elixir-autogen, elixir-format
 msgid "Time"
 msgstr ""
@@ -1052,32 +1052,32 @@ msgstr ""
 msgid "Under watch"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:387
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:396
 #, elixir-autogen, elixir-format
 msgid "Week"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:393
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:402
 #, elixir-autogen, elixir-format
 msgid "Week of %{date}"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:504
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:529
 #, elixir-autogen, elixir-format
 msgid "ZIP"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/campuses_live.ex:498
+#: lib/reportes_cm_web/live/admin/campuses_live.ex:520
 #, elixir-autogen, elixir-format
 msgid "no time zone"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:290
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:300
 #, elixir-autogen, elixir-format
 msgid "A few steps, a few minutes. You can leave and come back: what you saved is kept."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:427
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:447
 #, elixir-autogen, elixir-format
 msgid "API key"
 msgstr ""
@@ -1087,24 +1087,24 @@ msgstr ""
 msgid "Account"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:690
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:732
 #, elixir-autogen, elixir-format
 msgid "Advanced settings"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:664
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:706
 #, elixir-autogen, elixir-format
 msgid "All set!"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:428
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:465
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:576
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:449
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:488
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:607
 #, elixir-autogen, elixir-format
 msgid "Already configured — leave blank to keep"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:714
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:756
 #, elixir-autogen, elixir-format
 msgid "Back"
 msgstr ""
@@ -1119,266 +1119,266 @@ msgstr ""
 msgid "Check the chosen model"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:490
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:514
 #, elixir-autogen, elixir-format
 msgid "Choose a session"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:552
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:582
 #, elixir-autogen, elixir-format
 msgid "Church name"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:419
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:436
 #, elixir-autogen, elixir-format
 msgid "Claude reads the reports and extracts the numbers. Create a key at console.anthropic.com."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:633
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:675
 #, elixir-autogen, elixir-format
 msgid "Configure webhook in WAHA"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:625
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:663
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Configuring…"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:470
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:494
 #, elixir-autogen, elixir-format
 msgid "Connect"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:542
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:568
 #, elixir-autogen, elixir-format
 msgid "Connect Church Metrics"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:418
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:434
 #, elixir-autogen, elixir-format
 msgid "Connect Claude"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:447
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:469
 #, elixir-autogen, elixir-format
 msgid "Connect WhatsApp"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:587
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:619
 #, elixir-autogen, elixir-format
 msgid "Connect the webhook"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:653
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:695
 #, elixir-autogen, elixir-format
 msgid "Continue"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:645
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:687
 #, elixir-autogen, elixir-format
 msgid "Copy it now; it won't be shown again."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:147
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:152
 #, elixir-autogen, elixir-format
 msgid "Could not configure WAHA: %{reason}"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:257
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:267
 #, elixir-autogen, elixir-format
 msgid "Could not create the account."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:166
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:172
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Could not save the data (%{fields})"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:174
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:179
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:183
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:188
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Could not sync: %{reason}"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:397
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:413
 #, elixir-autogen, elixir-format
 msgid "Create account and continue"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:353
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:365
 #, elixir-autogen, elixir-format
 msgid "Create your administrator account"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:23
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:685
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:727
 #, elixir-autogen, elixir-format
 msgid "Done"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:619
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:657
 #, elixir-autogen, elixir-format
 msgid "Done: WAHA will send messages to that URL."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:368
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:384
 #, elixir-autogen, elixir-format
 msgid "Email"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:254
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:264
 #, elixir-autogen, elixir-format
 msgid "Enter a valid email."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:639
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:681
 #, elixir-autogen, elixir-format
 msgid "Generate HMAC secret"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:636
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:678
 #, elixir-autogen, elixir-format
 msgid "I'd rather do it by hand"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:648
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:690
 #, elixir-autogen, elixir-format, fuzzy
 msgid "In WAHA → session"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:377
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:393
 #, elixir-autogen, elixir-format
 msgid "Password"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:685
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:727
 #, elixir-autogen, elixir-format
 msgid "Pending — complete"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:604
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:640
 #, elixir-autogen, elixir-format
 msgid "Public URL of this app"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:632
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:674
 #, elixir-autogen, elixir-format
 msgid "Reconfigure the webhook"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:470
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:494
 #, elixir-autogen, elixir-format
 msgid "Reconnect and load lists"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:386
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:402
 #, elixir-autogen, elixir-format
 msgid "Repeat the password"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:439
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:532
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:461
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:558
 #, elixir-autogen, elixir-format
 msgid "Save and continue"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:579
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:611
 #, elixir-autogen, elixir-format
 msgid "Save and sync"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:721
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:763
 #, elixir-autogen, elixir-format
 msgid "Saving…"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:666
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:708
 #, elixir-autogen, elixir-format
 msgid "Send a report to the WhatsApp group to test the bot."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:288
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:298
 #, elixir-autogen, elixir-format
 msgid "Set up your bot"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:106
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:109
 #, elixir-autogen, elixir-format
 msgid "That session is already in use"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:255
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:265
 #, elixir-autogen, elixir-format
 msgid "The password needs at least 8 characters."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:256
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:266
 #, elixir-autogen, elixir-format
 msgid "The passwords don't match."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:616
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:652
 #, elixir-autogen, elixir-format
 msgid "This is a local address: WAHA cannot reach it. Use a tunnel (ngrok, cloudflared) or your domain and paste it above."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:530
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:554
 #, elixir-autogen, elixir-format
 msgid "This number is not in any group right now. Add it in WhatsApp to the group where you want the bot to post and press «Reconnect and load lists», or paste the chat id by hand."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:354
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:367
 #, elixir-autogen, elixir-format
 msgid "This will be the only person who can configure the bot. Choose a password of at least 8 characters."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:559
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:589
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Time zone"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:233
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:243
 #, elixir-autogen, elixir-format
 msgid "WAHA did not respond: check the URL, the key and that it has read permission."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:626
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:665
 #, elixir-autogen, elixir-format
 msgid "WAHA will restart the session for a few seconds when saving the webhook. Continue?"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:588
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:621
 #, elixir-autogen, elixir-format
 msgid "WAHA will send every new message to the app, signed. We configure it for you through the API."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:448
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:470
 #, elixir-autogen, elixir-format
 msgid "We only need your WAHA URL and its API key; you pick the rest from a list."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:141
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:144
 #, elixir-autogen, elixir-format
 msgid "Webhook configured in WAHA"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:489
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:499
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:513
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:523
 #, elixir-autogen, elixir-format
 msgid "WhatsApp session"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:543
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:570
 #, elixir-autogen, elixir-format
 msgid "With your credentials we bring in campuses, categories and schedules. Saving syncs automatically."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:250
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:260
 #, elixir-autogen, elixir-format
 msgid "could not connect"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:649
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:691
 #, elixir-autogen, elixir-format
 msgid "the URL above, event"
 msgstr ""
@@ -1398,7 +1398,7 @@ msgstr ""
 msgid "Central America and the Caribbean"
 msgstr ""
 
-#: lib/reportes_cm_web/time_zones.ex:60
+#: lib/reportes_cm_web/time_zones.ex:64
 #, elixir-autogen, elixir-format
 msgid "Current"
 msgstr ""
@@ -1453,7 +1453,7 @@ msgstr ""
 msgid "South America"
 msgstr ""
 
-#: lib/reportes_cm_web/time_zones.ex:53
+#: lib/reportes_cm_web/time_zones.ex:54
 #, elixir-autogen, elixir-format
 msgid "Spain (Madrid)"
 msgstr ""

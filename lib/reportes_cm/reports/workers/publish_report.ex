@@ -3,12 +3,13 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
   Publishes to Church Metrics only the pending records. When all are
   `:posted`, the report becomes `:posted` and a reply goes to the group.
   """
+  use Gettext, backend: ReportesCmWeb.Gettext
   use Oban.Worker, queue: :default, max_attempts: 10
 
   require Logger
 
   alias ReportesCm.ChurchMetrics.Client
-  alias ReportesCm.Reports.{Checks, Mapping, Notes, Reply, Report}
+  alias ReportesCm.Reports.{Checks, Lang, Mapping, Notes, Reply, Report}
   alias ReportesCm.Setup.Leaders
   alias ReportesCm.WhatsApp.Waha
 
@@ -41,7 +42,12 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
     send_text(
       report,
       report.chat_id,
-      "No pude publicar tu reporte en Church Metrics. Un admin lo revisará.",
+      Lang.run(report.organization, fn ->
+        dgettext(
+          "bot",
+          "I could not publish your report to Church Metrics. An admin will review it."
+        )
+      end),
       report.message_id
     )
 
@@ -121,7 +127,13 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
           )
       }
 
-      send_text(report, report.chat_id, Reply.captured(resolution, mapping), report.message_id)
+      send_text(
+        report,
+        report.chat_id,
+        Lang.run(report.organization, fn -> Reply.captured(resolution, mapping) end),
+        report.message_id
+      )
+
       announce(report, resolution, mapping)
     end)
   end
@@ -152,7 +164,13 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
 
     if group && group != chat_id do
       name = Leaders.find_by_chat(org.id, chat_id) |> then(&(&1 && &1.name))
-      send_text(report, group, Reply.group(resolution, mapping, name), nil)
+
+      send_text(
+        report,
+        group,
+        Lang.run(org, fn -> Reply.group(resolution, mapping, name) end),
+        nil
+      )
     end
   end
 

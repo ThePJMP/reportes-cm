@@ -30,7 +30,7 @@ defmodule ReportesCm.Reports.PipelineTest do
     Req.Test.set_req_test_to_shared()
     on_exit(&Req.Test.set_req_test_to_private/0)
 
-    org = red_neftali!()
+    org = red_neftali!(%{language: "es"})
     %{org: org, ids: category_ids()}
   end
 
