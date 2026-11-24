@@ -7,6 +7,15 @@ defmodule ReportesCm.DemoTest do
   alias ReportesCm.Reports.{Mapping, Parser}
   alias ReportesCm.Setup.{Campus, Category}
 
+  test "seeds only the requested number of groups (5 for quick tests)" do
+    org = organization!()
+    n = ReportesCm.Demo.size(:test)
+
+    assert n == 5
+    assert %{groups: ^n} = ReportesCm.Demo.seed!(org, n)
+    assert length(Ash.read!(Campus, authorize?: false)) == 5
+  end
+
   test "seeds 100 Cancún groups, once, and the parser finds them by code" do
     org = organization!()
 

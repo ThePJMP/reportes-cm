@@ -1,6 +1,6 @@
 defmodule ReportesCmWeb.Admin.OrganizationLive do
   @moduledoc """
-  Organización (solo admin): WAHA, Church Metrics y el grupo de reportes.
+  Organización (solo admin): WAHA, Church Metrics y el grupo donde el bot publica los reportes.
   Las llaves y el secreto del webhook son write-only: nunca viajan al navegador;
   vacío = conservar el valor actual.
   """
@@ -180,7 +180,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
             <.input
               field={@form[:report_chat_id]}
               type="select"
-              label="Grupo de reportes"
+              label="Grupo donde el bot publica los reportes"
               prompt="Elige un grupo"
               options={options(@groups, @form[:report_chat_id].value)}
             />
