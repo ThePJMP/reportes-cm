@@ -24,7 +24,12 @@ defmodule ReportesCm.Reports.Mapping do
       # el dinero no se reporta por WhatsApp.
       roles:
         for c <- categories, c.format != "currency" do
-          %{key: role_key(c.cm_id), label: c.name, synonyms: c.synonyms, category_cm_id: c.cm_id}
+          %{
+            key: category_key(c.cm_id),
+            label: c.name,
+            synonyms: c.synonyms,
+            category_cm_id: c.cm_id
+          }
         end,
       campuses:
         for c <-
@@ -47,7 +52,7 @@ defmodule ReportesCm.Reports.Mapping do
   end
 
   @doc "Clave con la que Claude y las sugerencias identifican a una categoría."
-  def role_key(cm_id), do: "c#{cm_id}"
+  def category_key(cm_id), do: "c#{cm_id}"
 
   defp for_org(resource, org), do: Ash.Query.filter(resource, organization_id == ^org.id)
 end

@@ -325,7 +325,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
       s =
         Ash.create!(
           ReportesCm.Setup.SynonymSuggestion,
-          %{organization_id: org.id, role_key: "c9", text: "liderer"},
+          %{organization_id: org.id, category_key: "c9", text: "liderer"},
           authorize?: false
         )
 

@@ -35,12 +35,12 @@ defmodule ReportesCm.Reports.Learning do
   defp record(org, {key, text}) do
     existing =
       SynonymSuggestion
-      |> Ash.Query.filter(organization_id == ^org.id and role_key == ^key and text == ^text)
+      |> Ash.Query.filter(organization_id == ^org.id and category_key == ^key and text == ^text)
       |> Ash.read_one!(authorize?: false)
 
     case existing do
       nil ->
-        Ash.create!(SynonymSuggestion, %{organization_id: org.id, role_key: key, text: text},
+        Ash.create!(SynonymSuggestion, %{organization_id: org.id, category_key: key, text: text},
           authorize?: false
         )
 

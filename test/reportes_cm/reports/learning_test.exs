@@ -30,7 +30,7 @@ defmodule ReportesCm.Reports.LearningTest do
     ex = extraction([%{"written" => "liderer", "role" => "c102"}])
 
     assert 1 = Learning.suggest(org, ex, mapping)
-    assert [%{text: "liderer", role_key: "c102", count: 1, status: :pending}] = all()
+    assert [%{text: "liderer", category_key: "c102", count: 1, status: :pending}] = all()
 
     Learning.suggest(org, ex, mapping)
     assert [%{count: 2}] = all()
