@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: mix
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      ash:
+        patterns: ["ash*"]
+      phoenix:
+        patterns: ["phoenix*"]
+      ecto:
+        patterns: ["ecto*", "postgrex", "db_connection"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
