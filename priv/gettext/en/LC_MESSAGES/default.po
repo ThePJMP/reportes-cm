@@ -46,7 +46,7 @@ msgstr ""
 msgid "(%{n} failed)"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/settings_live.ex:64
+#: lib/reportes_cm_web/live/admin/settings_live.ex:75
 #, elixir-autogen, elixir-format
 msgid "API key (leave blank to keep the current one)"
 msgstr ""
@@ -66,18 +66,18 @@ msgstr ""
 msgid "All caught up."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/settings_live.ex:50
+#: lib/reportes_cm_web/live/admin/settings_live.ex:61
 #, elixir-autogen, elixir-format
 msgid "Anthropic settings"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:94
+#: lib/reportes_cm_web/live/assistant_live.ex:121
 #, elixir-autogen, elixir-format
 msgid "Ask about your campuses' metrics"
 msgstr ""
 
 #: lib/reportes_cm_web/components/layouts.ex:54
-#: lib/reportes_cm_web/live/assistant_live.ex:93
+#: lib/reportes_cm_web/live/assistant_live.ex:120
 #, elixir-autogen, elixir-format
 msgid "Assistant"
 msgstr ""
@@ -99,7 +99,7 @@ msgstr ""
 msgid "Configuration"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/settings_live.ex:23
+#: lib/reportes_cm_web/live/admin/settings_live.ex:29
 #, elixir-autogen, elixir-format
 msgid "Could not save: check the model"
 msgstr ""
@@ -109,7 +109,7 @@ msgstr ""
 msgid "Failed"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:84
+#: lib/reportes_cm_web/live/assistant_live.ex:87
 #, elixir-autogen, elixir-format
 msgid "I couldn't answer right now. Please try again in a moment."
 msgstr ""
@@ -119,7 +119,7 @@ msgstr ""
 msgid "Ignored"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/settings_live.ex:54
+#: lib/reportes_cm_web/live/admin/settings_live.ex:65
 #, elixir-autogen, elixir-format
 msgid "Key configured (%{hint})"
 msgstr ""
@@ -137,7 +137,7 @@ msgid "Leaders"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:458
-#: lib/reportes_cm_web/live/admin/settings_live.ex:71
+#: lib/reportes_cm_web/live/admin/settings_live.ex:82
 #, elixir-autogen, elixir-format
 msgid "Model"
 msgstr ""
@@ -152,12 +152,12 @@ msgstr ""
 msgid "Needs review"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/settings_live.ex:56
+#: lib/reportes_cm_web/live/admin/settings_live.ex:67
 #, elixir-autogen, elixir-format
 msgid "No key configured yet"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:102
+#: lib/reportes_cm_web/live/assistant_live.ex:129
 #, elixir-autogen, elixir-format
 msgid "No messages yet. Try: \"How are my campuses doing this week?\""
 msgstr ""
@@ -208,12 +208,12 @@ msgstr ""
 #: lib/reportes_cm_web/live/admin/campuses_live.ex:582
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:657
 #: lib/reportes_cm_web/live/admin/organization_live.ex:262
-#: lib/reportes_cm_web/live/admin/settings_live.ex:74
+#: lib/reportes_cm_web/live/admin/settings_live.ex:97
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:142
+#: lib/reportes_cm_web/live/assistant_live.ex:185
 #, elixir-autogen, elixir-format
 msgid "Send"
 msgstr ""
@@ -223,7 +223,7 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/settings_live.ex:20
+#: lib/reportes_cm_web/live/admin/settings_live.ex:26
 #, elixir-autogen, elixir-format
 msgid "Settings saved"
 msgstr ""
@@ -239,27 +239,27 @@ msgstr ""
 msgid "Something went wrong!"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:78
+#: lib/reportes_cm_web/live/assistant_live.ex:81
 #, elixir-autogen, elixir-format
 msgid "The assistant has reached its monthly usage limit."
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:83
+#: lib/reportes_cm_web/live/assistant_live.ex:86
 #, elixir-autogen, elixir-format
 msgid "The assistant isn't configured yet."
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:81
+#: lib/reportes_cm_web/live/assistant_live.ex:84
 #, elixir-autogen, elixir-format
 msgid "The question needed too many steps. Try a more specific one."
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:120
+#: lib/reportes_cm_web/live/assistant_live.ex:163
 #, elixir-autogen, elixir-format
 msgid "Thinking…"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:137
+#: lib/reportes_cm_web/live/assistant_live.ex:180
 #, elixir-autogen, elixir-format
 msgid "Type your question"
 msgstr ""
@@ -1461,4 +1461,19 @@ msgstr ""
 #: lib/reportes_cm_web/time_zones.ex:45
 #, elixir-autogen, elixir-format
 msgid "United States and Canada"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/settings_live.ex:89
+#, elixir-autogen, elixir-format
+msgid "Assistant: monthly token limit (empty = assistant off)"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/settings_live.ex:95
+#, elixir-autogen, elixir-format
+msgid "Assistant: questions per user per day"
+msgstr ""
+
+#: lib/reportes_cm_web/live/assistant_live.ex:78
+#, elixir-autogen, elixir-format
+msgid "The assistant is turned off. An administrator can enable it in Settings."
 msgstr ""
