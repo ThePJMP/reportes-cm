@@ -1,4 +1,4 @@
-// El plugin de clusters espera `L` global; este módulo se importa antes que él.
+// The clusters plugin expects a global `L`; this module is imported before it.
 import L from "../vendor/leaflet"
 window.L = L
 export default L

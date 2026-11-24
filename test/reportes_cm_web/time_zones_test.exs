@@ -8,7 +8,7 @@ defmodule ReportesCmWeb.TimeZonesTest do
   end
 
   test "keeps a current value that is not in the list" do
-    assert [{"Actual", [{"Asia/Tokyo", "Asia/Tokyo"}]} | _] =
+    assert [{"Current", [{"Asia/Tokyo", "Asia/Tokyo"}]} | _] =
              ReportesCmWeb.TimeZones.options("Asia/Tokyo")
   end
 end

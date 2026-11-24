@@ -573,7 +573,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         name="cm[cm_api_key]"
         value=""
         label={gettext("Church Metrics API key")}
-        placeholder={if @org && @org.cm_api_key, do: "Ya configurada — vacío para conservar"}
+        placeholder={if @org && @org.cm_api_key, do: gettext("Already configured — leave blank to keep")}
         autocomplete="off"
       />
       <.nav back={2} next={gettext("Save and sync")} />

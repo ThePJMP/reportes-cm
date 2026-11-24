@@ -1,8 +1,8 @@
 import L from "./leaflet_global"
 
-// Mapa de burbujas. Un marcador: {name, lat, lng, detail, value, color, state, radius}.
-// Los datos iniciales vienen en data-markers y los cambios (semana, métrica) por el
-// evento "markers". Sin imágenes de marcador: son círculos, sin archivos de Leaflet.
+// Bubble map. A marker: {name, lat, lng, detail, value, color, state, radius}.
+// Initial data comes in data-markers and changes (week, metric) via the
+// "markers" event. No marker images: they are circles, so no Leaflet asset files.
 export const CampusMap = {
   mounted() {
     this.map = L.map(this.el, {scrollWheelZoom: false})
