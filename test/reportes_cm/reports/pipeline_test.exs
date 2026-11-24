@@ -23,7 +23,7 @@ defmodule ReportesCm.Reports.PipelineTest do
   alias ReportesCm.WhatsApp.Waha
   alias ReportesCm.WhatsApp.Webhook.Message
 
-  # Jueves 20 nov 2026, 21:30 en Cancún.
+  # Thursday 20 Nov 2026, 21:30 in Cancún.
   @received_at ~U[2026-11-21 03:30:00Z]
 
   setup do
@@ -34,7 +34,7 @@ defmodule ReportesCm.Reports.PipelineTest do
     %{org: org, ids: category_ids()}
   end
 
-  # Un texto que el parser determinista no reconoce, para ejercitar el camino de Claude.
+  # A text the deterministic parser does not recognize, to exercise the Claude path.
   defp free_form(text), do: text <> "\nBendiciones, 3 pendientes"
 
   defp receive!(org, text) do
@@ -515,7 +515,7 @@ defmodule ReportesCm.Reports.PipelineTest do
 
   describe "an outlier value" do
     setup %{org: org, ids: ids} do
-      # Cinco semanas previas de ~5 jóvenes en CJ 518.
+      # Five prior weeks of ~5 jóvenes at CJ 518.
       for {v, i} <- Enum.with_index([5, 4, 6, 5, 5]) do
         ReportesCm.Reports.CmRecord
         |> Ash.Changeset.for_create(:upsert, %{

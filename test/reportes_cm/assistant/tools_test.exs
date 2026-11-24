@@ -3,7 +3,7 @@ defmodule ReportesCm.Assistant.ToolsTest do
 
   @names ~w(network_status campus_health weekly_series recent_reports declining_campuses missing_reports)
 
-  test "el dominio expone exactamente las seis herramientas de lectura" do
+  test "the domain exposes exactly the six read tools" do
     exposed =
       ReportesCm.Assistant
       |> AshAi.Info.tools()

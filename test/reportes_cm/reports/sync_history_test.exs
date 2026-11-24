@@ -4,7 +4,7 @@ defmodule ReportesCm.Reports.SyncHistoryTest do
 
   alias ReportesCm.Reports.Workers.SyncHistory
 
-  test "sin organizaciones con credenciales de CM no hace nada" do
+  test "with no organizations holding CM credentials it does nothing" do
     assert :ok = perform_job(SyncHistory, %{})
   end
 end

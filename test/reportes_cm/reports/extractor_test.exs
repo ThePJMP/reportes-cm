@@ -104,7 +104,7 @@ defmodule ReportesCm.Reports.ExtractorTest do
       assert system =~ "anfitriona"
       assert system =~ "CJ Chichén Itzá"
       assert system =~ "Haciendas"
-      # Reglas que importan: no contar lo que no es persona y no inventar números.
+      # Rules that matter: do not count non-people and do not invent numbers.
       assert system =~ "no son personas"
       assert system =~ "No inventes"
     end

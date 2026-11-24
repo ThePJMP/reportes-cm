@@ -1,5 +1,5 @@
 defmodule ReportesCm.Setup.LeaderTest do
-  @moduledoc "Caracterización de `Leader`: fija lo aceptado y las columnas antes de tocar el modelo."
+  @moduledoc "Characterization of `Leader`: pins accepted attributes and columns before the model changes."
   use ReportesCm.DataCase, async: true
 
   import ReportesCm.SetupFixtures

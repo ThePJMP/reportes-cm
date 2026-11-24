@@ -21,13 +21,13 @@ defmodule ReportesCm.Reports.ReplyTest do
 
     assert text =~ "✅"
     assert text =~ "CJ 518"
-    # El 20 nov 2026 es viernes (el test decía «jueves»: error de calendario).
+    # 20 Nov 2026 is a Friday (the test said "Thursday": calendar error).
     assert text =~ "viernes 20 de noviembre"
     assert text =~ "Líderes 2"
     assert text =~ "Jóvenes 6"
     assert text =~ "Invitados 3"
     assert text =~ "Total 11"
-    # Las categorías en cero no ensucian el mensaje.
+    # Zero-valued categories do not clutter the message.
     refute text =~ "Supervisores"
   end
 

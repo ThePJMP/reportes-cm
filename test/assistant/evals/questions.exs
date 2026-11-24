@@ -1,7 +1,7 @@
-# Preguntas PROVISIONALES sobre la red sintética de `AssistantFixtures` (semana 2026-11-16:
-# Norte 20 sube, Sur 5 cae, Este sin reporte). Reemplazar/ampliar con las de los pastores.
-# Campos: as (:admin|:pastor), tools_any (al menos una llamada), contains (todas),
-# any (al menos una), not (ninguna). Comparación sin mayúsculas ni acentos.
+# PROVISIONAL questions about the synthetic network in `AssistantFixtures` (week 2026-11-16:
+# Norte 20 rises, Sur 5 drops, Este has no report). Replace/extend with the pastors' own.
+# Fields: as (:admin|:pastor), tools_any (at least one call), contains (all),
+# any (at least one), not (none). Comparison ignores case and accents.
 [
   %{
     as: :admin,

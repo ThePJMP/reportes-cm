@@ -6,7 +6,7 @@ defmodule ReportesCm.Setup.SettingsTest do
   alias ReportesCm.Setup.Settings
 
   setup do
-    # Sin config de entorno, para que la BD sea la fuente.
+    # No environment config, so the DB is the source.
     env = Application.get_env(:reportes_cm, Anthropic)
     Application.put_env(:reportes_cm, Anthropic, Keyword.take(env, [:req_options]))
     on_exit(fn -> Application.put_env(:reportes_cm, Anthropic, env) end)

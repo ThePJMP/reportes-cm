@@ -49,7 +49,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
 
     assert has_element?(view, "#metric-category-#{attendance.id}")
     refute has_element?(view, "#metric-category-#{money.id}")
-    # una categoría con hijas la calcula CM: no guarda valores
+    # a category with children is computed by CM: it holds no values
     refute has_element?(view, "#metric-category-#{parent.id}")
 
     view
