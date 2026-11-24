@@ -8,7 +8,6 @@ defmodule ReportesCmWeb.PageControllerTest do
 
   test "GET /", %{conn: conn} do
     ReportesCm.Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
-    conn = get(conn, ~p"/")
-    assert html_response(conn, 200) =~ "Peace of mind from prototype to production"
+    assert redirected_to(get(conn, ~p"/")) == "/admin"
   end
 end

@@ -3,9 +3,12 @@ defmodule ReportesCmWeb.AuthController do
   use AshAuthentication.Phoenix.Controller
 
   def success(conn, activity, user, _token) do
+    # The wizard is only the landing page until the organization has been created.
+    setup_pending? = user.admin and Ash.read!(ReportesCm.Setup.Organization) == []
+
     return_to =
       get_session(conn, :return_to) ||
-        if(user.admin, do: ~p"/admin/onboarding", else: ~p"/")
+        if(setup_pending?, do: ~p"/admin/onboarding", else: ~p"/admin")
 
     message =
       case activity do
