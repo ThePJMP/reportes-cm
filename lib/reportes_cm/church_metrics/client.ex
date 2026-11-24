@@ -33,9 +33,9 @@ defmodule ReportesCm.ChurchMetrics.Client do
     creds |> request(method: :post, url: @base <> "records.json", json: record) |> handle()
   end
 
-  @doc "Crea un campus, service time o categoría (`POST /campuses.json`, …)."
+  @doc "Crea un campus o un service time (`POST /campuses.json`, `/service_times.json`)."
   def create(creds, resource, body)
-      when resource in [:campuses, :service_times, :categories] and is_map(body) do
+      when resource in [:campuses, :service_times] and is_map(body) do
     creds
     |> request(method: :post, url: @base <> Map.fetch!(@resources, resource), json: body)
     |> handle()

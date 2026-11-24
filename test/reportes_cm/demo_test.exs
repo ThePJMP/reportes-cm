@@ -108,7 +108,18 @@ defmodule ReportesCm.DemoTest do
       |> ReportesCm.Setup.map_campus!(%{service_time_cm_id: st.cm_id}, authorize?: false)
 
       ReportesCm.Setup.upsert_category!(
-        %{organization_id: org.id, cm_id: 9, name: "Líderes", active: true},
+        %{organization_id: org.id, cm_id: 9, name: "Attendance", format: "number", active: true},
+        authorize?: false
+      )
+
+      ReportesCm.Setup.upsert_category!(
+        %{
+          organization_id: org.id,
+          cm_id: 10,
+          name: "Contributions",
+          format: "currency",
+          active: true
+        },
         authorize?: false
       )
 
@@ -121,15 +132,6 @@ defmodule ReportesCm.DemoTest do
       dates = bodies |> Enum.map(& &1["service_date_time"]) |> Enum.sort()
       assert hd(dates) == "2026-10-01T20:00:00Z"
       assert List.last(dates) == "2026-11-19T20:00:00Z"
-    end
-
-    test "creates only the metric categories CM lacks" do
-      stub_cm([%{"id" => 1, "name" => "Attendance"}, %{"id" => 2, "name" => "Líderes"}])
-
-      assert :ok = ReportesCm.Demo.ensure_categories(@creds)
-
-      names = for {"/api/v1/categories.json", b} <- posts(), do: b["name"]
-      assert Enum.sort(names) == ["Invitados", "Jóvenes", "Supervisores"]
     end
 
     test "decorates synced campuses by name" do

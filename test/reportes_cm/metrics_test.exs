@@ -53,6 +53,14 @@ defmodule ReportesCm.MetricsTest do
     assert %{monday: ~D[2026-11-09], asistencia: 14, invitados: 4} = b
   end
 
+  test "the admin's choice beats the name; money never counts" do
+    assert Metrics.bucket(%{name: "Attendance", metric: :jovenes}) == :jovenes
+    assert Metrics.bucket(%{name: "Líderes", metric: :none}) == nil
+    assert Metrics.bucket(%{name: "Líderes", metric: nil}) == :lideres
+    assert Metrics.bucket(%{name: "Invitados", format: "currency", metric: :invitados}) == nil
+    assert Metrics.bucket(%{name: "Attendance"}) == nil
+  end
+
   test "a steadily growing campus is strong; a sustained decline deteriorates" do
     assert %{health: :strong} = Metrics.campus(weeks(Enum.to_list(10..22//1)))
 

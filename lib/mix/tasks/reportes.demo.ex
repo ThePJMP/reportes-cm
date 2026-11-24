@@ -30,10 +30,7 @@ defmodule Mix.Tasks.Reportes.Demo do
   end
 
   defp run(org, history: true, yes: true) do
-    creds = %{email: org.cm_email, api_key: org.cm_api_key}
-
-    with :ok <- Demo.ensure_categories(creds),
-         {:ok, _} <- ReportesCm.ChurchMetrics.Sync.run(org),
+    with {:ok, _} <- ReportesCm.ChurchMetrics.Sync.run(org),
          {:ok, n} <- Demo.backfill_history(org) do
       Mix.shell().info("#{n} registros publicados en CM (#{org.cm_email}).")
       {:ok, n} = ReportesCm.ChurchMetrics.History.sync(org)
