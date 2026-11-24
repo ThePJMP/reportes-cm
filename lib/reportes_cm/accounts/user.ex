@@ -35,7 +35,7 @@ defmodule ReportesCm.Accounts.User do
       password :password do
         identity_field :email
         hash_provider AshAuthentication.BcryptProvider
-        # Sin registro público: los usuarios los crea un admin del sistema (mix reportes.admin).
+        # No public sign-up: users are created by a system admin (mix reportes.admin).
         registration_enabled? false
 
         resettable do
@@ -209,10 +209,10 @@ defmodule ReportesCm.Accounts.User do
 
     attribute :confirmed_at, :utc_datetime_usec
 
-    # Solo se cambia desde código de confianza (mix reportes.admin), nunca desde un formulario.
+    # Only changed from trusted code (mix reportes.admin), never from a form.
     attribute :admin, :boolean, allow_nil?: false, default: false
 
-    # Campus (ids de `campuses`) que ve un pastor; vacío = ninguno. Igual que `admin`, solo código de confianza.
+    # Campuses (ids from `campuses`) a pastor can see; empty = none. Like `admin`, trusted code only.
     attribute :campus_ids, {:array, :uuid}, allow_nil?: false, default: []
   end
 

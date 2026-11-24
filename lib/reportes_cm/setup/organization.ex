@@ -73,33 +73,33 @@ defmodule ReportesCm.Setup.Organization do
     attribute :cm_api_key, :string, sensitive?: true
     attribute :waha_url, :string, public?: true
     attribute :waha_api_key, :string, sensitive?: true
-    # Nula hasta que el admin la elige (el índice único admite varios NULL).
+    # Null until the admin picks one (the unique index allows several NULLs).
     attribute :waha_session, :string, public?: true
     attribute :waha_webhook_secret, :string, sensitive?: true
     attribute :report_chat_id, :string, public?: true
 
-    # Día del resumen semanal al grupo: 0 = domingo … 6 = sábado (como `ServiceTime`). Nulo = desactivado.
+    # Day of the weekly summary to the group: 0 = Sunday … 6 = Saturday (like `ServiceTime`). Nil = disabled.
     attribute :summary_day, :integer, public?: true, constraints: [min: 0, max: 6]
 
-    # Ajustes de los reportes del bot (ver `ReportesCm.Reports.Checks`).
-    # Días hacia atrás para ligar una corrección al último reporte publicado.
+    # Bot report settings (see `ReportesCm.Reports.Checks`).
+    # Days back to tie a correction to the last published report.
     attribute :correction_window_days, :integer,
       allow_nil?: false,
       default: 7,
       public?: true,
       constraints: [min: 1, max: 60]
 
-    # Si las notas de los reportes (visitas, peticiones…) se publican en Church Metrics.
+    # Whether report notes (visitors, requests…) are published to Church Metrics.
     attribute :publish_notes, :boolean, allow_nil?: false, default: false, public?: true
 
-    # Un valor mayor que `outlier_factor` veces la mediana reciente pide confirmación.
+    # A value above `outlier_factor` times the recent median asks for confirmation.
     attribute :outlier_factor, :integer,
       allow_nil?: false,
       default: 3,
       public?: true,
       constraints: [min: 2, max: 20]
 
-    # Semanas de historial mínimas del campus para aplicar esa comprobación.
+    # Minimum weeks of campus history before applying that check.
     attribute :outlier_min_weeks, :integer,
       allow_nil?: false,
       default: 4,

@@ -1,4 +1,4 @@
 defmodule ReportesCm.WhatsApp.Webhook.Message do
-  @moduledoc "Mensaje de texto de un chat, ya leído del evento de WAHA."
+  @moduledoc "Text message from a chat, already read from the WAHA event."
   defstruct [:session, :message_id, :chat_id, :sender, :name, :text, :received_at]
 end
