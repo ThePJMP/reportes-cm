@@ -34,6 +34,39 @@ defmodule ReportesCm.Reports do
     end
   end
 
+  @confirm_window_hours 24
+
+  @doc """
+  «sí» (hasta 3 palabras) confirma el último reporte del chat que espera confirmación de
+  cifras atípicas: se publica directo, sin volver a la IA. → `:confirmed | :none`.
+  """
+  def confirm_pending(org, %Message{chat_id: chat_id, text: text, received_at: at}) do
+    words = String.split(text)
+    since = DateTime.add(at, -@confirm_window_hours * 3600)
+
+    with true <-
+           length(words) <= 3 and ReportesCm.Reports.Resolver.normalize(hd(words ++ [""])) == "si",
+         [report | _] <-
+           Report
+           |> Ash.Query.filter(
+             organization_id == ^org.id and chat_id == ^chat_id and
+               status == :needs_confirmation and received_at > ^since
+           )
+           |> Ash.Query.sort(received_at: :desc)
+           |> Ash.Query.limit(1)
+           |> Ash.read!(authorize?: false) do
+      report
+      |> Ash.update!(%{review: Map.put(report.review || %{}, "confirmed", true)},
+        authorize?: false
+      )
+      |> Ash.update!(%{}, action: :release, authorize?: false)
+
+      :confirmed
+    else
+      _ -> :none
+    end
+  end
+
   @max_held_text 1000
 
   @doc """

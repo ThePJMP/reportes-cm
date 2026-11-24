@@ -40,6 +40,20 @@ defmodule ReportesCm.Reports.Reply do
     captured(resolution, mapping) <> by
   end
 
+  @doc "Pide confirmar cifras que se salen de lo habitual (`suspects` de `Checks.outliers`, con nombres)."
+  def confirm(suspects) do
+    lines =
+      for s <- suspects,
+          do:
+            "• #{safe(s["campus"])}: #{s["category"]} #{s["value"]} (lo habitual es unos #{s["usual"]})"
+
+    Enum.join(
+      ["⚠️ Revisa tu reporte, estas cifras se ven muy altas:" | lines] ++
+        ["Si son correctas responde *sí*. Si no, envía el reporte corregido."],
+      "\n"
+    )
+  end
+
   def needs_review(review) do
     name = safe(review[:campus] && review.campus.name) || safe(review[:group]) || "tu reporte"
     reasons = Enum.map(review.reasons, &reason(&1, review))
