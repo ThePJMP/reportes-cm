@@ -1,0 +1,91 @@
+defmodule ReportesCm.Reports.FirstContact do
+  @moduledoc """
+  Qué hace el bot con quien aún no está autorizado: guarda su mensaje (sin IA), intenta
+  adivinar de qué grupo reporta comparando con nombres y alias de campus, y le contesta.
+  Máximo `@max_held` mensajes guardados por persona; después se ignora en silencio, así
+  que el bot contesta como mucho `@max_held` veces. El admin confirma el grupo al autorizar.
+  """
+  require Ash.Query
+
+  alias ReportesCm.Reports
+  alias ReportesCm.Reports.Resolver
+  alias ReportesCm.Setup
+  alias ReportesCm.Setup.Campus
+  alias ReportesCm.WhatsApp.Waha
+
+  @max_held 3
+  @max_words 6
+
+  def handle(org, leader, message) do
+    if Reports.held_count(org, leader.chat_ids) < @max_held do
+      campuses = campuses_in(org, message.text)
+
+      with {:ok, _} <- Reports.hold_message(org, message) do
+        leader = remember(leader, campuses)
+        reply(org, leader, message, campuses)
+      end
+    end
+
+    :ok
+  end
+
+  # Campus activos cuyo nombre o alias aparece (1 a 6 palabras seguidas) en el texto.
+  def campuses_in(org, text) do
+    words = String.split(text)
+
+    grams =
+      for size <- 1..@max_words,
+          chunk <- Enum.chunk_every(words, size, 1, :discard),
+          into: MapSet.new(),
+          do: Resolver.normalize(Enum.join(chunk, " "))
+
+    org
+    |> campuses()
+    |> Enum.filter(fn c ->
+      Enum.any?([c.name | c.aliases], &(&1 != "" and Resolver.normalize(&1) in grams))
+    end)
+  end
+
+  defp campuses(org),
+    do:
+      Campus
+      |> Ash.Query.filter(organization_id == ^org.id and active == true)
+      |> Ash.read!(authorize?: false)
+
+  defp remember(leader, []), do: leader
+
+  defp remember(leader, campuses) do
+    ids = Enum.map(campuses, & &1.id)
+
+    if Enum.sort(ids) == Enum.sort(leader.requested_campus_ids),
+      do: leader,
+      else:
+        Setup.request_leader_campuses!(leader, %{requested_campus_ids: ids}, authorize?: false)
+  end
+
+  defp reply(org, _leader, message, [_ | _] = found) do
+    names = found |> Enum.map(& &1.name) |> Enum.join(", ")
+
+    say(
+      org,
+      message,
+      "Recibí tu mensaje sobre #{names}. Un administrador te autorizará y lo publicaré."
+    )
+  end
+
+  # Ya dijo su grupo antes: no se le repite nada.
+  defp reply(_org, %{requested_campus_ids: [_ | _]}, _message, []), do: :ok
+
+  defp reply(org, _leader, message, []) do
+    say(
+      org,
+      message,
+      "Hola, ¿de qué grupo reportas? Escríbeme su código (por ejemplo «#{example(org)}»). " <>
+        "Tu mensaje queda guardado hasta que un administrador te autorice."
+    )
+  end
+
+  defp example(org), do: org |> campuses() |> List.first() |> then(&((&1 && &1.name) || "GP 001"))
+
+  defp say(org, message, text), do: Waha.send_text(org, message.chat_id, text, message.message_id)
+end

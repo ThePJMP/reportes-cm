@@ -2,10 +2,9 @@ defmodule ReportesCmWeb.WahaWebhookController do
   use ReportesCmWeb, :controller
 
   alias ReportesCm.{Reports, Setup}
+  alias ReportesCm.Reports.FirstContact
   alias ReportesCm.Setup.{Leader, Leaders}
   alias ReportesCm.WhatsApp.{Waha, Webhook}
-
-  @pending_notice "Recibí tu mensaje. Un administrador te autorizará para que puedas reportar."
 
   # 401 solo si la firma falla; todo lo demás se confirma con 200 para que WAHA no reintente.
   def create(conn, params) do
@@ -44,6 +43,7 @@ defmodule ReportesCmWeb.WahaWebhookController do
          false <- String.ends_with?(chat_id, "@g.us") do
       case leader(org, message) do
         %{status: :authorized} -> Reports.receive_message(org, message)
+        %{status: :pending} = leader -> FirstContact.handle(org, leader, message)
         _ -> :ok
       end
     end
@@ -66,7 +66,7 @@ defmodule ReportesCmWeb.WahaWebhookController do
   end
 
   # 1) id conocido; 2) mismo teléfono que alguien ya registrado (se suma el id);
-  # 3) primera vez: queda pendiente y se le avisa una sola vez.
+  # 3) primera vez: queda pendiente (`FirstContact` guarda su mensaje y le contesta).
   defp leader(org, message) do
     case Leaders.find_by_chat(org.id, message.chat_id) do
       %Leader{} = leader ->
@@ -80,19 +80,15 @@ defmodule ReportesCmWeb.WahaWebhookController do
             Leaders.attach(leader, message.chat_id, phone)
 
           nil ->
-            leader =
-              Setup.request_leader!(
-                %{
-                  organization_id: org.id,
-                  chat_ids: [message.chat_id],
-                  name: message.name,
-                  phones: List.wrap(phone)
-                },
-                authorize?: false
-              )
-
-            _ = Waha.send_text(org, message.chat_id, @pending_notice, message.message_id)
-            leader
+            Setup.request_leader!(
+              %{
+                organization_id: org.id,
+                chat_ids: [message.chat_id],
+                name: message.name,
+                phones: List.wrap(phone)
+              },
+              authorize?: false
+            )
         end
     end
   end

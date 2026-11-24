@@ -28,6 +28,13 @@ defmodule ReportesCm.Reports.Report do
              end)
     end
 
+    # Mensaje de alguien aún no autorizado: se guarda sin job (no se lee ni se gasta IA)
+    # hasta que un admin lo autorice.
+    create :hold do
+      accept [:organization_id, :message_id, :chat_id, :sender, :text, :received_at]
+      change set_attribute(:status, :held)
+    end
+
     update :update do
       primary? true
       require_atomic? false
@@ -47,7 +54,9 @@ defmodule ReportesCm.Reports.Report do
       allow_nil?: false,
       default: :received,
       public?: true,
-      constraints: [one_of: [:received, :parsed, :posted, :needs_review, :ignored, :failed]]
+      constraints: [
+        one_of: [:received, :held, :parsed, :posted, :needs_review, :ignored, :failed]
+      ]
 
     attribute :extraction, :map, public?: true
     attribute :review, :map, public?: true
