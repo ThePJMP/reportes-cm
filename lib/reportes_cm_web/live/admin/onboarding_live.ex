@@ -1,8 +1,8 @@
 defmodule ReportesCmWeb.Admin.OnboardingLive do
   @moduledoc """
-  Asistente de configuración (solo admin) en 5 pasos: Claude → WhatsApp (WAHA) →
-  Church Metrics → Webhook → Listo. Cada paso se guarda al avanzar, así que se puede
-  salir y volver: el paso inicial es el primero incompleto. Las llaves son write-only.
+  Setup wizard (admin only) in 5 steps: Claude → WhatsApp (WAHA) →
+  Church Metrics → Webhook → Done. Each step is saved when advancing, so you can
+  leave and come back: the initial step is the first incomplete one. Keys are write-only.
   """
   use ReportesCmWeb, :live_view
 
@@ -15,12 +15,12 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   alias ReportesCm.WhatsApp.Waha
 
   @steps [
-    {0, "Cuenta", "hero-user-circle"},
+    {0, gettext_noop("Account"), "hero-user-circle"},
     {1, "Claude", "hero-sparkles"},
     {2, "WhatsApp", "hero-chat-bubble-left-right"},
     {3, "Church Metrics", "hero-chart-bar"},
     {4, "Webhook", "hero-bolt"},
-    {5, "Listo", "hero-check-badge"}
+    {5, gettext_noop("Done"), "hero-check-badge"}
   ]
 
   @impl true
@@ -43,12 +43,12 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
       socket = load(socket)
       {:ok, assign(socket, :step, Enum.find(1..4, 5, &(not socket.assigns.done[&1])))}
     else
-      # Sin sesión solo llegamos aquí si aún no hay admin: toca crear la cuenta.
+      # Without a session we only get here if there is no admin yet: time to create the account.
       {:ok, assign(socket, step: 0, done: %{}, org: nil)}
     end
   end
 
-  # ── Eventos ────────────────────────────────────────────────────────────────
+  # ── Events ────────────────────────────────────────────────────────────────
 
   @impl true
   def handle_event("create_admin", %{"account" => a}, %{assigns: %{current_user: nil}} = socket) do
@@ -59,7 +59,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
 
     case result do
       {:ok, _} ->
-        # El formulario oculto inicia sesión por la ruta de AshAuthentication.
+        # The hidden form signs in through the AshAuthentication route.
         {:noreply,
          assign(socket, login: %{email: String.trim(a["email"]), password: a["password"]})}
 
@@ -71,7 +71,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     end
   end
 
-  # Sin sesión no se acepta ningún otro evento.
+  # Without a session no other event is accepted.
   def handle_event(_, _, %{assigns: %{current_user: nil}} = socket), do: {:noreply, socket}
 
   def handle_event("go", %{"step" => step}, socket) do
@@ -86,24 +86,27 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
            socket.assigns.current_user
          ) do
       {:ok, _} -> {:noreply, socket |> load() |> assign(:step, 2) |> discover()}
-      {:error, _} -> {:noreply, put_flash(socket, :error, "Revisa el modelo elegido")}
+      {:error, _} -> {:noreply, put_flash(socket, :error, gettext("Check the chosen model"))}
     end
   end
 
-  # Conecta con solo URL + llave: crea la organización y lista sesiones desde WAHA.
+  # Connects with just URL + key: creates the organization and lists sessions from WAHA.
   def handle_event("connect_waha", %{"waha" => params}, socket) do
     attrs = params |> Map.take(~w(waha_url waha_api_key)) |> present()
 
     case upsert(socket.assigns.org, attrs) do
       {:ok, _} -> {:noreply, socket |> load() |> discover()}
-      {:error, _} -> {:noreply, put_flash(socket, :error, "Revisa la URL de WAHA")}
+      {:error, _} -> {:noreply, put_flash(socket, :error, gettext("Check the WAHA URL"))}
     end
   end
 
   def handle_event("pick_session", %{"waha" => %{"waha_session" => session}}, socket) do
     case upsert(socket.assigns.org, %{waha_session: blank_nil(session), report_chat_id: nil}) do
-      {:ok, _} -> {:noreply, socket |> load() |> discover()}
-      {:error, _} -> {:noreply, put_flash(socket, :error, "Esa sesión ya está en uso")}
+      {:ok, _} ->
+        {:noreply, socket |> load() |> discover()}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, gettext("That session is already in use"))}
     end
   end
 
@@ -127,7 +130,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   def handle_event("public_url", %{"public" => %{"base" => base}}, socket),
     do: {:noreply, assign(socket, :webhook_url, webhook_url(base))}
 
-  # Registra el webhook en WAHA con la API ya conectada (reinicia la sesión).
+  # Registers the webhook in WAHA through the connected API (restarts the session).
   def handle_event("setup_webhook", _, %{assigns: %{org: org}} = socket) do
     secret = org.waha_webhook_secret || Base.encode16(:crypto.strong_rand_bytes(32), case: :lower)
     {:ok, org} = upsert(org, %{waha_webhook_secret: secret})
@@ -138,13 +141,16 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
          socket
          |> load()
          |> assign(webhook_ok: true)
-         |> put_flash(:info, "Webhook configurado en WAHA")}
+         |> put_flash(:info, gettext("Webhook configured in WAHA"))}
 
       {:error, reason} ->
         {:noreply,
          socket
          |> load()
-         |> put_flash(:error, "No se pudo configurar en WAHA: #{waha_error(reason)}")}
+         |> put_flash(
+           :error,
+           gettext("Could not configure WAHA: %{reason}", reason: waha_error(reason))
+         )}
     end
   end
 
@@ -154,7 +160,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     {:noreply, socket |> load() |> assign(:new_secret, secret)}
   end
 
-  # ── Datos ──────────────────────────────────────────────────────────────────
+  # ── Data ──────────────────────────────────────────────────────────────────
 
   defp save_org(org, attrs) do
     case upsert(org, attrs) do
@@ -163,18 +169,25 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
 
       {:error, error} ->
         fields = error |> Ash.Error.to_ash_error() |> field_errors()
-        {:error, "No se pudo guardar los datos (#{fields})"}
+        {:error, gettext("Could not save the data (%{fields})", fields: fields)}
     end
   end
 
-  # Sync usa funciones con `!`: un fallo de base de datos llega como excepción.
+  # Sync uses `!` functions: a database failure arrives as an exception.
   defp sync(org) do
     case Sync.run(org) do
-      {:ok, counts} -> {:ok, counts}
-      {:error, reason} -> {:error, "No se pudo sincronizar: #{error_kind(reason)}"}
+      {:ok, counts} ->
+        {:ok, counts}
+
+      {:error, reason} ->
+        {:error, gettext("Could not sync: %{reason}", reason: error_kind(reason))}
     end
   rescue
-    e -> {:error, "No se pudo sincronizar: #{e |> Exception.message() |> String.slice(0, 200)}"}
+    e ->
+      {:error,
+       gettext("Could not sync: %{reason}",
+         reason: e |> Exception.message() |> String.slice(0, 200)
+       )}
   end
 
   defp field_errors(%{errors: errors}) do
@@ -217,7 +230,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     )
   end
 
-  # Lista sesiones (y grupos si ya hay sesión). Si WAHA rechaza, se avisa en el paso.
+  # Lists sessions (and groups if there is a session). If WAHA rejects, the step shows a warning.
   defp discover(%{assigns: %{org: %{waha_url: url, waha_api_key: key} = org}} = socket)
        when is_binary(url) and is_binary(key) do
     creds = %{waha_url: url, waha_api_key: key}
@@ -226,7 +239,8 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
 
     error =
       if sessions == [] and groups == [],
-        do: "WAHA no respondió: revisa la URL, la llave y que tenga permiso de lectura."
+        do:
+          gettext("WAHA did not respond: check the URL, the key and that it has read permission.")
 
     assign(socket, sessions: sessions, groups: groups, waha_error: error)
   end
@@ -243,28 +257,28 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   defp waha_error({:http, status, msg}) when is_binary(msg), do: "HTTP #{status} (#{msg})"
   defp waha_error({:http, status, _}), do: "HTTP #{status}"
   defp waha_error({:http, status}), do: "HTTP #{status}"
-  defp waha_error(_), do: "no se pudo conectar"
+  defp waha_error(_), do: gettext("could not connect")
 
   defp webhook_url(base), do: String.trim_trailing(String.trim(base), "/") <> "/webhooks/waha"
 
-  defp account_error(:invalid_email), do: "Escribe un correo válido."
-  defp account_error(:weak_password), do: "La contraseña necesita al menos 8 caracteres."
-  defp account_error(:mismatch), do: "Las contraseñas no coinciden."
-  defp account_error(_), do: "No se pudo crear la cuenta."
+  defp account_error(:invalid_email), do: gettext("Enter a valid email.")
+  defp account_error(:weak_password), do: gettext("The password needs at least 8 characters.")
+  defp account_error(:mismatch), do: gettext("The passwords don't match.")
+  defp account_error(_), do: gettext("Could not create the account.")
 
-  defp error_kind(:unauthorized), do: "credenciales de Church Metrics rechazadas"
-  defp error_kind(:rate_limited), do: "límite de la API, intenta en un minuto"
+  defp error_kind(:unauthorized), do: gettext("Church Metrics credentials rejected")
+  defp error_kind(:rate_limited), do: gettext("API rate limit, try again in a minute")
   defp error_kind({:http, status, _}), do: "HTTP #{status}"
 
   defp error_kind(%{__exception__: true} = e) when is_struct(e, Req.TransportError),
-    do: "error de red"
+    do: gettext("network error")
 
   defp error_kind(%{__exception__: true} = e),
     do: e |> Exception.message() |> String.slice(0, 200)
 
-  defp error_kind(_), do: "error inesperado"
+  defp error_kind(_), do: gettext("unexpected error")
 
-  # Opciones de un select; conserva el valor actual aunque no venga en la lista.
+  # Select options; keeps the current value even if it isn't in the list.
   defp opts(items, current) do
     items = Enum.map(items, fn %{id: id, name: name} -> {name, id} end)
 
@@ -273,7 +287,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
       else: [{current, current} | items]
   end
 
-  # ── Vista ──────────────────────────────────────────────────────────────────
+  # ── View ──────────────────────────────────────────────────────────────────
 
   @impl true
   def render(assigns) do
@@ -281,9 +295,11 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     <Layouts.app flash={@flash} counts={assigns[:nav_counts] || %{}}>
       <div id="onboarding" class="">
         <header class="mb-8">
-          <h1 class="text-2xl font-semibold tracking-tight">Configura tu bot</h1>
+          <h1 class="text-2xl font-semibold tracking-tight">{gettext("Set up your bot")}</h1>
           <p class="mt-1 text-sm text-base-content/60">
-            Unos pasos, unos minutos. Puedes salir y volver: lo guardado se conserva.
+            {gettext(
+              "A few steps, a few minutes. You can leave and come back: what you saved is kept."
+            )}
           </p>
         </header>
 
@@ -319,7 +335,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
                 "hidden text-xs sm:block",
                 if(@step == n, do: "font-semibold", else: "text-base-content/60")
               ]}>
-                {label}
+                {Gettext.gettext(ReportesCmWeb.Gettext, label)}
               </span>
             </button>
             <span
@@ -346,8 +362,12 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   defp step(%{step: 0} = assigns) do
     ~H"""
     <.heading
-      title="Crea tu cuenta de administrador"
-      hint="Será la única persona que podrá configurar el bot. Elige una contraseña de al menos 8 caracteres."
+      title={gettext("Create your administrator account")}
+      hint={
+        gettext(
+          "This will be the only person who can configure the bot. Choose a password of at least 8 characters."
+        )
+      }
     />
     <.form
       for={%{}}
@@ -361,7 +381,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         id="account_email"
         name="account[email]"
         value=""
-        label="Correo"
+        label={gettext("Email")}
         autocomplete="username"
         required
       />
@@ -370,7 +390,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         id="account_password"
         name="account[password]"
         value=""
-        label="Contraseña"
+        label={gettext("Password")}
         autocomplete="new-password"
         required
       />
@@ -379,7 +399,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         id="account_password_confirmation"
         name="account[password_confirmation]"
         value=""
-        label="Repite la contraseña"
+        label={gettext("Repeat the password")}
         autocomplete="new-password"
         required
       />
@@ -390,9 +410,9 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
       >
         {@account_error}
       </p>
-      <.nav next="Crear cuenta y continuar" />
+      <.nav next={gettext("Create account and continue")} />
     </.form>
-    <%!-- Tras crear la cuenta, este formulario inicia sesión y nos devuelve al asistente. --%>
+    <%!-- After creating the account, this form signs in and brings us back to the wizard. --%>
     <form
       :if={@login}
       id="login-form"
@@ -411,8 +431,12 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   defp step(%{step: 1} = assigns) do
     ~H"""
     <.heading
-      title="Conecta Claude"
-      hint="Claude lee los reportes y saca los números. Crea una llave en console.anthropic.com."
+      title={gettext("Connect Claude")}
+      hint={
+        gettext(
+          "Claude reads the reports and extracts the numbers. Create a key at console.anthropic.com."
+        )
+      }
     />
     <.form for={%{}} as={:ai} id="ai-form" phx-submit="save_ai" class="space-y-5">
       <.input
@@ -420,8 +444,10 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         id="ai_anthropic_api_key"
         name="ai[anthropic_api_key]"
         value=""
-        label="Llave de API"
-        placeholder={if @ai_set?, do: "Ya configurada — vacío para conservar", else: "sk-ant-…"}
+        label={gettext("API key")}
+        placeholder={
+          if @ai_set?, do: gettext("Already configured — leave blank to keep"), else: "sk-ant-…"
+        }
         autocomplete="off"
       />
       <.input
@@ -429,10 +455,10 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         id="ai_anthropic_model"
         name="ai[anthropic_model]"
         value={@model}
-        label="Modelo"
+        label={gettext("Model")}
         options={@models}
       />
-      <.nav next="Guardar y continuar" />
+      <.nav next={gettext("Save and continue")} />
     </.form>
     """
   end
@@ -440,8 +466,8 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   defp step(%{step: 2} = assigns) do
     ~H"""
     <.heading
-      title="Conecta WhatsApp"
-      hint="Solo necesitamos la URL de tu WAHA y su API key; el resto lo eliges de una lista."
+      title={gettext("Connect WhatsApp")}
+      hint={gettext("We only need your WAHA URL and its API key; you pick the rest from a list.")}
     />
     <.form for={%{}} as={:waha} id="waha-form" phx-submit="connect_waha" class="space-y-5">
       <.input
@@ -449,7 +475,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         id="waha_waha_url"
         name="waha[waha_url]"
         value={@org && @org.waha_url}
-        label="URL de WAHA"
+        label={gettext("WAHA URL")}
         placeholder="https://waha.tudominio.com"
       />
       <.input
@@ -457,13 +483,15 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         id="waha_waha_api_key"
         name="waha[waha_api_key]"
         value=""
-        label="API key de WAHA"
-        placeholder={if @org && @org.waha_api_key, do: "Ya configurada — vacío para conservar"}
+        label={gettext("WAHA API key")}
+        placeholder={
+          if @org && @org.waha_api_key, do: gettext("Already configured — leave blank to keep")
+        }
         autocomplete="off"
       />
       <button id="connect-waha" type="submit" class="btn btn-soft btn-primary w-full">
         <.icon name="hero-link" class="size-4" />
-        {if @org && @org.waha_url, do: "Reconectar y cargar listas", else: "Conectar"}
+        {if @org && @org.waha_url, do: gettext("Reconnect and load lists"), else: gettext("Connect")}
       </button>
     </.form>
 
@@ -482,8 +510,8 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           id="waha_waha_session"
           name="waha[waha_session]"
           value={@org.waha_session}
-          label="Sesión de WhatsApp"
-          prompt="Elige una sesión"
+          label={gettext("WhatsApp session")}
+          prompt={gettext("Choose a session")}
           options={opts(Enum.map(@sessions, &%{id: &1, name: &1}), @org.waha_session)}
         />
         <.input
@@ -492,7 +520,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           id="waha_waha_session"
           name="waha[waha_session]"
           value={@org.waha_session}
-          label="Sesión de WhatsApp"
+          label={gettext("WhatsApp session")}
           phx-debounce="blur"
         />
       </.form>
@@ -510,8 +538,8 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           id="waha_report_chat_id"
           name="waha[report_chat_id]"
           value={@org.report_chat_id}
-          label="Grupo donde el bot publica los reportes"
-          prompt="Elige un grupo"
+          label={gettext("Group where the bot posts reports")}
+          prompt={gettext("Choose a group")}
           options={opts(@groups, @org.report_chat_id)}
         />
         <.input
@@ -520,13 +548,14 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           id="waha_report_chat_id"
           name="waha[report_chat_id]"
           value={@org.report_chat_id}
-          label="Chat del grupo (…@g.us)"
+          label={gettext("Group chat (…@g.us)")}
         />
         <p :if={@sessions != []} id="no-groups" class="-mt-2 text-xs text-warning">
-          Este número no está en ningún grupo ahora mismo. Agrégalo en WhatsApp al grupo donde
-          quieres que el bot publique y pulsa «Reconectar y cargar listas», o pega el id del chat a mano.
+          {gettext(
+            "This number is not in any group right now. Add it in WhatsApp to the group where you want the bot to post and press «Reconnect and load lists», or paste the chat id by hand."
+          )}
         </p>
-        <.nav back={1} next="Guardar y continuar" />
+        <.nav back={1} next={gettext("Save and continue")} />
       </.form>
     </div>
     <.nav :if={!(@org && @org.waha_session)} back={1} />
@@ -536,8 +565,12 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   defp step(%{step: 3} = assigns) do
     ~H"""
     <.heading
-      title="Conecta Church Metrics"
-      hint="Con tus credenciales traemos campus, categorías y horarios. Al guardar se sincroniza solo."
+      title={gettext("Connect Church Metrics")}
+      hint={
+        gettext(
+          "With your credentials we bring in campuses, categories and schedules. Saving syncs automatically."
+        )
+      }
     />
     <.form for={%{}} as={:cm} id="cm-form" phx-submit="save_cm" class="space-y-5">
       <div class="grid gap-5 sm:grid-cols-2">
@@ -546,14 +579,14 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           id="cm_name"
           name="cm[name]"
           value={@org && @org.name}
-          label="Nombre de la iglesia"
+          label={gettext("Church name")}
         />
         <.input
           type="select"
           id="cm_timezone"
           name="cm[timezone]"
           value={(@org && @org.timezone) || "America/Mexico_City"}
-          label="Zona horaria"
+          label={gettext("Time zone")}
           options={ReportesCmWeb.TimeZones.options(@org && @org.timezone)}
         />
       </div>
@@ -562,18 +595,20 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         id="cm_cm_email"
         name="cm[cm_email]"
         value={@org && @org.cm_email}
-        label="Correo de Church Metrics"
+        label={gettext("Church Metrics email")}
       />
       <.input
         type="password"
         id="cm_cm_api_key"
         name="cm[cm_api_key]"
         value=""
-        label="API key de Church Metrics"
-        placeholder={if @org && @org.cm_api_key, do: "Ya configurada — vacío para conservar"}
+        label={gettext("Church Metrics API key")}
+        placeholder={
+          if @org && @org.cm_api_key, do: gettext("Already configured — leave blank to keep")
+        }
         autocomplete="off"
       />
-      <.nav back={2} next="Guardar y sincronizar" />
+      <.nav back={2} next={gettext("Save and sync")} />
     </.form>
     """
   end
@@ -581,12 +616,20 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   defp step(%{step: 4} = assigns) do
     ~H"""
     <.heading
-      title="Conecta el webhook"
-      hint="WAHA enviará cada mensaje nuevo a la app, firmado. Lo configuramos por ti con la API."
+      title={gettext("Connect the webhook")}
+      hint={
+        gettext(
+          "WAHA will send every new message to the app, signed. We configure it for you through the API."
+        )
+      }
     />
     <div class="space-y-5">
       <div :if={@sync} id="sync-result" class="rounded-lg bg-success/10 p-3 text-sm text-success">
-        Sincronizado: {@sync.campuses} campus, {@sync.categories} categorías, {@sync.service_times} horarios.
+        {gettext("Synced: %{campuses} campuses, %{categories} categories, %{times} service times",
+          campuses: @sync.campuses,
+          categories: @sync.categories,
+          times: @sync.service_times
+        )}.
       </div>
       <.form for={%{}} as={:public} id="public-form" phx-change="public_url">
         <.input
@@ -594,7 +637,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           id="public_base"
           name="public[base]"
           value={String.replace_suffix(@webhook_url, "/webhooks/waha", "")}
-          label="URL pública de esta app"
+          label={gettext("Public URL of this app")}
           phx-debounce="400"
         />
       </.form>
@@ -606,44 +649,50 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         id="localhost-warning"
         class="rounded-lg bg-warning/10 p-3 text-sm text-warning"
       >
-        Es una dirección local: WAHA no puede alcanzarla. Usa un túnel (ngrok, cloudflared) o tu dominio y pégala arriba.
+        {gettext(
+          "This is a local address: WAHA cannot reach it. Use a tunnel (ngrok, cloudflared) or your domain and paste it above."
+        )}
       </p>
       <p :if={@webhook_ok} id="webhook-ok" class="rounded-lg bg-success/10 p-3 text-sm text-success">
-        Listo: WAHA enviará los mensajes a esa URL.
+        {gettext("Done: WAHA will send messages to that URL.")}
       </p>
       <button
         id="setup-webhook"
         type="button"
         phx-click="setup_webhook"
-        phx-disable-with="Configurando…"
-        data-confirm="WAHA reiniciará la sesión unos segundos al guardar el webhook. ¿Continuar?"
+        phx-disable-with={gettext("Configuring…")}
+        data-confirm={
+          gettext(
+            "WAHA will restart the session for a few seconds when saving the webhook. Continue?"
+          )
+        }
         disabled={!(@org && @org.waha_session)}
         class="btn btn-primary w-full"
       >
         <.icon name="hero-bolt" class="size-4" />
         {if @webhook_ok or (@org && @org.waha_webhook_secret),
-          do: "Volver a configurar el webhook",
-          else: "Configurar webhook en WAHA"}
+          do: gettext("Reconfigure the webhook"),
+          else: gettext("Configure webhook in WAHA")}
       </button>
       <details class="text-sm text-base-content/60">
-        <summary class="cursor-pointer">Prefiero hacerlo a mano</summary>
+        <summary class="cursor-pointer">{gettext("I'd rather do it by hand")}</summary>
         <div class="mt-3 space-y-3">
           <button id="gen-secret" type="button" phx-click="gen_secret" class="btn btn-sm btn-soft">
-            <.icon name="hero-key" class="size-4" /> Generar secreto HMAC
+            <.icon name="hero-key" class="size-4" /> {gettext("Generate HMAC secret")}
           </button>
           <div :if={@new_secret}>
             <code id="new-secret" class="block break-all rounded-lg bg-base-200 p-3">
               {@new_secret}
             </code>
-            <p class="mt-1 text-xs">Cópialo ahora; no volverá a mostrarse.</p>
+            <p class="mt-1 text-xs">{gettext("Copy it now; it won't be shown again.")}</p>
           </div>
           <p>
-            En WAHA → sesión <strong>{(@org && @org.waha_session) || "—"}</strong>
-            → Webhooks: la URL de arriba, evento <code>message</code>, HMAC <code>sha512</code>.
+            {gettext("In WAHA → session")} <strong>{(@org && @org.waha_session) || "—"}</strong>
+            → Webhooks: {gettext("the URL above, event")} <code>message</code>, HMAC <code>sha512</code>.
           </p>
         </div>
       </details>
-      <.nav back={3} next="Continuar" click="go" value={5} />
+      <.nav back={3} next={gettext("Continue")} click="go" value={5} />
     </div>
     """
   end
@@ -654,9 +703,9 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
       <span class="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-success/15 text-success">
         <.icon name="hero-check-badge" class="size-9" />
       </span>
-      <h2 class="text-xl font-semibold">¡Todo listo!</h2>
+      <h2 class="text-xl font-semibold">{gettext("All set!")}</h2>
       <p class="mt-1 text-sm text-base-content/60">
-        Manda un reporte al grupo de WhatsApp para probar el bot.
+        {gettext("Send a report to the WhatsApp group to test the bot.")}
       </p>
     </div>
     <ul id="summary" class="my-6 divide-y divide-base-300 rounded-xl border border-base-300">
@@ -664,7 +713,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         :for={{n, label, _} <- Enum.slice(@steps, 1, 4)}
         class="flex items-center justify-between px-4 py-3 text-sm"
       >
-        <span>{label}</span>
+        <span>{Gettext.gettext(ReportesCmWeb.Gettext, label)}</span>
         <button
           type="button"
           phx-click="go"
@@ -675,12 +724,12 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
             name={if @done[n], do: "hero-check-circle", else: "hero-exclamation-circle"}
             class="size-5"
           />
-          {if @done[n], do: "Listo", else: "Pendiente — completar"}
+          {if @done[n], do: gettext("Done"), else: gettext("Pending — complete")}
         </button>
       </li>
     </ul>
     <.link navigate={~p"/admin/organization"} class="btn btn-soft w-full">
-      Ajustes avanzados
+      {gettext("Advanced settings")}
     </.link>
     """
   end
@@ -704,14 +753,14 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     ~H"""
     <div class="mt-6 flex items-center justify-between">
       <button :if={@back} type="button" phx-click="go" phx-value-step={@back} class="btn btn-ghost">
-        <.icon name="hero-arrow-left" class="size-4" /> Atrás
+        <.icon name="hero-arrow-left" class="size-4" /> {gettext("Back")}
       </button>
       <span :if={!@back} />
       <button
         :if={@next && !@click}
         type="submit"
         class="btn btn-primary"
-        phx-disable-with="Guardando…"
+        phx-disable-with={gettext("Saving…")}
       >
         {@next} <.icon name="hero-arrow-right" class="size-4" />
       </button>

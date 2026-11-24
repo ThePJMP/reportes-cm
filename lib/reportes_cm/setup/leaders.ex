@@ -1,7 +1,7 @@
 defmodule ReportesCm.Setup.Leaders do
   @moduledoc """
-  Búsqueda y fusión de líderes por sus ids de chat y teléfonos. Es el único
-  lugar que modifica esas listas, para no duplicar personas.
+  Lookup and merging of leaders by chat ids and phones. It is the only
+  place that modifies those lists, to avoid duplicate people.
   """
   require Ash.Query
 
@@ -25,8 +25,8 @@ defmodule ReportesCm.Setup.Leaders do
   end
 
   @doc """
-  Autoriza (o restaura) al líder. Si aún no tiene campus, se le asignan los que pidió al
-  escribir por primera vez, y sus mensajes retenidos pasan al flujo normal.
+  Authorizes (or restores) the leader. If they have no campus yet, the ones requested on
+  first contact are assigned, and their held messages enter the normal flow.
   """
   def authorize(%Leader{} = leader) do
     leader = Setup.authorize_leader!(leader, authorize?: false)
@@ -43,7 +43,7 @@ defmodule ReportesCm.Setup.Leaders do
     leader
   end
 
-  @doc "Suma un id (y teléfono) a un líder existente, sin repetir."
+  @doc "Adds an id (and phone) to an existing leader, without repeating."
   def attach(leader, chat_id, phone) do
     Setup.attach_leader_ids!(
       leader,
@@ -55,7 +55,7 @@ defmodule ReportesCm.Setup.Leaders do
     )
   end
 
-  @doc "Pasa los ids y teléfonos de `source` a `target` y borra `source`."
+  @doc "Moves the ids and phones from `source` to `target` and deletes `source`."
   def merge(%Leader{id: id}, %Leader{id: id} = target), do: target
 
   def merge(source, target) do

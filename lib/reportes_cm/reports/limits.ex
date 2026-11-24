@@ -1,8 +1,8 @@
 defmodule ReportesCm.Reports.Limits do
   @moduledoc """
-  Topes antes de llamar a Claude (lo que gasta tokens). Solo cuentan los reportes que
-  llegaron a Claude (`input_tokens > 0`); la plantilla reconocida es gratis. Ventana: 24 h.
-  Configurable con `config :reportes_cm, #{inspect(__MODULE__)}, max_chars:, leader_daily:, org_daily_tokens:`.
+  Limits before calling Claude (what spends tokens). Only reports that
+  reached Claude count (`input_tokens > 0`); a recognized template is free. Window: 24 h.
+  Configurable with `config :reportes_cm, #{inspect(__MODULE__)}, max_chars:, leader_daily:, org_daily_tokens:`.
   """
   import Ecto.Query
 
@@ -34,7 +34,7 @@ defmodule ReportesCm.Reports.Limits do
   end
 
   defp org_tokens(org_id) do
-    # `sum` devuelve Decimal; comparado con un entero siempre sería «mayor».
+    # `sum` returns a Decimal; compared with an integer it would always be "greater".
     ReportesCm.Repo.one(
       from r in "reports",
         where: r.organization_id == type(^org_id, :binary_id) and r.inserted_at > ^since(),

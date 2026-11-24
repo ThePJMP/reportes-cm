@@ -14,7 +14,7 @@ defmodule ReportesCm.ChurchMetrics.CampusesTest do
     %{org: organization!()}
   end
 
-  # Responde 201 con un id por POST y registra cada petición.
+  # Answers 201 with an id per POST and records each request.
   defp stub_cm(fail_on \\ nil) do
     test_pid = self()
 

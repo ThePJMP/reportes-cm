@@ -16,12 +16,12 @@ defmodule ReportesCm.Setup.Category do
       change set_attribute(:active, false)
     end
 
-    # Cómo cuentan las métricas esta categoría (lo elige el admin; la sincronización no lo toca).
+    # How metrics count this category (chosen by the admin; the sync leaves it alone).
     update :classify do
       accept [:metric, :supervision]
     end
 
-    # Cómo la llaman los líderes en sus reportes (el bot entiende estos nombres).
+    # What leaders call it in their reports (the bot understands these names).
     update :set_synonyms do
       accept [:synonyms]
     end
@@ -70,13 +70,13 @@ defmodule ReportesCm.Setup.Category do
     attribute :name, :string, allow_nil?: false, public?: true
     attribute :kind, :string, public?: true
     attribute :format, :string, public?: true
-    # Categoría padre en Church Metrics: agrupa a las hijas y no admite valores propios.
+    # Parent category in Church Metrics: groups its children and takes no values of its own.
     attribute :parent_cm_id, :integer, public?: true
 
-    # Cómo cuenta en las métricas (lo elige el admin; la sincronización no lo toca):
-    # :suma = suma a la asistencia, :total = ya es la asistencia completa, :none/nil = no cuenta.
+    # How it counts in metrics (chosen by the admin; the sync leaves it alone):
+    # :suma = adds to attendance, :total = already the full attendance, :none/nil = does not count.
     attribute :metric, :atom, public?: true, constraints: [one_of: [:suma, :total, :none]]
-    # Su valor mide la supervisión de la reunión (alimenta «sin supervisión constante»).
+    # Its value measures meeting supervision (feeds "without constant supervision").
     attribute :supervision, :boolean, allow_nil?: false, default: false, public?: true
 
     attribute :synonyms, {:array, :string}, allow_nil?: false, default: [], public?: true
@@ -94,8 +94,8 @@ defmodule ReportesCm.Setup.Category do
   end
 
   @doc """
-  Las categorías que guardan valores: se descartan las padre (las que otra tiene como
-  `parent_cm_id`), que Church Metrics calcula. Una "Attendance" sin hijas sí es hoja.
+  Categories that hold values: parents (those another category lists as
+  `parent_cm_id`) are dropped, since Church Metrics computes them. An "Attendance" without children is a leaf.
   """
   def leaves(categories) do
     parents = MapSet.new(for c <- categories, c.parent_cm_id, do: c.parent_cm_id)

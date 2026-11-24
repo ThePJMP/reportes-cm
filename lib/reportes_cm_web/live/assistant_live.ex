@@ -1,12 +1,12 @@
 defmodule ReportesCmWeb.AssistantLive do
-  @moduledoc "Chat del asistente de métricas para admins y pastores. El historial persiste por usuario."
+  @moduledoc "Metrics assistant chat for admins and pastors. History persists per user."
   use ReportesCmWeb, :live_view
 
   on_mount {ReportesCmWeb.LiveUserAuth, :live_user_required}
 
   alias ReportesCm.Assistant
 
-  # Mensajes que se muestran al abrir y que se envían como contexto al modelo.
+  # Messages shown on open and sent to the model as context.
   @history 50
   @context 12
 
@@ -71,14 +71,17 @@ defmodule ReportesCmWeb.AssistantLive do
   def handle_async(:ask, {:exit, _}, socket),
     do: {:noreply, assign(socket, pending?: false, error: error_text(:crash))}
 
-  defp error_text(:user_daily), do: "Llegaste al límite de preguntas de hoy. Vuelve mañana."
-  defp error_text(:global_monthly), do: "El asistente alcanzó su límite mensual de uso."
+  defp error_text(:user_daily),
+    do: gettext("You've reached today's question limit. Come back tomorrow.")
+
+  defp error_text(:global_monthly),
+    do: gettext("The assistant has reached its monthly usage limit.")
 
   defp error_text(:iteration_cap),
-    do: "La pregunta necesitó demasiados pasos. Prueba con una más concreta."
+    do: gettext("The question needed too many steps. Try a more specific one.")
 
-  defp error_text({:anthropic, :no_api_key}), do: "El asistente no está configurado todavía."
-  defp error_text(_), do: "No pude responder ahora. Intenta de nuevo en un momento."
+  defp error_text({:anthropic, :no_api_key}), do: gettext("The assistant isn't configured yet.")
+  defp error_text(_), do: gettext("I couldn't answer right now. Please try again in a moment.")
 
   @impl true
   def render(assigns) do
@@ -87,8 +90,8 @@ defmodule ReportesCmWeb.AssistantLive do
       flash={@flash}
       active={:assistant}
       admin={@current_user.admin}
-      title="Asistente"
-      subtitle="Pregunta por las métricas de tus campus"
+      title={gettext("Assistant")}
+      subtitle={gettext("Ask about your campuses' metrics")}
     >
       <div
         id="messages"
@@ -96,7 +99,7 @@ defmodule ReportesCmWeb.AssistantLive do
         class="space-y-3"
       >
         <div id="messages-empty" class="hidden text-sm text-base-content/60 only:block">
-          Aún no hay mensajes. Prueba: «¿Cómo van mis campus esta semana?»
+          {gettext("No messages yet. Try: \"How are my campuses doing this week?\"")}
         </div>
         <div
           :for={{id, m} <- @streams.messages}
@@ -114,7 +117,7 @@ defmodule ReportesCmWeb.AssistantLive do
       </div>
 
       <p :if={@pending?} id="assistant-pending" class="text-sm text-base-content/60">
-        Consultando…
+        {gettext("Thinking…")}
       </p>
       <p
         :if={@error}
@@ -131,12 +134,12 @@ defmodule ReportesCmWeb.AssistantLive do
           name="question"
           id="assistant-question"
           value={@form[:question].value}
-          placeholder="Escribe tu pregunta"
+          placeholder={gettext("Type your question")}
           autocomplete="off"
           class="input input-bordered flex-1"
         />
         <button type="submit" id="assistant-send" class="btn btn-primary" disabled={@pending?}>
-          Enviar
+          {gettext("Send")}
         </button>
       </.form>
     </Layouts.app>

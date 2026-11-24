@@ -1,9 +1,9 @@
 defmodule ReportesCm.WhatsApp.Webhook do
-  @moduledoc "Firma HMAC y lectura de los eventos de WAHA. Puro."
+  @moduledoc "HMAC signature and parsing of WAHA events. Pure."
 
   alias ReportesCm.WhatsApp.Webhook.{Message, Photo}
 
-  @doc "HMAC sha512 (hex) del cuerpo crudo con el secreto de la organización."
+  @doc "HMAC sha512 (hex) of the raw body with the organization's secret."
   def verify(raw_body, signature, secret)
       when is_binary(signature) and is_binary(raw_body) and is_binary(secret) do
     expected = :crypto.mac(:hmac, :sha512, secret, raw_body) |> Base.encode16(case: :lower)
@@ -15,7 +15,7 @@ defmodule ReportesCm.WhatsApp.Webhook do
 
   def verify(_raw_body, _signature, _secret), do: {:error, :invalid_signature}
 
-  @doc "Un mensaje de texto ajeno → `{:ok, %Message{}}`; todo lo demás → `:ignore`."
+  @doc "A text message from someone else → `{:ok, %Message{}}`; anything else → `:ignore`."
   def parse(%{"event" => "message", "session" => session, "payload" => %{} = payload})
       when is_binary(session) do
     with false <- payload["fromMe"] == true,
@@ -41,7 +41,7 @@ defmodule ReportesCm.WhatsApp.Webhook do
 
   def parse(_), do: :ignore
 
-  @doc "Una imagen ajena (WAHA debe tener la descarga de medios activa) → `{:ok, %Photo{}}`; todo lo demás → `:ignore`."
+  @doc "An image from someone else (WAHA must have media download enabled) → `{:ok, %Photo{}}`; anything else → `:ignore`."
   def parse_photo(%{"event" => "message", "session" => session, "payload" => %{} = payload})
       when is_binary(session) do
     with false <- payload["fromMe"] == true,

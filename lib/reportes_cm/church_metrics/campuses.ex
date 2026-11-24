@@ -1,18 +1,18 @@
 defmodule ReportesCm.ChurchMetrics.Campuses do
   @moduledoc """
-  Alta y baja de campus desde este sistema, subiéndolos a Church Metrics. CM sigue
-  siendo la fuente del nombre y el estado: lo que se cambie allá llega con la
-  sincronización; aquí solo se crean campus nuevos y se desactivan.
+  Creating and deactivating campuses from this system, pushing them to Church Metrics. CM remains
+  the source of name and status: what changes there arrives with the
+  sync; here we only create new campuses and deactivate them.
   """
   alias ReportesCm.ChurchMetrics.Client
   alias ReportesCm.Setup
 
   @doc """
-  Crea el campus y su service time en CM y los guarda aquí.
-  `attrs`: `name`, `day_of_week` (0 = domingo), `time_of_day` ("20:00") y `timezone`.
+  Creates the campus and its service time in CM and stores them here.
+  `attrs`: `name`, `day_of_week` (0 = Sunday), `time_of_day` ("20:00") and `timezone`.
 
-  Si CM crea el campus pero falla el service time, el campus se guarda igual y
-  devuelve `{:error, {:service_time, campus, reason}}` (si no, quedaría invisible aquí).
+  If CM creates the campus but the service time fails, the campus is still saved and
+  `{:error, {:service_time, campus, reason}}` is returned (otherwise it would be invisible here).
   """
   def create(org, attrs) do
     with {:ok, name, day, time, tz} <- validate(attrs),
@@ -34,14 +34,14 @@ defmodule ReportesCm.ChurchMetrics.Campuses do
     end
   end
 
-  @doc "Desactiva el campus en CM y aquí."
+  @doc "Deactivates the campus in CM and here."
   def deactivate(org, campus) do
     with {:ok, _} <- Client.update(creds(org), :campuses, campus.cm_id, %{active: false}) do
       {:ok, Ash.update!(campus, %{}, action: :deactivate, authorize?: false)}
     end
   end
 
-  @doc "CM solo acepta «Current» el domingo; jueves a sábado cuentan para el domingo siguiente."
+  @doc "CM only accepts 'Current' on Sunday; Thursday to Saturday count toward the following Sunday."
   def relation_to_sunday(0), do: "Current"
   def relation_to_sunday(day) when day in 1..3, do: "After"
   def relation_to_sunday(_day), do: "Before"
@@ -91,7 +91,7 @@ defmodule ReportesCm.ChurchMetrics.Campuses do
 
   defp validate(_), do: {:error, :invalid}
 
-  # El slug es el código corto de CM: «GP 042 SM 22» → «GP042SM22».
+  # The slug is CM's short code: "GP 042 SM 22" → "GP042SM22".
   defp slug(name),
     do: name |> String.upcase() |> String.replace(~r/[^A-Z0-9]/u, "") |> String.slice(0, 20)
 

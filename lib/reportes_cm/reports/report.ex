@@ -1,5 +1,5 @@
 defmodule ReportesCm.Reports.Report do
-  @moduledoc "Un mensaje de WhatsApp recibido y lo que se hizo con él."
+  @moduledoc "A received WhatsApp message and what was done with it."
   use Ash.Resource,
     otp_app: :reportes_cm,
     domain: ReportesCm.Reports,
@@ -17,7 +17,7 @@ defmodule ReportesCm.Reports.Report do
       primary? true
       accept [:organization_id, :message_id, :chat_id, :sender, :text, :received_at]
 
-      # El job se encola en la misma transacción: o hay reporte y job, o ninguno.
+      # The job is enqueued in the same transaction: either report and job both exist, or neither.
       change after_action(fn _changeset, report, _context ->
                case Oban.insert(
                       ReportesCm.Reports.Workers.ParseReport.new(%{report_id: report.id})
@@ -28,14 +28,14 @@ defmodule ReportesCm.Reports.Report do
              end)
     end
 
-    # Mensaje de alguien aún no autorizado: se guarda sin job (no se lee ni se gasta IA)
-    # hasta que un admin lo autorice.
+    # Message from someone not yet authorized: stored without a job (not read, no AI spent)
+    # until an admin authorizes them.
     create :hold do
       accept [:organization_id, :message_id, :chat_id, :sender, :text, :received_at]
       change set_attribute(:status, :held)
     end
 
-    # Al autorizar a quien lo mandó: pasa al flujo normal (se lee y se publica).
+    # On authorizing the sender: moves to the normal flow (read and published).
     update :release do
       require_atomic? false
       change set_attribute(:status, :received)
@@ -70,7 +70,16 @@ defmodule ReportesCm.Reports.Report do
       default: :received,
       public?: true,
       constraints: [
-        one_of: [:received, :held, :parsed, :posted, :needs_review, :ignored, :failed]
+        one_of: [
+          :received,
+          :held,
+          :parsed,
+          :posted,
+          :needs_review,
+          :needs_confirmation,
+          :ignored,
+          :failed
+        ]
       ]
 
     attribute :extraction, :map, public?: true

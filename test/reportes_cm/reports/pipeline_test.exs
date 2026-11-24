@@ -23,18 +23,18 @@ defmodule ReportesCm.Reports.PipelineTest do
   alias ReportesCm.WhatsApp.Waha
   alias ReportesCm.WhatsApp.Webhook.Message
 
-  # Jueves 20 nov 2026, 21:30 en Cancún.
+  # Thursday 20 Nov 2026, 21:30 in Cancún.
   @received_at ~U[2026-11-21 03:30:00Z]
 
   setup do
     Req.Test.set_req_test_to_shared()
     on_exit(&Req.Test.set_req_test_to_private/0)
 
-    org = demo_network!()
+    org = demo_network!(%{language: "es"})
     %{org: org, ids: category_ids()}
   end
 
-  # Un texto que el parser determinista no reconoce, para ejercitar el camino de Claude.
+  # A text the deterministic parser does not recognize, to exercise the Claude path.
   defp free_form(text), do: text <> "\nBendiciones, 3 pendientes"
 
   defp receive!(org, text) do
@@ -455,29 +455,206 @@ defmodule ReportesCm.Reports.PipelineTest do
     assert reloaded.review["error"] =~ "credit balance"
   end
 
-  test "a correction only overwrites the categories it mentions", %{org: org, ids: ids} do
-    stub_claude(%{
-      "is_report" => true,
-      "is_correction" => true,
-      "groups" => [
-        %{
-          "group" => "SG 518",
-          "date" => nil,
-          "roles" => %{"joven" => 7},
-          "unknown_roles" => [],
-          "total" => nil
+  describe "a correction" do
+    defp correction(group) do
+      %{
+        "is_report" => true,
+        "is_correction" => true,
+        "groups" => [Map.merge(base_group(), group)]
+      }
+    end
+
+    defp base_group,
+      do: %{
+        "group" => "SG 518",
+        "date" => nil,
+        "roles" => %{"joven" => 7},
+        "unknown_roles" => [],
+        "total" => nil
+      }
+
+    defp publish!(org, text) do
+      report = receive!(org, text)
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+      :ok = perform_job(PublishReport, %{"report_id" => report.id})
+      report
+    end
+
+    test "only overwrites the categories it mentions and says what changed", %{org: org, ids: ids} do
+      stub_cm()
+      stub_waha()
+      publish!(org, "Reporte de asistencia SG 518\n2 líderes\n5 jóvenes")
+      _ = cm_posts()
+
+      stub_claude(correction(%{}))
+      report = publish!(org, "Perdón, en SG 518 eran 7 jóvenes")
+
+      jovenes = ids.jovenes
+      assert [%{"category_id" => ^jovenes, "value" => 7, "replaces" => true}] = cm_posts()
+      assert reload(report).status == :posted
+
+      assert_received {:waha, _, %{"text" => "✏️" <> _ = text}}
+      assert text =~ "5 → 7"
+    end
+
+    test "with no previous report it is not published and the leader is told", %{org: org} do
+      stub_cm()
+      stub_waha()
+      stub_claude(correction(%{}))
+
+      report = receive!(org, "Perdón, en SG 518 eran 7 jóvenes")
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+
+      assert reload(report).status == :needs_review
+      assert records(report) == []
+      assert cm_posts() == []
+      assert_received {:waha, _, %{"text" => text}}
+      assert text =~ "Envíalo completo"
+    end
+  end
+
+  describe "an outlier value" do
+    setup %{org: org, ids: ids} do
+      # Five prior weeks of ~5 jóvenes at SG 518.
+      for {v, i} <- Enum.with_index([5, 4, 6, 5, 5]) do
+        ReportesCm.Reports.CmRecord
+        |> Ash.Changeset.for_create(:upsert, %{
+          organization_id: org.id,
+          cm_id: 9000 + i,
+          campus_cm_id: 518,
+          category_cm_id: ids.jovenes,
+          service_at: DateTime.new!(Date.add(~D[2026-11-12], -7 * i), ~T[15:00:00]),
+          week_reference: 2700 - i,
+          value: v
+        })
+        |> Ash.create!(authorize?: false)
+      end
+
+      stub_cm()
+      stub_waha()
+      %{text: text, extraction: extraction} = report(5)
+
+      extraction =
+        update_in(
+          extraction,
+          ["groups", Access.at(0)],
+          &%{&1 | "roles" => %{&1["roles"] | "joven" => 50}, "total" => 55}
+        )
+
+      stub_claude(extraction)
+      %{report: receive!(org, free_form(text))}
+    end
+
+    test "is held, nothing is published, and the leader is asked", %{report: report} do
+      assert :ok = perform_job(ParseReport, %{"report_id" => report.id})
+
+      report = reload(report)
+      assert report.status == :needs_confirmation
+      assert records(report) == []
+      assert cm_posts() == []
+      assert_received {:waha, _, %{"text" => "⚠️" <> _ = text}}
+      assert text =~ "50"
+    end
+
+    test "«sí» publishes it directly without calling Claude again", %{org: org, report: report} do
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+
+      Req.Test.stub(Anthropic, fn _ -> flunk("no debe volver a llamar a Claude") end)
+
+      reply = %Message{
+        session: org.waha_session,
+        message_id: "msg-si",
+        chat_id: report.chat_id,
+        sender: report.sender,
+        text: "Sí",
+        received_at: @received_at
+      }
+
+      assert :confirmed = Reports.confirm_pending(org, reply)
+      assert_enqueued(worker: ParseReport, args: %{"report_id" => report.id})
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+      :ok = perform_job(PublishReport, %{"report_id" => report.id})
+
+      assert reload(report).status == :posted
+      assert Enum.any?(cm_posts(), &(&1["value"] == 50))
+    end
+
+    test "a stray «sí» or a long message confirms nothing", %{org: org, report: report} do
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+
+      msg = fn text ->
+        %Message{
+          session: org.waha_session,
+          message_id: "m",
+          chat_id: report.chat_id,
+          sender: "x",
+          text: text,
+          received_at: @received_at
         }
-      ]
-    })
+      end
 
-    stub_cm()
-    stub_waha()
+      assert :none = Reports.confirm_pending(org, msg.("sí pero mejor lo reviso con el pastor"))
+      assert :none = Reports.confirm_pending(org, msg.("hola"))
+      assert reload(report).status == :needs_confirmation
+    end
+  end
 
-    report = receive!(org, "Perdón, en SG 518 eran 7 jóvenes")
-    :ok = perform_job(ParseReport, %{"report_id" => report.id})
-    :ok = perform_job(PublishReport, %{"report_id" => report.id})
+  describe "notes" do
+    setup %{org: org} do
+      %{text: text, extraction: extraction} = report(5)
+      extraction = put_in(extraction, ["groups", Access.at(0), "notes"], "Vino una visita")
+      stub_claude(extraction)
+      stub_waha()
+      test_pid = self()
 
-    jovenes = ids.jovenes
-    assert [%{"category_id" => ^jovenes, "value" => 7, "replaces" => true}] = cm_posts()
+      Req.Test.stub(Client, fn conn ->
+        {:ok, raw, conn} = Plug.Conn.read_body(conn)
+        body = Jason.decode!(raw)
+        send(test_pid, {:cm_path, conn.request_path, body})
+        conn |> Plug.Conn.put_status(201) |> Req.Test.json(%{"id" => 1})
+      end)
+
+      %{report: receive!(org, free_form(text))}
+    end
+
+    defp run!(report) do
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+      :ok = perform_job(PublishReport, %{"report_id" => report.id})
+    end
+
+    test "are not sent unless the organization turns them on", %{report: report} do
+      run!(report)
+      refute_received {:cm_path, "/api/v1/notes.json", _}
+    end
+
+    test "are sent once the report is published", %{org: org, report: report} do
+      org |> Ash.update!(%{publish_notes: true}, authorize?: false)
+      run!(report)
+
+      assert_received {:cm_path, "/api/v1/notes.json",
+                       %{"text" => "Vino una visita", "campus_id" => 518}}
+    end
+
+    test "are not sent for an unpublished report", %{org: org, report: report} do
+      org |> Ash.update!(%{publish_notes: true}, authorize?: false)
+
+      unknown = %{
+        "is_report" => true,
+        "groups" => [
+          %{
+            "group" => "Grupo inexistente",
+            "date" => nil,
+            "roles" => %{"joven" => 3},
+            "unknown_roles" => [],
+            "total" => nil,
+            "notes" => "Vino una visita"
+          }
+        ]
+      }
+
+      stub_claude(unknown)
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+      refute_received {:cm_path, _, _}
+    end
   end
 end

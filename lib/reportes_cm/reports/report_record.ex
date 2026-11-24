@@ -1,5 +1,5 @@
 defmodule ReportesCm.Reports.ReportRecord do
-  @moduledoc "Un valor (categoría) de un reporte, pendiente o ya publicado en Church Metrics."
+  @moduledoc "A value (category) of a report, pending or already published to Church Metrics."
   use Ash.Resource,
     otp_app: :reportes_cm,
     domain: ReportesCm.Reports,

@@ -1,5 +1,5 @@
 defmodule ReportesCmWeb.CacheBodyReader do
-  @moduledoc "Guarda el cuerpo crudo del webhook de WAHA: la firma se calcula sobre esos bytes."
+  @moduledoc "Stores the raw body of the WAHA webhook: the signature is computed over those bytes."
 
   def read_body(conn, opts) do
     {:ok, body, conn} = Plug.Conn.read_body(conn, opts)

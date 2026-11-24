@@ -1,14 +1,15 @@
 defmodule ReportesCm.Reports.Workers.PublishReport do
   @moduledoc """
-  Publica en Church Metrics solo los registros pendientes. Cuando todos quedan
-  `:posted`, el reporte pasa a `:posted` y se contesta en el grupo.
+  Publishes to Church Metrics only the pending records. When all are
+  `:posted`, the report becomes `:posted` and a reply goes to the group.
   """
+  use Gettext, backend: ReportesCmWeb.Gettext
   use Oban.Worker, queue: :default, max_attempts: 10
 
   require Logger
 
   alias ReportesCm.ChurchMetrics.Client
-  alias ReportesCm.Reports.{Mapping, Reply, Report}
+  alias ReportesCm.Reports.{Checks, Lang, Mapping, Notes, Reply, Report}
   alias ReportesCm.Setup.Leaders
   alias ReportesCm.WhatsApp.Waha
 
@@ -30,7 +31,7 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
     end
   end
 
-  # Agotados los reintentos: queda `:failed` (visible al admin) y se avisa al líder.
+  # Retries exhausted: it becomes `:failed` (visible to the admin) and the leader is notified.
   defp fail(report, {:error, reason}) do
     Logger.error("No se pudo publicar el reporte #{report.id}: #{inspect(reason)}")
 
@@ -41,7 +42,12 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
     send_text(
       report,
       report.chat_id,
-      "No pude publicar tu reporte en Church Metrics. Un admin lo revisará.",
+      Lang.run(report.organization, fn ->
+        dgettext(
+          "bot",
+          "I could not publish your report to Church Metrics. An admin will review it."
+        )
+      end),
       report.message_id
     )
 
@@ -104,6 +110,7 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
     )
 
     correction? = report.extraction["is_correction"] == true
+    publish_notes(report, mapping)
 
     report.records
     |> Enum.group_by(&{&1.campus_cm_id, &1.date})
@@ -112,21 +119,58 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
         campus: Enum.find(mapping.campuses, &(&1.cm_id == campus_cm_id)),
         date: date,
         values: Map.new(records, &{&1.category_cm_id, &1.value}),
-        correction?: correction?
+        correction?: correction?,
+        previous:
+          if(correction?,
+            do: Checks.previous_values(report.organization, report.id, campus_cm_id, date),
+            else: %{}
+          )
       }
 
-      send_text(report, report.chat_id, Reply.captured(resolution, mapping), report.message_id)
+      send_text(
+        report,
+        report.chat_id,
+        Lang.run(report.organization, fn -> Reply.captured(resolution, mapping) end),
+        report.message_id
+      )
+
       announce(report, resolution, mapping)
     end)
   end
 
-  # Si el líder reportó por privado, el resumen también se publica en el grupo.
+  # Optional per organization; a failure is only logged (the report is already published).
+  defp publish_notes(%{organization: %{publish_notes: true} = org} = report, mapping) do
+    creds = %{email: org.cm_email, api_key: org.cm_api_key}
+
+    for %{"campus_cm_id" => cm_id, "date" => date, "text" => text} <-
+          get_in(report.review || %{}, ["notes"]) || [],
+        %{time_of_day: tod} = campus when not is_nil(tod) <-
+          [Enum.find(mapping.campuses, &(&1.cm_id == cm_id))] do
+      case Notes.publish(creds, campus, Date.from_iso8601!(date), text) do
+        :ok ->
+          :ok
+
+        {:error, reason} ->
+          Logger.warning("No se pudo publicar la nota (#{cm_id}): #{inspect(reason)}")
+      end
+    end
+  end
+
+  defp publish_notes(_report, _mapping), do: :ok
+
+  # If the leader reported privately, the summary is also published in the group.
   defp announce(%{organization: org, chat_id: chat_id} = report, resolution, mapping) do
     group = org.report_chat_id
 
     if group && group != chat_id do
       name = Leaders.find_by_chat(org.id, chat_id) |> then(&(&1 && &1.name))
-      send_text(report, group, Reply.group(resolution, mapping, name), nil)
+
+      send_text(
+        report,
+        group,
+        Lang.run(org, fn -> Reply.group(resolution, mapping, name) end),
+        nil
+      )
     end
   end
 

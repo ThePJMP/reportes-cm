@@ -1,5 +1,5 @@
 defmodule ReportesCm.Assistant.Message do
-  @moduledoc "Historial del chat del asistente: un hilo continuo por usuario."
+  @moduledoc "Assistant chat history: one continuous thread per user."
   use Ash.Resource,
     otp_app: :reportes_cm,
     domain: ReportesCm.Assistant,

@@ -20,7 +20,7 @@ defmodule ReportesCmWeb.WahaWebhookControllerTest do
   alias ReportesCm.WebhookEvents, as: Events
 
   setup do
-    org = organization!()
+    org = organization!(%{language: "es"})
     %{org: org}
   end
 

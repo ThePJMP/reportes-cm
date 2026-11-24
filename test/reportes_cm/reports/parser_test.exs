@@ -30,7 +30,7 @@ defmodule ReportesCm.Reports.ParserTest do
     assert g["total"] == nil
   end
 
-  test "saludo, campus pegado, paréntesis y total" do
+  test "greeting, attached campus, parentheses and total" do
     g =
       group(
         "Buenas noches.\n\nReporte de asistencia de SG221 \n\n2 líderes \n1 supervisora \n10 jóvenes\n1 invitado (amigo de Marco)\n\nTotal 14 jóvenes"
@@ -41,13 +41,13 @@ defmodule ReportesCm.Reports.ParserTest do
     assert g["total"] == 14
   end
 
-  test "formato «Rol: n» y sin campus" do
+  test "\"Role: n\" format and no campus" do
     g = group("Líderes: 2\nJóvenes - 4")
     assert g["group"] == nil
     assert g["roles"] == %{"lider" => 2, "joven" => 4}
   end
 
-  test "mensajes reales: saludo en la línea, bullets y «N en total»" do
+  test "real messages: inline greeting, bullets and \"N en total\"" do
     g = group("Buenas noches SG 221\n● 2 líderes\n● 2 jóvenes\n\n■ Total: 4 personas")
     assert g["group"] == "SG 221" and g["total"] == 4
 
@@ -55,16 +55,16 @@ defmodule ReportesCm.Reports.ParserTest do
     assert g["total"] == 11
   end
 
-  test "un encabezado con campus desconocido no se ignora" do
+  test "a header with an unknown campus is not ignored" do
     assert Parser.parse("Buenas noches, reporte de HSG 232:\n1 líder", @mapping) == :fallback
   end
 
-  test "el campus SG 22 no se confunde con SG 221" do
+  test "campus SG 22 is not confused with SG 221" do
     assert group("SG 22\n1 líder")["group"] == "SG 22"
     assert group("SG 221\n1 líder")["group"] == "SG 221"
   end
 
-  test "las líneas sin cifras se guardan como nota, sin IA" do
+  test "lines without figures are stored as a note, no AI" do
     assert {:ok, %{"groups" => [%{"notes" => "Hoy llovió mucho\nVino visita de otra iglesia"}]}} =
              Parser.parse(
                "SG 518\n2 líderes\nHoy llovió mucho\nVino visita de otra iglesia",
@@ -74,7 +74,7 @@ defmodule ReportesCm.Reports.ParserTest do
     assert {:ok, %{"groups" => [%{"notes" => nil}]}} = Parser.parse("SG 518\n2 líderes", @mapping)
   end
 
-  test "cae a Claude ante lo que no reconoce" do
+  test "falls back to Claude on what it does not recognize" do
     for text <- [
           "SG 518\n2 líderes\n3 apoyos",
           "SG 518\nCJ 221\n2 líderes",

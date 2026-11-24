@@ -1,7 +1,7 @@
 defmodule ReportesCmWeb.Plugs.RequireSetup do
   @moduledoc """
-  Primer arranque: mientras no exista un administrador, la entrada (`/` e inicio de
-  sesión) lleva al asistente de configuración. El resto de rutas ya redirige a sign-in.
+  First boot: while no administrator exists, the entry points (`/` and sign-in)
+  lead to the setup wizard. The other routes already redirect to sign-in.
   """
   import Plug.Conn
 

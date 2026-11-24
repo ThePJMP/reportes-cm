@@ -27,7 +27,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLiveTest do
   test "admin creates the organization; secrets are never rendered back", %{conn: conn} do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/organization")
-    assert has_element?(view, "#waha_api_key-status", "Sin configurar")
+    assert has_element?(view, "#waha_api_key-status", "Not configured")
     refute has_element?(view, "#sync-org")
 
     html =
@@ -47,7 +47,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLiveTest do
       )
       |> render_submit()
 
-    assert has_element?(view, "#waha_api_key-status", "Configurada")
+    assert has_element?(view, "#waha_api_key-status", "Configured")
     assert has_element?(view, "#sync-org")
     refute html =~ "waha-secreta-1"
     refute html =~ "hmac-secreto-1"
@@ -56,7 +56,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLiveTest do
     assert org.waha_session == "default"
     assert org.waha_api_key == "waha-secreta-1"
 
-    # Vacío conserva la llave y permite editar el resto.
+    # Blank keeps the key and allows editing the rest.
     view |> form("#org-form", org: %{name: "Otra", waha_api_key: ""}) |> render_submit()
     [org] = Ash.read!(Organization)
     assert org.name == "Otra"
@@ -74,6 +74,27 @@ defmodule ReportesCmWeb.Admin.OrganizationLiveTest do
 
     view |> form("#org-form", org: %{summary_day: ""}) |> render_submit()
     assert [%{summary_day: nil}] = Ash.read!(Organization, authorize?: false)
+  end
+
+  test "admin tunes the correction window and the outlier check", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+    assert {org.correction_window_days, org.outlier_factor, org.outlier_min_weeks} == {7, 3, 4}
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/organization")
+
+    view
+    |> form("#org-form",
+      org: %{correction_window_days: "3", outlier_factor: "5", outlier_min_weeks: "6"}
+    )
+    |> render_submit()
+
+    assert [%{correction_window_days: 3, outlier_factor: 5, outlier_min_weeks: 6}] =
+             Ash.read!(Organization, authorize?: false)
+
+    # Blank keeps what is saved.
+    view |> form("#org-form", org: %{correction_window_days: ""}) |> render_submit()
+    assert [%{correction_window_days: 3}] = Ash.read!(Organization, authorize?: false)
   end
 
   test "discover fills the session and group selectors from WAHA", %{conn: conn} do

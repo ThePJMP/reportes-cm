@@ -1,5 +1,5 @@
 defmodule ReportesCm.Reports.Workers.PurgeHeld do
-  @moduledoc "Cron diario: borra los mensajes retenidos de quien nunca fue autorizado (7 días)."
+  @moduledoc "Daily cron: deletes held messages from anyone never authorized (7 days)."
   use Oban.Worker, queue: :default, max_attempts: 1
 
   import Ecto.Query

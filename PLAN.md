@@ -1,202 +1,201 @@
-# Plan — Bot de reportes por WhatsApp → Church Metrics (AI for Church Hackathon 2026)
+# Plan — WhatsApp reports bot → Church Metrics (AI for Church Hackathon 2026)
 
-> Nombre provisional del proyecto: `reportes-cm`.
-> Categoría: **Operaciones y administración**. Entrega: **viernes 27 nov, 11:59 PM ET**.
+> Provisional project name: `reportes-cm`.
+> Category: **Operations and administration**. Deadline: **Friday Nov 27, 11:59 PM ET**.
+> Note: this is the original plan; the current flow (private reports, authorized leaders, photos) is in `docs/PLAN_PRIVADO.md` and `docs/HANDOFF.md`.
 
-## 1. El problema
+## 1. The problem
 
-Cada semana los líderes de célula mandan su reporte al grupo de WhatsApp de la red
-(«Los Olivos: 1 supervisor, 2 líderes, 9 jóvenes, 1 invitado»). Alguien tiene que
-leer cada mensaje y capturarlo a mano en Church Metrics, donde viven los reportes
-semanal, mensual y «Desglose x Semana». Ese paso es lento, se atrasa y tiene errores.
+Every week cell leaders send their report to the network's WhatsApp group
+("Los Olivos: 1 supervisor, 2 líderes, 9 jóvenes, 1 invitado"). Someone has to read
+each message and enter it by hand in Church Metrics, where the weekly, monthly and
+"Breakdown by Week" reports live. That step is slow, falls behind and has errors.
 
-**La solución:** un bot que está en el grupo, entiende cada reporte con Claude (aunque
-venga en texto libre), lo sube a Church Metrics por API y responde con lo que entendió
-para que el líder lo confirme o lo corrija.
+**The solution:** a bot in the group that understands each report with Claude (even in
+free text), uploads it to Church Metrics through the API and replies with what it
+understood so the leader can confirm or correct it.
 
-## 2. Alcance
+## 2. Scope
 
-**Entra (MVP)**
-- Mensajes de **texto** del grupo de reportes (WAHA → webhook).
-- Extracción con Claude: célula, fecha de la reunión y conteos por categoría.
-- Escritura en Church Metrics: `POST /records.json` con `replaces: true` (un reporte
-  corregido sobrescribe el anterior).
-- El bot responde en el grupo, citando el mensaje, con el resumen de lo que capturó, o
-  con lo que le faltó para entenderlo.
-- Configuración para un admin: llaves (Church Metrics, WAHA, Anthropic), conexión de
-  WhatsApp con QR, sincronización de campuses, categorías y service times, y mapeo.
-- Bandeja de reportes: recibidos, capturados, por revisar y con error; el admin puede
-  corregir y reenviar.
-- Página «Plantilla»: el formato sugerido de reporte para líderes y tu plantilla Liquid
-  lista para copiar (la API **no** permite crear plantillas).
+**In (MVP)**
+- **Text** messages from the reports group (WAHA → webhook).
+- Extraction with Claude: cell, meeting date and counts per category.
+- Writing to Church Metrics: `POST /records.json` with `replaces: true` (a corrected
+  report overwrites the previous one).
+- The bot replies in the group, quoting the message, with a summary of what it captured,
+  or with what it was missing to understand it.
+- Admin configuration: keys (Church Metrics, WAHA, Anthropic), WhatsApp connection with
+  QR, syncing campuses, categories and service times, and mapping.
+- Report inbox: received, captured, to review and failed; the admin can correct and resend.
+- "Template" page: the suggested report format for leaders and your Liquid template
+  ready to copy (the API does **not** allow creating templates).
 
-**Extra (después del núcleo, antes del pulido)**
-- **Comandos en el grupo:** `/resumen` (totales de la semana por categoría y por grupo)
-  y `/faltan` (grupos que todavía no reportan). Se detectan antes de llamar a la IA:
-  no cuestan tokens.
-- **Automatizaciones (Oban cron, hora configurable):**
-  - Recordatorio de faltantes: «Faltan por reportar: SG 94, SG 227 🙏».
-  - Resumen semanal al cierre: grupos que reportaron, total por categoría y
-    comparación con la semana anterior.
-- Todo sale de los reportes guardados en la app (no hace falta leer Church Metrics).
-  «Grupos esperados» = campuses mapeados y activos.
-- **No** se hacen dashboards en la app: los reportes semanal y mensual ya viven en
-  Church Metrics (plantillas Liquid).
+**Extra (after the core, before polish)**
+- **Group commands:** `/resumen` (weekly totals by category and by group)
+  and `/faltan` (groups that have not reported yet). Detected before calling the AI:
+  they cost no tokens.
+- **Automations (Oban cron, configurable time):**
+  - Missing-reports reminder: "Faltan por reportar: SG 94, SG 227 🙏".
+  - Weekly closing summary: groups that reported, total per category and
+    comparison with the previous week.
+- Everything comes from the reports stored in the app (no need to read Church Metrics).
+  "Expected groups" = mapped, active campuses.
+- **No** dashboards in the app: the weekly and monthly reports already live in
+  Church Metrics (Liquid templates).
 
-**Fuera del MVP (si sobra tiempo, o después)**
-- Audios (requieren transcripción, p. ej. Whisper vía Groq u OpenAI).
-- Varias organizaciones en la misma instalación (multi-tenant).
-- Crear categorías o campuses desde la app (la API lo permite: `POST /categories.json`).
+**Out of the MVP (if time allows, or later)**
+- Audio (needs transcription, e.g. Whisper via Groq or OpenAI).
+- Several organizations in the same installation (multi-tenant).
+- Creating categories or campuses from the app (the API allows it: `POST /categories.json`).
 
-## 3. Modelo de Church Metrics (genérico, se configura en la app)
+## 3. Church Metrics model (generic, configured in the app)
 
-Nada está fijo en el código: la app **lee la estructura de cada organización desde la
-API** y el admin la mapea en pantalla.
+Nothing is fixed in the code: the app **reads each organization's structure from the
+API** and the admin maps it on screen.
 
-- **Sincronizar:** `GET /campuses.json`, `/categories.json` y `/service_times.json`
-  (paginados) → copia local. Un botón «Sincronizar» la refresca; lo que se borró en
-  Church Metrics queda marcado como inactivo, no se borra.
-- **Mapear categorías:** por cada categoría de Church Metrics, el admin decide si
-  entra en el reporte, cómo la llaman los líderes («Jóvenes») y sus sinónimos
-  («chavos», «jov»). Solo las categorías activas forman el esquema que se le pide a
-  Claude, así que otra iglesia con «Adultos / Niños / Visitas» funciona igual.
-- **Mapear campuses:** alias como los escriben los líderes, teléfonos de sus líderes
-  y service time por defecto.
-- **Crear categorías que falten** (opcional): `POST /categories.json`.
-- Un registro = una categoría × un campus × un service time × una fecha.
+- **Sync:** `GET /campuses.json`, `/categories.json` and `/service_times.json`
+  (paginated) → local copy. A "Sync" button refreshes it; what was deleted in
+  Church Metrics is marked inactive, not deleted.
+- **Map categories:** for each Church Metrics category, the admin decides whether it
+  goes in the report, what leaders call it ("Jóvenes") and its synonyms
+  ("chavos", "jov"). Only active categories form the schema asked of Claude, so
+  another church with "Adults / Kids / Visitors" works the same.
+- **Map campuses:** aliases as leaders write them, their leaders' phones and a
+  default service time.
+- **Create missing categories** (optional): `POST /categories.json`.
+- A record = one category × one campus × one service time × one date.
 
-**Configuración de ejemplo (Demo Network):** campus = célula; categorías Supervisores,
-Líderes, Jóvenes, Invitados; asistencia total = la suma.
+**Example configuration (Demo Network):** campus = cell; categories Supervisors,
+Leaders, Youth, Guests; total attendance = the sum.
 
-## 4. Diseño técnico
+## 4. Technical design
 
-Stack: Phoenix 1.8 + LiveView, Ash + AshPostgres, Oban (jobs con reintentos), Req,
-AshCloak para cifrar las llaves.
+Stack: Phoenix 1.8 + LiveView, Ash + AshPostgres, Oban (jobs with retries), Req,
+AshCloak to encrypt keys.
 
 ```
-WhatsApp (grupo de reportes)
-   │  mensaje
+WhatsApp (reports group)
+   │  message
    ▼
 WAHA ──webhook (HMAC)──► POST /webhooks/waha
-                               │ guarda Report (idempotente por message_id)
+                               │ stores Report (idempotent by message_id)
                                ▼
-                         Oban: ParseReport ──► Claude (tool use, esquema del mapeo)
-                               │ valida
+                         Oban: ParseReport ──► Claude (tool use, mapping schema)
+                               │ validates
                                ▼
                          Oban: PostRecords ──► Church Metrics POST /records.json
                                │
                                ▼
-                         WAHA sendText (reply_to) ──► «✅ Los Olivos, jue 20 nov: …»
+                         WAHA sendText (reply_to) ──► "✅ Los Olivos, jue 20 nov: …"
 ```
 
-### 4.1 Recursos (Ash)
-| Recurso | Para qué |
+### 4.1 Resources (Ash)
+| Resource | Purpose |
 |---|---|
-| `Settings` (instalación, 1 fila) | llave y modelo de Anthropic; llave cifrada, solo admin. Lo de Church Metrics/WAHA vive en `Organization`. |
-| `Cm.Campus`, `Cm.Category`, `Cm.ServiceTime` | copia local sincronizada desde la API (id, nombre, zona horaria). |
-| `CampusMapping` | campus → alias como lo escriben los líderes («Olivos», «Célula de Pablo»), teléfonos de sus líderes, service time por defecto. |
-| `RoleMapping` | por organización: rol como lo escriben los líderes («sublíder», «anfitriona») + sinónimos → categoría de Church Metrics. Varios roles por categoría. Las categorías **no** están en el código: salen de la sincronización de cada organización. |
-| `Report` | mensaje original, teléfono del remitente, `message_id` (único), estado (`received` → `parsed` → `posted` / `needs_review` / `failed`), extracción en JSON, error. |
-| `ReportRecord` | lo que se mandó a Church Metrics: campus, categoría, service time, fecha, valor y `cm_record_id`. |
+| `Settings` (installation, 1 row) | Anthropic key and model; encrypted key, admin only. Church Metrics/WAHA settings live in `Organization`. |
+| `Cm.Campus`, `Cm.Category`, `Cm.ServiceTime` | local copy synced from the API (id, name, time zone). |
+| `CampusMapping` | campus → aliases as leaders write them ("Olivos", "Célula de Pablo"), their leaders' phones, default service time. |
+| `RoleMapping` | per organization: role as leaders write it ("sublíder", "anfitriona") + synonyms → Church Metrics category. Several roles per category. Categories are **not** in the code: they come from each organization's sync. |
+| `Report` | original message, sender phone, `message_id` (unique), status (`received` → `parsed` → `posted` / `needs_review` / `failed`), extraction as JSON, error. |
+| `ReportRecord` | what was sent to Church Metrics: campus, category, service time, date, value and `cm_record_id`. |
 
-### 4.2 Clientes HTTP (Req, todos probados con `Req.Test`)
-- **ChurchMetrics:** headers `X-Auth-User` / `X-Auth-Key`; `GET campuses.json`,
-  `categories.json`, `service_times.json` (paginados por el header `Link`);
-  `POST records.json`. Respeta el límite de 5,000 por hora y reintenta los 5xx con Oban.
-- **WAHA:** crear e iniciar la sesión con un webhook con HMAC, obtener el QR,
-  `sendText` con `reply_to`. (Validar los endpoints exactos con la versión de WAHA
-  que instales.)
-- **Anthropic:** el mismo cliente que hicimos para sg-admin, pero con **tool use** para
-  obtener JSON con esquema: `{campus_key, meeting_date, counts: {categoría: entero}, confidence, issues}`.
+### 4.2 HTTP clients (Req, all tested with `Req.Test`)
+- **ChurchMetrics:** `X-Auth-User` / `X-Auth-Key` headers; `GET campuses.json`,
+  `categories.json`, `service_times.json` (paginated via the `Link` header);
+  `POST records.json`. Respects the 5,000/hour limit and retries 5xx through Oban.
+- **WAHA:** create and start the session with an HMAC webhook, get the QR,
+  `sendText` with `reply_to`. (Validate the exact endpoints against the WAHA version
+  you install.)
+- **Anthropic:** the same client we built for sg-admin, but with **tool use** to
+  get schema'd JSON: `{campus_key, meeting_date, counts: {category: integer}, confidence, issues}`.
 
-### 4.3 Cómo se resuelve un reporte
-1. **Filtro:** solo eventos `message` del `chat_id` configurado, que no sean del propio
-   bot y de tipo texto. Lo demás se ignora.
-2. **Célula:** primero por el **teléfono del remitente** (mapeo); si no, por el alias
-   en el texto. Si no se identifica → `needs_review` y el bot pide «empieza tu reporte
-   con el nombre de tu célula».
-3. **Fecha:** la que diga el mensaje; si no dice, la reunión más reciente de ese campus
-   según su service time. Se rechazan fechas futuras o de más de 14 días atrás.
-4. **Conteos:** enteros ≥ 0 por rol, sumados por categoría según `RoleMapping`. Si
-   el «Total» del mensaje cuadra con la suma, las categorías no mencionadas van en 0;
-   si no hay total o no cuadra → `needs_review`.
-5. **Publicar:** un `POST` por categoría con `replaces: true`. Si alguno falla, se
-   reintenta solo ese.
-6. **Responder** en el grupo citando el mensaje original.
+### 4.3 How a report is resolved
+1. **Filter:** only `message` events from the configured `chat_id`, not from the bot
+   itself and of text type. Everything else is ignored.
+2. **Cell:** first by the **sender's phone** (mapping); otherwise by the alias in the
+   text. If not identified → `needs_review` and the bot asks "empieza tu reporte con el
+   nombre de tu célula".
+3. **Date:** the one in the message; if absent, the campus's most recent meeting
+   per its service time. Future dates or those more than 14 days back are rejected.
+4. **Counts:** integers ≥ 0 per role, summed per category per `RoleMapping`. If the
+   message's "Total" matches the sum, unmentioned categories go in as 0;
+   if there is no total or it does not match → `needs_review`.
+5. **Publish:** one `POST` per category with `replaces: true`. If one fails, only that
+   one is retried.
+6. **Reply** in the group quoting the original message.
 
-### 4.3b Lo que enseñaron los reportes reales (`test/fixtures/reportes_reales.md`)
-- **El grupo siempre viene en el texto** («SG 221», «SG65», «Sg227», «HSG 232»,
-  «SG. Maple»). Los alias se normalizan (mayúsculas, espacios, puntos y
-  acentos) antes de compararlos.
-- **Hay más roles que categorías:** supervisor/a, líder, sublíder, apoyo, pastor/a,
-  anfitrión/a, jóvenes, invitados. El mapeo es **rol → categoría**, con varios roles
-  por categoría y variantes de género.
-- **Errores de dedo** («liderer», «invitandos», «jovenes»): Claude los resuelve y el
-  mapeo de sinónimos ayuda.
-- **El total es una verificación gratis:** todos traen «Total N». Si la suma no cuadra
-  → `needs_review`. El total **no** se manda como registro.
-- **Se ignora lo que no es persona** (🐕) y los nombres entre paréntesis.
-- **No traen fecha:** se usa la fecha local del mensaje (se mandan la misma noche).
-- **A veces va con foto:** se procesa el texto del pie de foto (caption).
+### 4.3b What the real reports taught us (`test/fixtures/reportes_reales.md`)
+- **The group always comes in the text** ("SG 221", "SG65", "Sg227", "HSG 232",
+  "SG. Maple"). Aliases are normalized (case, spaces, dots and accents)
+  before comparing.
+- **There are more roles than categories:** supervisor, leader, sub-leader, support, pastor,
+  host, youth, guests. The mapping is **role → category**, with several roles
+  per category and gender variants.
+- **Typos** ("liderer", "invitandos", "jovenes"): Claude resolves them and the synonym
+  mapping helps.
+- **The total is a free check:** all reports carry "Total N". If the sum does not match
+  → `needs_review`. The total is **not** sent as a record.
+- **Non-people are ignored** (🐕) as are names in parentheses.
+- **No date:** the message's local date is used (they are sent the same night).
+- **Sometimes with a photo:** the caption text is processed.
 
-### 4.4 Privacidad y seguridad
-- A Claude solo va el **texto del reporte** y los nombres de células y categorías. Si el
-  líder escribe nombres de personas, el prompt pide devolver solo números.
-- Las llaves se guardan cifradas y nunca se muestran completas en la interfaz.
-- El webhook se verifica con HMAC; sin firma válida → `401`.
-- **WhatsApp:** WAHA usa WhatsApp Web (no oficial). Usa un **número dedicado** para el
-  bot, nunca uno personal.
+### 4.4 Privacy and security
+- Only the **report text** and cell and category names go to Claude. If the leader
+  writes people's names, the prompt asks to return only numbers.
+- Keys are stored encrypted and never shown in full in the interface.
+- The webhook is verified with HMAC; without a valid signature → `401`.
+- **WhatsApp:** WAHA uses WhatsApp Web (unofficial). Use a **dedicated number** for the
+  bot, never a personal one.
 
-## 5. Tests (antes del código)
-| # | Qué prueba |
+## 5. Tests (before the code)
+| # | What it tests |
 |---|---|
-| T1 | Cliente de Church Metrics: headers, `.json`, paginación por `Link`, `POST records` con el payload correcto, 4xx/5xx/415 |
-| T2 | Sincronización: crea y actualiza campuses, categorías y service times sin duplicar |
-| T3 | Webhook: HMAC válido/inválido, ignora otros chats, mensajes del bot y no-texto; idempotente por `message_id` |
-| T4 | Extracción: con respuestas fijas de Claude (`Req.Test`) para **reportes reales anonimizados** (formatos distintos) produce el JSON esperado |
-| T5 | Resolución: célula por teléfono > alias; fecha por defecto, futura o vieja; categorías faltantes; valores inválidos |
-| T6 | Publicación: un registro por categoría, `replaces: true`, `service_date_time` en la zona del campus; reintenta solo el que falló |
-| T7 | Respuesta en el grupo: resumen correcto, y mensaje de ayuda en `needs_review` |
-| T8 | Configuración (LiveView): guardar llaves (enmascaradas), mapear campus y categorías, conexión con QR |
-| T9 | Bandeja: corregir un reporte `needs_review` y publicarlo |
-| T10 | Comandos y cron: `/resumen` suma por categoría y grupo; `/faltan` lista campuses activos sin reporte en la semana; el recordatorio no se manda si ya reportaron todos |
+| T1 | Church Metrics client: headers, `.json`, `Link` pagination, `POST records` with the right payload, 4xx/5xx/415 |
+| T2 | Sync: creates and updates campuses, categories and service times without duplicating |
+| T3 | Webhook: valid/invalid HMAC, ignores other chats, bot messages and non-text; idempotent by `message_id` |
+| T4 | Extraction: with fixed Claude responses (`Req.Test`) for **anonymized real reports** (different formats) produces the expected JSON |
+| T5 | Resolution: cell by phone > alias; default, future or old date; missing categories; invalid values |
+| T6 | Publishing: one record per category, `replaces: true`, `service_date_time` in the campus zone; retries only the one that failed |
+| T7 | Group reply: correct summary, and a help message on `needs_review` |
+| T8 | Configuration (LiveView): save keys (masked), map campuses and categories, connect with QR |
+| T9 | Inbox: correct a `needs_review` report and publish it |
+| T10 | Commands and cron: `/resumen` sums per category and group; `/faltan` lists active campuses with no report this week; the reminder is not sent if everyone reported |
 
-## 6. Calendario
-| Día | Trabajo |
+## 6. Schedule
+| Day | Work |
 |---|---|
-| Lun 23 | Plan ✔, crear el repo y el esqueleto (Phoenix + Ash + Oban), conseguir los datos de abajo |
-| Mar 24 | Tests T1–T7; cliente de Church Metrics + sincronización + mapeo |
-| Mié 25 | Webhook, extracción con Claude, publicación y respuesta (T1–T7 en verde) |
-| Jue 26 | Configuración y bandeja (T8–T9), comandos `/resumen` y `/faltan` + recordatorio (T10), deploy, WAHA con número dedicado, prueba real |
-| Vie 27 | Video (≤ 5 min), descripción y envío **temprano** |
+| Mon 23 | Plan ✔, create the repo and skeleton (Phoenix + Ash + Oban), get the data below |
+| Tue 24 | Tests T1–T7; Church Metrics client + sync + mapping |
+| Wed 25 | Webhook, Claude extraction, publishing and reply (T1–T7 green) |
+| Thu 26 | Configuration and inbox (T8–T9), `/resumen` and `/faltan` commands + reminder (T10), deploy, WAHA with a dedicated number, real test |
+| Fri 27 | Video (≤ 5 min), description and **early** submission |
 
-**Si nos atrasamos, se recorta en este orden:** resumen semanal automático → QR desde la app (configurar WAHA a
-mano) → bandeja editable (solo lectura) → sincronización desde la UI (mix task).
+**If we fall behind, cut in this order:** automatic weekly summary → QR from the app
+(configure WAHA by hand) → editable inbox (read-only) → sync from the UI (mix task).
 
-## 7. Lo que necesito de ti
-1. **5–10 reportes reales** del grupo, con los nombres cambiados. Son la base de T4.
-2. La lista de **categorías** y **campuses** de tu Church Metrics, o la salida de
-   `GET /categories.json` y `GET /campuses.json` (sin la llave).
-3. Tus plantillas Liquid (semanal, mensual, «Desglose x Semana») para la página de plantilla.
-4. Dónde vas a hacer el deploy (¿el mismo servidor de sg-admin con Docker?) y dónde
-   corre WAHA.
+## 7. What I need from you
+1. **5–10 real reports** from the group, with names changed. They are the basis of T4.
+2. The list of **categories** and **campuses** in your Church Metrics, or the output of
+   `GET /categories.json` and `GET /campuses.json` (without the key).
+3. Your Liquid templates (weekly, monthly, "Breakdown by Week") for the template page.
+4. Where you will deploy (the same sg-admin server with Docker?) and where WAHA runs.
 
-## 7b. Demo pública (link para jueces y testers)
-- **Cuenta demo** (usuario y contraseña en la descripción del proyecto) conectada a
-  una organización de prueba en Church Metrics.
-- **Simulador:** pegar un reporte «como si fuera WhatsApp» → se ve la extracción de
-  Claude y los registros que se enviarían o se enviaron. Funciona aunque WAHA falle.
-- **Grupo demo de WhatsApp** con link de invitación, atendido por el número bot.
-- **Pantalla de conexión WhatsApp** (la real, contra la API de WAHA): estado de la
-  sesión, número enmascarado y el flujo de QR. En la cuenta demo, «Conectar otro
-  número» está deshabilitado con la nota «En tu iglesia, aquí escaneas el QR de tu
-  número dedicado»; el video muestra el flujo completo con el número bot.
-- WAHA tiene sesiones ilimitadas gratis desde 2026.6.1: el diseño ya es una sesión
-  por organización.
-- El webhook descarta al instante, **sin guardarlo**, todo lo que no venga del grupo
-  configurado.
+## 7b. Public demo (link for judges and testers)
+- **Demo account** (user and password in the project description) connected to a test
+  organization in Church Metrics.
+- **Simulator:** paste a report "as if it were WhatsApp" → shows Claude's extraction
+  and the records that would be or were sent. Works even if WAHA fails.
+- **Demo WhatsApp group** with an invite link, served by the bot number.
+- **WhatsApp connection screen** (the real one, against the WAHA API): session
+  status, masked number and the QR flow. In the demo account, "Connect another number"
+  is disabled with the note "In your church, scan the QR of your dedicated number here";
+  the video shows the full flow with the bot number.
+- WAHA has unlimited sessions for free since 2026.6.1: the design is already one
+  session per organization.
+- The webhook instantly discards, **without storing it**, anything not coming from the
+  configured group.
 
-## 8. Para el demo
-Un líder manda su reporte en texto libre al grupo → en segundos el bot responde
-«✅ capturado» → en Church Metrics aparece en el reporte semanal. Después un reporte
-ambiguo: el bot pide aclaración, el líder corrige y se sobrescribe.
+## 8. For the demo
+A leader sends their report in free text to the group → within seconds the bot replies
+"✅ capturado" → in Church Metrics it shows up in the weekly report. Then an ambiguous
+report: the bot asks for clarification, the leader corrects it and it is overwritten.

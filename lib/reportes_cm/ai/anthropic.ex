@@ -1,30 +1,30 @@
 defmodule ReportesCm.AI.Anthropic do
   @moduledoc """
-  Cliente mínimo de la API de mensajes de Anthropic. Sin reintentos (los hace Oban).
+  Minimal client for Anthropic's Messages API. No retries (Oban does those).
 
-  Llave y modelo salen de los ajustes en BD (`Setup.Settings`, los sube el admin);
-  `opts` y `config :reportes_cm, #{inspect(__MODULE__)}` (`:api_key`, `:model`,
-  `:req_options`; p. ej. de `ANTHROPIC_*`) tienen prioridad: sirven en tests y para
-  forzar un valor por entorno.
+  Key and model come from the DB settings (`Setup.Settings`, set by the admin);
+  `opts` and `config :reportes_cm, #{inspect(__MODULE__)}` (`:api_key`, `:model`,
+  `:req_options`; e.g. from `ANTHROPIC_*`) take priority: useful in tests and to
+  force a value per environment.
   """
 
   require Logger
 
   @url "https://api.anthropic.com/v1/messages"
   # El extractor fuerza `tool_choice`; Sonnet 5.5, Opus 5.5 y Fable 5.x lo rechazan (400).
-  # Solo van aquí modelos verificados con tool_choice forzado.
+  # Only models verified with forced tool_choice go here.
   @supported_models ~w(claude-sonnet-5 claude-opus-5)
   @default_model "claude-sonnet-5"
 
   def supported_models, do: @supported_models
 
-  @doc "Modelo configurado (`ANTHROPIC_MODEL` vía runtime.exs) o el default."
+  @doc "Configured model (`ANTHROPIC_MODEL` via runtime.exs) or the default."
   def model do
     Application.get_env(:reportes_cm, __MODULE__, [])[:model] || db_setting(:anthropic_model) ||
       @default_model
   end
 
-  @doc "Llave configurada (entorno/config) o la que subió el admin; `nil` si no hay."
+  @doc "Configured key (environment/config) or the one the admin set; `nil` if none."
   def api_key do
     Application.get_env(:reportes_cm, __MODULE__, [])[:api_key] || db_setting(:anthropic_api_key)
   end
@@ -36,9 +36,9 @@ defmodule ReportesCm.AI.Anthropic do
     end
   end
 
-  @doc "Falla al arrancar si el modelo de entorno no está entre los soportados."
+  @doc "Fails at boot if the environment model is not among the supported ones."
   def validate_config! do
-    # Solo el modelo de entorno: al arrancar la BD aún no está disponible.
+    # Environment model only: the DB is not available yet at boot.
     env_model = Application.get_env(:reportes_cm, __MODULE__, [])[:model] || @default_model
 
     if env_model not in @supported_models do
@@ -53,7 +53,7 @@ defmodule ReportesCm.AI.Anthropic do
   @doc "POST /v1/messages. → `{:ok, body}` | `{:error, {:http, status}}` | `{:error, {:permanent, status, msg}}` | `{:error, exception}`."
   def messages(params, opts \\ []) do
     cfg = Keyword.merge(Application.get_env(:reportes_cm, __MODULE__, []), opts)
-    # Prioridad: opts > config/entorno (respaldo) > BD (la sube el admin).
+    # Priority: opts > config/environment (fallback) > DB (set by the admin).
     cfg = Keyword.put_new_lazy(cfg, :api_key, fn -> db_setting(:anthropic_api_key) end)
 
     req_opts =
@@ -81,7 +81,7 @@ defmodule ReportesCm.AI.Anthropic do
         Jason.decode(body)
 
       {:ok, %{status: status, body: body}} ->
-        # El detalle del error (p. ej. un 400 por esquema inválido) no viaja en el retorno.
+        # The error detail (e.g. a 400 for an invalid schema) is not returned.
         Logger.warning("Anthropic respondió #{status}: #{String.slice(body, 0, 500)}")
         error(status, body)
 
@@ -90,7 +90,7 @@ defmodule ReportesCm.AI.Anthropic do
     end
   end
 
-  # 400/401/403 no se arreglan reintentando (saldo, llave, permisos): `{:permanent, status, mensaje}`.
+  # 400/401/403 are not fixed by retrying (balance, key, permissions): `{:permanent, status, message}`.
   defp error(status, body) when status in [400, 401, 403] do
     message =
       case Jason.decode(body) do

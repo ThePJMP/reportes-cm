@@ -1,9 +1,9 @@
 defmodule ReportesCm.Setup.Leader do
   @moduledoc """
-  Persona que le escribe al bot por privado. Quien llega por primera vez queda
-  `:pending`; el admin la autoriza con un clic. Una persona puede tener varios
-  `chat_ids` (los que manda WAHA: `@c.us` o `@lid`, sin interpretarlos) y varios
-  `phones`, p. ej. si cambia de número o llega por las dos vías.
+  Person who messages the bot privately. Someone arriving for the first time is
+  `:pending`; the admin authorizes them with one click. A person can have several
+  `chat_ids` (as sent by WAHA: `@c.us` or `@lid`, uninterpreted) and several
+  `phones`, e.g. if they change number or arrive through both routes.
   """
   use Ash.Resource,
     otp_app: :reportes_cm,
@@ -22,7 +22,7 @@ defmodule ReportesCm.Setup.Leader do
       accept [:organization_id, :chat_ids, :name, :phones]
     end
 
-    # Agrega ids/teléfonos sin quitar los que ya tiene (el que llama manda la unión).
+    # Adds ids/phones without removing existing ones (the caller supplies the union).
     update :attach_ids do
       accept [:chat_ids, :phones]
     end
@@ -51,10 +51,10 @@ defmodule ReportesCm.Setup.Leader do
     attribute :notes, :string, public?: true
     attribute :phones, {:array, :string}, allow_nil?: false, default: [], public?: true
 
-    # Campus (ids de `campuses`) con los que puede reportar.
+    # Campuses (ids from `campuses`) the leader can report for.
     attribute :campus_ids, {:array, :uuid}, allow_nil?: false, default: [], public?: true
 
-    # Lo que el líder dijo al escribir por primera vez; el admin lo confirma al autorizar.
+    # What the leader said on first contact; the admin confirms it when authorizing.
     attribute :requested_campus_ids, {:array, :uuid},
       allow_nil?: false,
       default: [],

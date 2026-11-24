@@ -25,11 +25,11 @@ defmodule ReportesCmWeb.AssistantLiveTest do
     on_exit(fn -> Application.delete_env(:reportes_cm, :assistant_ask) end)
   end
 
-  test "sin sesión redirige al login", %{conn: conn} do
+  test "without a session it redirects to sign-in", %{conn: conn} do
     assert {:error, {:redirect, %{to: "/sign-in"}}} = live(conn, "/assistant")
   end
 
-  test "un pastor pregunta y ve la respuesta; el historial persiste", %{conn: conn} do
+  test "a pastor asks and sees the answer; history persists", %{conn: conn} do
     AssistantFixtures.seed!()
 
     stub_ask(fn _actor, messages ->
@@ -50,7 +50,7 @@ defmodule ReportesCmWeb.AssistantLiveTest do
     assert has_element?(view2, "#messages", "Norte va bien.")
   end
 
-  test "presupuesto agotado muestra el error sin llamar al modelo", %{conn: conn} do
+  test "exhausted budget shows the error without calling the model", %{conn: conn} do
     %{pastor: pastor} = AssistantFixtures.seed!()
     Budget.record(pastor, 10_000_000, 10_000_000)
 
@@ -68,7 +68,7 @@ defmodule ReportesCmWeb.AssistantLiveTest do
     assert has_element?(view, "#assistant-error")
   end
 
-  test "un pastor no ve el menú de administración", %{conn: conn} do
+  test "a pastor does not see the admin menu", %{conn: conn} do
     AssistantFixtures.seed!()
     {:ok, view, _} = live(log_in(conn, "pastor@iglesia.mx"), "/assistant")
     refute has_element?(view, "#nav-leaders")
