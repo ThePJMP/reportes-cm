@@ -24,4 +24,11 @@ defmodule ReportesCm.Accounts.EnsureUserTest do
     assert p.role == :admin
     assert {:error, :is_admin} = Accounts.ensure_user("p@x.mx", @pw, :coordinator, [])
   end
+
+  test "ensure_admin! reactivates a deactivated admin (mix reportes.admin recovery)" do
+    admin = Accounts.ensure_admin!("a@x.mx", @pw)
+    Ash.Seed.update!(admin, %{active: false})
+    assert Accounts.ensure_admin!("a@x.mx", @pw).active
+    assert Accounts.admin_exists?()
+  end
 end

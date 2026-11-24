@@ -45,7 +45,8 @@ defmodule ReportesCm.Accounts do
       when is_binary(password) and byte_size(password) >= 8 and is_list(campus_ids) and
              role in [:admin, :coordinator, :viewer] do
     hashed = Bcrypt.hash_pwd_salt(password)
-    flags = %{role: role}
+    # Running this for an admin is the recovery path, so it also reactivates them.
+    flags = if role == :admin, do: %{role: :admin, active: true}, else: %{role: role}
 
     case User |> Ash.Query.filter(email == ^email) |> Ash.read_one!(authorize?: false) do
       nil ->
