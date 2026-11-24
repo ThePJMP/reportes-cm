@@ -216,7 +216,8 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     done = %{
       1 => ai?,
       2 => !!(org && org.waha_url && org.waha_api_key && org.waha_session && org.report_chat_id),
-      3 => !!(org && org.cm_email && org.cm_api_key && Ash.read!(Campus) != []),
+      3 =>
+        !!(org && org.cm_email && org.cm_api_key && Ash.read!(Campus, authorize?: false) != []),
       4 => !!(org && org.waha_webhook_secret),
       5 => false
     }

@@ -2,7 +2,8 @@ defmodule ReportesCm.Setup.Campus do
   use Ash.Resource,
     otp_app: :reportes_cm,
     domain: ReportesCm.Setup,
-    data_layer: AshPostgres.DataLayer
+    data_layer: AshPostgres.DataLayer,
+    authorizers: [Ash.Policy.Authorizer]
 
   postgres do
     table "campuses"
@@ -41,6 +42,18 @@ defmodule ReportesCm.Setup.Campus do
 
     update :map do
       accept [:aliases, :service_time_cm_id]
+    end
+  end
+
+  # Admin sees everything; the rest only their `campus_ids`. Writes stay admin-only for now.
+  policies do
+    bypass actor_attribute_equals(:role, :admin) do
+      authorize_if actor_attribute_equals(:active, true)
+    end
+
+    policy action_type(:read) do
+      forbid_unless actor_attribute_equals(:active, true)
+      authorize_if expr(id in ^actor(:campus_ids))
     end
   end
 
