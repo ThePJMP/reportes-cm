@@ -19,7 +19,7 @@ defmodule ReportesCm.Setup.SynonymSuggestion do
 
     create :suggest do
       primary? true
-      accept [:organization_id, :role_key, :text]
+      accept [:organization_id, :category_key, :text]
     end
 
     update :seen_again do
@@ -34,7 +34,7 @@ defmodule ReportesCm.Setup.SynonymSuggestion do
 
   attributes do
     uuid_primary_key :id
-    attribute :role_key, :string, allow_nil?: false, public?: true
+    attribute :category_key, :string, allow_nil?: false, public?: true
     attribute :text, :string, allow_nil?: false, public?: true
     attribute :count, :integer, allow_nil?: false, default: 1, public?: true
 
@@ -52,6 +52,6 @@ defmodule ReportesCm.Setup.SynonymSuggestion do
   end
 
   identities do
-    identity :unique_suggestion, [:organization_id, :role_key, :text]
+    identity :unique_suggestion, [:organization_id, :category_key, :text]
   end
 end

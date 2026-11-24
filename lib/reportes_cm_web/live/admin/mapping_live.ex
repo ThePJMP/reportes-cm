@@ -84,9 +84,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
   # Bandeja: lo que Claude entendió y el parser no; al aprobar pasa a ser sinónimo del rol.
   def handle_event("approve_synonym", %{"id" => id}, socket) do
-    with %{role_key: key, text: text} = s <- suggestion(socket, id),
+    with %{category_key: key, text: text} = s <- suggestion(socket, id),
          %{} = category <-
-           Enum.find(socket.assigns.categories, &(Mapping.role_key(&1.cm_id) == key)) do
+           Enum.find(socket.assigns.categories, &(Mapping.category_key(&1.cm_id) == key)) do
       Setup.add_category_synonym!(category, %{synonym: text}, authorize?: false)
       Ash.update!(s, %{status: :approved}, action: :resolve, authorize?: false)
 
@@ -156,7 +156,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   end
 
   defp category_name(categories, key),
-    do: Enum.find_value(categories, key, &(Mapping.role_key(&1.cm_id) == key && &1.name))
+    do: Enum.find_value(categories, key, &(Mapping.category_key(&1.cm_id) == key && &1.name))
 
   defp set_leader(socket, id, fun) do
     if leader = Enum.find(socket.assigns.leaders, &(&1.id == id)),
@@ -245,7 +245,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
     roles =
       for c <- categories,
-          do: %{key: Mapping.role_key(c.cm_id), label: c.name, synonyms: c.synonyms}
+          do: %{key: Mapping.category_key(c.cm_id), label: c.name, synonyms: c.synonyms}
 
     pending =
       if org,
@@ -531,7 +531,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
             class="flex items-center gap-2 rounded-lg bg-base-100 p-3"
           >
             <span class="flex-1 text-sm">
-              «<strong>{s.text}</strong>» → {category_name(@categories, s.role_key)}
+              «<strong>{s.text}</strong>» → {category_name(@categories, s.category_key)}
               <span class="text-base-content/50">({s.count}×)</span>
             </span>
             <button phx-click="approve_synonym" phx-value-id={s.id} class="btn btn-sm btn-primary">
