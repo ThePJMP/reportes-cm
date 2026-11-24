@@ -11,7 +11,7 @@ defmodule ReportesCmWeb.AuthOverrides do
         "flex min-h-screen w-full flex-col items-center justify-center gap-6 bg-[#0F2E2A]/5 px-4"
 
     set :strategy_class,
-        "mx-auto w-full max-w-sm rounded-2xl bg-white p-8 shadow-lg ring-1 ring-black/5"
+        "mx-auto w-full max-w-sm rounded-2xl bg-transparent p-8"
   end
 
   override Components.Banner do
@@ -26,11 +26,6 @@ defmodule ReportesCmWeb.AuthOverrides do
 
   override Components.Password.Input do
     set :submit_class, @button
-  end
-
-  override Components.Password.SignInForm do
-    set :button_text, "Iniciar sesión"
-    set :disable_button_text, "Entrando..."
   end
 
   override Components.MagicLink.Input do
