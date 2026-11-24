@@ -56,7 +56,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLiveTest do
     assert org.waha_session == "default"
     assert org.waha_api_key == "waha-secreta-1"
 
-    # Vacío conserva la llave y permite editar el resto.
+    # Blank keeps the key and allows editing the rest.
     view |> form("#org-form", org: %{name: "Otra", waha_api_key: ""}) |> render_submit()
     [org] = Ash.read!(Organization)
     assert org.name == "Otra"
@@ -92,7 +92,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLiveTest do
     assert [%{correction_window_days: 3, outlier_factor: 5, outlier_min_weeks: 6}] =
              Ash.read!(Organization, authorize?: false)
 
-    # Vacío conserva lo guardado.
+    # Blank keeps what is saved.
     view |> form("#org-form", org: %{correction_window_days: ""}) |> render_submit()
     assert [%{correction_window_days: 3}] = Ash.read!(Organization, authorize?: false)
   end

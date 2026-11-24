@@ -17,7 +17,7 @@ defmodule ReportesCm.ReportFixtures do
   @fixtures_path Path.expand("../fixtures/reportes_reales.md", __DIR__)
   @external_resource @fixtures_path
 
-  # Categorías de Church Metrics de la red (ids inventados, estables en tests).
+  # The network's Church Metrics categories (made-up ids, stable in tests).
   @supervisores 101
   @lideres 102
   @jovenes 103
@@ -31,7 +31,7 @@ defmodule ReportesCm.ReportFixtures do
       invitados: @invitados
     }
 
-  @doc "Mapeo de la Demo Network como lo dejaría el admin en la app."
+  @doc "Demo Network's mapping as the admin would leave it in the app."
   def demo_mapping do
     %Mapping{
       timezone: "America/Cancun",
@@ -126,7 +126,7 @@ defmodule ReportesCm.ReportFixtures do
 
   def report(n), do: Enum.find(reports(), &(&1.n == n))
 
-  @doc "Respuesta de Claude con `tool_use` para una extracción dada."
+  @doc "Claude response with `tool_use` for a given extraction."
   def claude_tool_response(extraction) do
     %{
       "id" => "msg_test",
@@ -145,7 +145,7 @@ defmodule ReportesCm.ReportFixtures do
     }
   end
 
-  # Bloques ``` de cada sección «## N» del .md, en orden.
+  # ``` blocks of each "## N" section of the .md, in order.
   defp texts do
     @fixtures_path
     |> File.read!()

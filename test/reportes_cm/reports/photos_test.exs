@@ -83,7 +83,7 @@ defmodule ReportesCm.Reports.PhotosTest do
       |> Ash.Query.filter(organization_id == ^org.id)
       |> Ash.read_one!(authorize?: false)
 
-  test "StorePhoto baja la foto, la guarda y encola el reenvío; repetida no duplica", %{org: org} do
+  test "StorePhoto downloads the photo, stores it and enqueues the forward; a repeat does not duplicate", %{org: org} do
     assert :ok = store!(org, "m1")
     assert %{storage_key: key, mimetype: "image/jpeg", forwarded_at: nil} = photo(org)
     assert {:ok, "BYTES-DE-FOTO"} = Storage.get(key)
@@ -93,7 +93,7 @@ defmodule ReportesCm.Reports.PhotosTest do
     assert [_] = Ash.read!(ReportPhoto, authorize?: false)
   end
 
-  test "reenvía al grupo con el campus cuando hay reporte publicado en la ventana", %{org: org} do
+  test "forwards to the group with the campus when a report is published in the window", %{org: org} do
     posted_report!(org)
     store!(org, "m1", DateTime.add(@at, 5 * 60))
 
@@ -107,12 +107,12 @@ defmodule ReportesCm.Reports.PhotosTest do
     assert Base.decode64!(file["data"]) == "BYTES-DE-FOTO"
     assert %{forwarded_at: %DateTime{}} = photo(org)
 
-    # Ya reenviada: no se manda otra vez.
+    # Already forwarded: not sent again.
     assert :ok = perform_job(ForwardPhotos, %{"org_id" => org.id, "chat_id" => @chat})
     refute_received {:waha, "/api/sendImage", _}
   end
 
-  test "sin reporte publicado, o fuera de la ventana, la foto espera", %{org: org} do
+  test "with no published report, or outside the window, the photo waits", %{org: org} do
     store!(org, "m1")
     assert :ok = perform_job(ForwardPhotos, %{"org_id" => org.id, "chat_id" => @chat})
     assert %{forwarded_at: nil} = photo(org)
@@ -123,7 +123,7 @@ defmodule ReportesCm.Reports.PhotosTest do
     refute_received {:waha, "/api/sendImage", _}
   end
 
-  test "si el reporte se publica después, la foto sale entonces", %{org: org} do
+  test "if the report is published later, the photo goes out then", %{org: org} do
     store!(org, "m1")
     posted_report!(org)
     assert :ok = perform_job(ForwardPhotos, %{"org_id" => org.id, "chat_id" => @chat})

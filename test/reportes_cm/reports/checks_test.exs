@@ -7,7 +7,7 @@ defmodule ReportesCm.Reports.ChecksTest do
 
   setup do: %{org: organization!()}
 
-  # Una semana (lunes–domingo) por valor, hacia atrás desde la semana del lunes 2026-11-16.
+  # One week (Monday–Sunday) per value, going back from the week of Monday 2026-11-16.
   defp history!(org, values, opts \\ []) do
     campus = opts[:campus] || 518
 

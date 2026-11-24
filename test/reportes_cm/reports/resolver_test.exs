@@ -10,7 +10,7 @@ defmodule ReportesCm.Reports.ResolverTest do
 
   alias ReportesCm.Reports.Resolver
 
-  # Jueves 20 nov 2026, 21:30 en Cancún.
+  # Thursday 20 Nov 2026, 21:30 in Cancún.
   @received_at ~U[2026-11-21 03:30:00Z]
   @thursday ~D[2026-11-20]
 
@@ -272,7 +272,7 @@ defmodule ReportesCm.Reports.ResolverTest do
 
   describe "dates" do
     test "without a date, it is the local date when the message arrived", %{mapping: mapping} do
-      # 21:30 en Cancún sigue siendo jueves aunque en UTC ya sea viernes.
+      # 21:30 in Cancún is still Thursday even though it is already Friday in UTC.
       assert [{:ok, %{date: @thursday}}] =
                Resolver.resolve(
                  extraction([group(%{"roles" => %{"joven" => 1}, "total" => 1})]),

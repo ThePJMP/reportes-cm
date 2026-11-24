@@ -7,7 +7,7 @@ defmodule ReportesCm.Reports.NotesTest do
   @creds %{email: "a@b.c", api_key: "k"}
   @campus %{cm_id: 5, service_time_cm_id: 9, time_of_day: "20:00:00", cm_timezone: "Bogota"}
 
-  # Simula CM: una sola nota por horario (id 77), como la API real.
+  # Simulates CM: a single note per time slot (id 77), like the real API.
   defp stub_cm(initial) do
     test_pid = self()
     {:ok, agent} = Agent.start_link(fn -> initial end)
@@ -62,7 +62,7 @@ defmodule ReportesCm.Reports.NotesTest do
     assert :ok = Notes.publish(@creds, @campus, ~D[2026-11-19], "Oración por salud")
     assert Agent.get(agent, & &1) == "Vino una visita\nOración por salud"
 
-    # La misma nota otra vez (reintento o corrección) no se duplica.
+    # The same note again (retry or correction) is not duplicated.
     assert :ok = Notes.publish(@creds, @campus, ~D[2026-11-19], "Vino una visita")
     assert Agent.get(agent, & &1) == "Vino una visita\nOración por salud"
   end

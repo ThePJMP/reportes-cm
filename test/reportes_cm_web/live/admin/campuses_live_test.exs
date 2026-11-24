@@ -138,7 +138,7 @@ defmodule ReportesCmWeb.Admin.CampusesLiveTest do
         Setup.edit_campus!(c, %{latitude: 21.16, longitude: -86.85}, authorize?: false)
       end
 
-    # SG 518 reportó la semana del 16 nov (jueves 19); SG 94 no.
+    # SG 518 reported the week of 16 Nov (Thursday 19); SG 94 did not.
     ReportesCm.Reports.CmRecord
     |> Ash.Changeset.for_create(:upsert, %{
       organization_id: org.id,

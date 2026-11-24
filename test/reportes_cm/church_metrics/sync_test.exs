@@ -160,7 +160,7 @@ defmodule ReportesCm.ChurchMetrics.SyncTest do
 
     {:ok, _} = Sync.run(org)
 
-    # Solo quedó SG 518 en Church Metrics.
+    # Only SG 518 is left in Church Metrics.
     assert [%{cm_id: 94, active: false}, %{cm_id: 518, active: true}] = read(Campus, org)
   end
 
