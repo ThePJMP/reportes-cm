@@ -36,7 +36,8 @@ defmodule ReportesCm.Setup.Organization do
         :correction_window_days,
         :outlier_factor,
         :outlier_min_weeks,
-        :publish_notes
+        :publish_notes,
+        :language
       ]
     end
 
@@ -58,7 +59,8 @@ defmodule ReportesCm.Setup.Organization do
         :correction_window_days,
         :outlier_factor,
         :outlier_min_weeks,
-        :publish_notes
+        :publish_notes,
+        :language
       ]
     end
   end
@@ -103,6 +105,13 @@ defmodule ReportesCm.Setup.Organization do
       default: 4,
       public?: true,
       constraints: [min: 1, max: 52]
+
+    # UI language (see ReportesCmWeb.Gettext).
+    attribute :language, :string,
+      allow_nil?: false,
+      default: "en",
+      public?: true,
+      constraints: [match: ~r/\A(en|es)\z/]
 
     timestamps()
   end
