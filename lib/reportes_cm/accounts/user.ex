@@ -45,8 +45,6 @@ defmodule ReportesCm.Accounts.User do
           request_password_reset_action_name :request_password_reset_token
         end
       end
-
-      remember_me :remember_me
     end
   end
 
