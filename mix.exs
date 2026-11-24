@@ -44,6 +44,7 @@ defmodule ReportesCm.MixProject do
       {:bcrypt_elixir, "~> 3.0"},
       {:picosat_elixir, "~> 0.2"},
       {:sourceror, "~> 1.8", only: [:dev, :test]},
+      {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},
       {:oban, "~> 2.0"},
       {:ash_cloak, "~> 0.5"},
       {:ash_oban, "~> 0.10"},
