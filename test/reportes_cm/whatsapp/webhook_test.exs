@@ -54,6 +54,7 @@ defmodule ReportesCm.WhatsApp.WebhookTest do
       body = Jason.encode!(event())
 
       assert {:error, :invalid_signature} = Webhook.verify(body, sign(body, "otro"), @secret)
+      assert {:error, :invalid_signature} = Webhook.verify(body, sign(body), nil)
       assert {:error, :invalid_signature} = Webhook.verify(body <> " ", sign(body), @secret)
       assert {:error, :invalid_signature} = Webhook.verify(body, nil, @secret)
     end

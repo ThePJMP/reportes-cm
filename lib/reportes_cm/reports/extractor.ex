@@ -145,9 +145,7 @@ defmodule ReportesCm.Reports.Extractor do
        when is_boolean(is_report) and is_list(groups) do
     # Vale la clave de la categoría o cualquier nombre que el mapeo reconozca (reportes viejos).
     keys =
-      MapSet.new(
-        for(r <- mapping.roles, n <- [r.key, r.label | r.synonyms], do: Resolver.normalize(n))
-      )
+      MapSet.new(for(r <- mapping.roles, n <- Resolver.role_names(r), do: n))
 
     if Enum.all?(groups, &valid_group?(&1, keys)) and
          (is_nil(input["is_correction"]) or is_boolean(input["is_correction"])),

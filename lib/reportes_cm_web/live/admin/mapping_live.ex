@@ -205,9 +205,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   defp unresolved_roles(pending, roles) do
     known =
       for r <- roles,
-          n <- [r.key, r.label | r.synonyms],
+          n <- Resolver.role_names(r),
           into: MapSet.new(),
-          do: Resolver.normalize(n)
+          do: n
 
     for r <- pending,
         i <- items(r),
