@@ -204,10 +204,17 @@ defmodule ReportesCm.Demo do
       timeout: :infinity
     )
     |> Enum.reduce_while({:ok, 0}, fn
-      {:ok, {:ok, _}}, {:ok, n} -> {:cont, {:ok, n + 1}}
-      {:ok, {:error, _} = error}, _ -> {:halt, error}
+      {:ok, {:ok, _}}, {:ok, n} ->
+        {:cont, {:ok, n + 1}}
+
+      {:ok, {:error, error}}, {:ok, n} ->
+        if(exists?(error), do: {:cont, {:ok, n}}, else: {:halt, {:error, error}})
     end)
   end
+
+  # Al repetir el comando, CM rechaza lo que ya publicó (422 «A record … already exists»).
+  defp exists?({:http, 422, %{"errors" => %{"base" => [msg | _]}}}), do: msg =~ "already exists"
+  defp exists?(_), do: false
 
   defp group_number(name) do
     case Regex.run(~r/^GP (\d+)/, name) do
