@@ -38,10 +38,12 @@ defmodule ReportesCm.Setup.Category do
     attribute :format, :string, public?: true
     # Categoría padre en Church Metrics: agrupa a las hijas y no admite valores propios.
     attribute :parent_cm_id, :integer, public?: true
-    # nil = por nombre (Supervisores, Líderes, Jóvenes, Invitados); :none = no cuenta.
+
+    # nil = por nombre (Supervisores, Líderes, Jóvenes, Invitados); :total = ya trae la asistencia
+    # completa (sin desglose por rol); :none = no cuenta.
     attribute :metric, :atom,
       public?: true,
-      constraints: [one_of: [:supervisores, :lideres, :jovenes, :invitados, :none]]
+      constraints: [one_of: [:supervisores, :lideres, :jovenes, :invitados, :total, :none]]
 
     attribute :active, :boolean, allow_nil?: false, default: true, public?: true
     timestamps()
