@@ -38,6 +38,13 @@ defmodule ReportesCm.ChurchMetrics.Client do
     |> handle()
   end
 
+  @doc "Edita un campus o service time (`PUT /campuses/ID.json`)."
+  def update(creds, resource, id, body)
+      when resource in [:campuses, :service_times] and is_integer(id) and is_map(body) do
+    path = String.replace_suffix(Map.fetch!(@resources, resource), ".json", "/#{id}.json")
+    creds |> request(method: :put, url: @base <> path, json: body) |> handle()
+  end
+
   defp fetch_pages(_creds, nil, acc), do: {:ok, acc}
 
   defp fetch_pages(creds, url, acc) do
