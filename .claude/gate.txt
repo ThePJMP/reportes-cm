@@ -1,0 +1,20 @@
+# Tests que deben estar en verde para que el agente pueda terminar.
+# Agrega el archivo de cada paso al cerrarlo (commit del paso).
+test/reportes_cm_web/controllers/error_html_test.exs
+test/reportes_cm_web/controllers/error_json_test.exs
+test/reportes_cm_web/controllers/page_controller_test.exs
+test/reportes_cm/church_metrics/client_test.exs
+test/reportes_cm/church_metrics/sync_test.exs
+test/reportes_cm/reports/resolver_test.exs
+test/reportes_cm/reports/reply_test.exs
+test/reportes_cm/reports/extractor_test.exs
+test/reportes_cm/reports/pipeline_test.exs
+test/reportes_cm/whatsapp/webhook_test.exs
+test/reportes_cm_web/controllers/waha_webhook_controller_test.exs
+test/reportes_cm/accounts/admin_test.exs
+test/reportes_cm/setup/settings_test.exs
+test/reportes_cm/setup/settings_test.exs
+test/reportes_cm_web/live/admin/settings_live_test.exs
+test/reportes_cm_web/live/admin/organization_live_test.exs
+test/reportes_cm_web/live/admin/onboarding_live_test.exs
+test/reportes_cm_web/time_zones_test.exs

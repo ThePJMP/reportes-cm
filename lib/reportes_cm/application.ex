@@ -7,6 +7,8 @@ defmodule ReportesCm.Application do
 
   @impl true
   def start(_type, _args) do
+    ReportesCm.AI.Anthropic.validate_config!()
+
     children = [
       ReportesCmWeb.Telemetry,
       ReportesCm.Repo,

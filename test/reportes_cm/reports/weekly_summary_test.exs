@@ -1,0 +1,102 @@
+defmodule ReportesCm.Reports.WeeklySummaryTest do
+  use ReportesCm.DataCase, async: true
+  use Oban.Testing, repo: ReportesCm.Repo
+
+  import ReportesCm.SetupFixtures
+
+  alias ReportesCm.ChurchMetrics.Client
+  alias ReportesCm.Reports.{CmRecord, WeeklySummary}
+  alias ReportesCm.Reports.Workers.WeeklySummary, as: Worker
+  alias ReportesCm.Setup
+  alias ReportesCm.WhatsApp.Waha
+
+  # Semanas lunes 2026-11-16 hacia atrás; cada campus pone un valor de líderes por semana.
+  defp seed!(org, campus_cm_id, values) do
+    for {v, i} <- values |> Enum.reverse() |> Enum.with_index() do
+      CmRecord
+      |> Ash.Changeset.for_create(:upsert, %{
+        organization_id: org.id,
+        cm_id: campus_cm_id * 1000 + i,
+        campus_cm_id: campus_cm_id,
+        category_cm_id: 102,
+        service_at: DateTime.new!(Date.add(~D[2026-11-16], -7 * i + 3), ~T[15:00:00]),
+        value: v
+      })
+      |> Ash.create!(authorize?: false)
+    end
+  end
+
+  setup do
+    org = organization!()
+
+    for {id, name} <- [{518, "CJ 518"}, {94, "CJ 94"}] do
+      Setup.upsert_campus!(%{organization_id: org.id, cm_id: id, name: name}, authorize?: false)
+    end
+
+    Setup.upsert_category!(
+      %{
+        organization_id: org.id,
+        cm_id: 102,
+        name: "Líderes",
+        metric: :suma,
+        kind: "Attendance",
+        format: "number"
+      },
+      authorize?: false
+    )
+
+    seed!(org, 518, [10, 11, 12, 13, 14, 15, 16, 17])
+    %{org: org}
+  end
+
+  test "builds the last complete week with totals, health and who did not report", %{org: org} do
+    text = WeeklySummary.build(org, ~D[2026-11-23])
+
+    assert text =~ "Resumen semanal"
+    assert text =~ "_16 nov – 22 nov_"
+    assert text =~ "*Asistencia total: 17*"
+    assert text =~ "*Reportaron 1 de 2 campus*"
+    assert text =~ "*Sin reporte*\n- CJ 94"
+    assert text =~ "*Fuertes*\n- CJ 518: 17 (▲ 1)"
+  end
+
+  test "nil when the week has no data", %{org: org} do
+    assert WeeklySummary.build(org, ~D[2026-06-01]) == nil
+  end
+
+  test "due only on the configured weekday at 8:00 local" do
+    org = %{summary_day: 1, timezone: "America/Cancun"}
+    # lunes 2026-11-23 08:00 Cancún (UTC-5) = 13:00 UTC
+    assert Worker.due?(org, ~U[2026-11-23 13:00:00Z])
+    refute Worker.due?(org, ~U[2026-11-23 14:00:00Z])
+    refute Worker.due?(org, ~U[2026-11-24 13:00:00Z])
+    refute Worker.due?(%{org | summary_day: nil}, ~U[2026-11-23 13:00:00Z])
+    assert Worker.due?(%{org | summary_day: 0}, ~U[2026-11-22 13:00:00Z])
+  end
+
+  test "the worker syncs history and posts the summary to the group", %{org: org} do
+    {:ok, _} = org |> Ash.Changeset.for_update(:update, %{summary_day: 1}) |> Ash.update()
+    test_pid = self()
+    Req.Test.stub(Client, &Req.Test.json(&1, []))
+
+    Req.Test.stub(Waha, fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      send(test_pid, {:waha, Jason.decode!(body)})
+      Req.Test.json(conn, %{"id" => "x"})
+    end)
+
+    assert :ok = perform_job(Worker, %{}, scheduled_at: ~U[2026-11-23 13:00:00Z])
+    assert_enqueued(worker: Worker, args: %{"org_id" => org.id})
+
+    assert :ok =
+             perform_job(Worker, %{"org_id" => org.id}, scheduled_at: ~U[2026-11-23 13:00:00Z])
+
+    assert_received {:waha, %{"chatId" => "120363000000000001@g.us", "text" => text}}
+    assert text =~ "Resumen semanal"
+
+    # fuera de horario no manda nada
+    assert :ok = perform_job(Worker, %{}, scheduled_at: ~U[2026-11-23 15:00:00Z])
+    refute_received {:waha, _}
+    assert [_] = all_enqueued(worker: Worker)
+  end
+end

@@ -51,3 +51,21 @@ config :phoenix_live_view,
 # Sort query params output of verified routes for robust url comparisons
 config :phoenix,
   sort_verified_routes_query_params: true
+
+# SG Attendance Bot: ningún test sale a la red. Cada cliente HTTP usa un stub de
+# `Req.Test` con su propio nombre.
+config :reportes_cm, ReportesCm.ChurchMetrics.Client,
+  req_options: [plug: {Req.Test, ReportesCm.ChurchMetrics.Client}]
+
+config :reportes_cm, ReportesCm.WhatsApp.Waha,
+  req_options: [plug: {Req.Test, ReportesCm.WhatsApp.Waha}]
+
+config :reportes_cm, ReportesCm.AI.Anthropic,
+  api_key: "sk-test",
+  model: "claude-sonnet-5",
+  req_options: [plug: {Req.Test, ReportesCm.AI.Anthropic}]
+
+config :reportes_cm, ReportesCm.Vault, key: "XID6egXZIfYlUUSHkLvIdhjZz8XDTu9qj8blpuCFgf4="
+
+config :reportes_cm, ReportesCm.Storage,
+  root: Path.join(System.tmp_dir!(), "reportes_cm_test_storage")

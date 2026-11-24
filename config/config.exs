@@ -9,6 +9,9 @@ import Config
 
 config :ash_oban, pro?: false
 
+# Base de zonas horarias para convertir a la zona IANA de cada organización.
+config :elixir, :time_zone_database, Tz.TimeZoneDatabase
+
 config :reportes_cm, Oban,
   engine: Oban.Engines.Basic,
   notifier: Oban.Notifiers.Postgres,
@@ -16,7 +19,13 @@ config :reportes_cm, Oban,
   lifeline: [rescue_after: {2, :hours}],
   pruner: [max_age: {1, :day}],
   repo: ReportesCm.Repo,
-  cron: [crontab: []]
+  cron: [
+    crontab: [
+      {"0 * * * *", ReportesCm.Reports.Workers.WeeklySummary},
+      {"0 6 * * *", ReportesCm.Reports.Workers.SyncHistory},
+      {"30 3 * * *", ReportesCm.Reports.Workers.PurgeHeld}
+    ]
+  ]
 
 # These enable behaviors that will become the default in the next major
 # version of Ash. Setting them now opts your application into the new
@@ -71,7 +80,7 @@ config :spark,
 config :reportes_cm,
   ecto_repos: [ReportesCm.Repo],
   generators: [timestamp_type: :utc_datetime],
-  ash_domains: [ReportesCm.Accounts]
+  ash_domains: [ReportesCm.Accounts, ReportesCm.Setup, ReportesCm.Reports]
 
 # Configure the endpoint
 config :reportes_cm, ReportesCmWeb.Endpoint,
@@ -130,4 +139,7 @@ config :phoenix, :json_library, Jason
 
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
+# No registrar secretos en los logs de peticiones.
+config :phoenix, :filter_parameters, ["password", "api_key", "secret", "token"]
+
 import_config "#{config_env()}.exs"
