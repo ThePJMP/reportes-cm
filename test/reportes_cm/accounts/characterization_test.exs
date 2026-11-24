@@ -73,7 +73,16 @@ defmodule ReportesCm.Accounts.CharacterizationTest do
     names = User |> Ash.Resource.Info.attributes() |> Enum.map(& &1.name)
 
     assert Enum.sort(names) ==
-             Enum.sort([:id, :email, :hashed_password, :confirmed_at, :admin, :campus_ids])
+             Enum.sort([
+               :id,
+               :email,
+               :hashed_password,
+               :confirmed_at,
+               :admin,
+               :campus_ids,
+               :role,
+               :active
+             ])
   end
 
   test "a signed-in pastor on /admin is redirected to /", %{conn: conn} do
