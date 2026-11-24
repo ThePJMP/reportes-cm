@@ -12,7 +12,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
   alias ReportesCm.Setup.Organization
   alias ReportesCm.WhatsApp.Waha
 
-  @plain ~w(name timezone cm_email waha_url waha_session report_chat_id summary_day
+  @plain ~w(name language timezone cm_email waha_url waha_session report_chat_id summary_day
     correction_window_days outlier_factor outlier_min_weeks publish_notes)
   @days ~w(Domingo Lunes Martes Miércoles Jueves Viernes Sábado)
   @secret ~w(cm_api_key waha_api_key waha_webhook_secret)
@@ -103,7 +103,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
     values =
       if org,
         do: Map.new(@plain, &{&1, Map.get(org, String.to_existing_atom(&1))}),
-        else: %{"timezone" => "America/Mexico_City"}
+        else: %{"timezone" => "America/Mexico_City", "language" => "en"}
 
     socket
     |> assign(:org, org)
@@ -153,6 +153,12 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
 
         <.form for={@form} id="org-form" phx-change="validate" phx-submit="save" class="space-y-4">
           <.input field={@form[:name]} label="Nombre" />
+          <.input
+            field={@form[:language]}
+            type="select"
+            label={gettext("Language")}
+            options={[{"English", "en"}, {"Español", "es"}]}
+          />
           <.input field={@form[:timezone]} label="Zona horaria (IANA)" />
           <.input field={@form[:waha_url]} label="URL de WAHA" />
           <.secret name="waha_api_key" label="API key de WAHA" set?={@configured["waha_api_key"]} />

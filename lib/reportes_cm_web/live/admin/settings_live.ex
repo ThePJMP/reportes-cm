@@ -1,5 +1,5 @@
 defmodule ReportesCmWeb.Admin.SettingsLive do
-  @moduledoc "Ajustes de la instalación (solo admin): llave y modelo de Anthropic. La llave es write-only."
+  @moduledoc "Installation settings (admin only): Anthropic key and model. The key is write-only."
   use ReportesCmWeb, :live_view
 
   on_mount {ReportesCmWeb.LiveUserAuth, :live_admin_required}
@@ -17,14 +17,14 @@ defmodule ReportesCmWeb.Admin.SettingsLive do
            socket.assigns.current_user
          ) do
       {:ok, _} ->
-        {:noreply, socket |> load() |> put_flash(:info, "Ajustes guardados")}
+        {:noreply, socket |> load() |> put_flash(:info, gettext("Settings saved"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, "No se pudo guardar: revisa el modelo")}
+        {:noreply, put_flash(socket, :error, gettext("Could not save: check the model"))}
     end
   end
 
-  # La llave nunca se manda al navegador: solo si existe y sus últimos 4 caracteres.
+  # The key is never sent to the browser: only whether it exists and its last 4 characters.
   defp load(socket) do
     row = Settings.current()
 
@@ -47,13 +47,13 @@ defmodule ReportesCmWeb.Admin.SettingsLive do
     ~H"""
     <Layouts.app flash={@flash} active={:settings} counts={assigns[:nav_counts] || %{}}>
       <div class="">
-        <h1 class="text-2xl font-semibold mb-6">Ajustes de Anthropic</h1>
+        <h1 class="text-2xl font-semibold mb-6">{gettext("Anthropic settings")}</h1>
 
         <p id="key-status" class="mb-4 text-sm">
           <%= if @key_hint do %>
-            Llave configurada ({@key_hint})
+            {gettext("Key configured (%{hint})", hint: @key_hint)}
           <% else %>
-            Aún no hay llave configurada
+            {gettext("No key configured yet")}
           <% end %>
         </p>
 
@@ -61,17 +61,17 @@ defmodule ReportesCmWeb.Admin.SettingsLive do
           <.input
             field={@form[:anthropic_api_key]}
             type="password"
-            label="Llave de API (déjala vacía para conservar la actual)"
+            label={gettext("API key (leave blank to keep the current one)")}
             autocomplete="off"
             value=""
           />
           <.input
             field={@form[:anthropic_model]}
             type="select"
-            label="Modelo"
+            label={gettext("Model")}
             options={@models}
           />
-          <button id="save-settings" type="submit" class="btn btn-primary">Guardar</button>
+          <button id="save-settings" type="submit" class="btn btn-primary">{gettext("Save")}</button>
         </.form>
       </div>
     </Layouts.app>

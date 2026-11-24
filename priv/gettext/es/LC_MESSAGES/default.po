@@ -1,0 +1,281 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: es\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:38
+#, elixir-autogen, elixir-format
+msgid "%{n} d ago"
+msgstr "hace %{n} d"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:37
+#, elixir-autogen, elixir-format
+msgid "%{n} h ago"
+msgstr "hace %{n} h"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:63
+#, elixir-autogen, elixir-format
+msgid "%{n} leader(s) awaiting authorization"
+msgstr "%{n} líder(es) esperan autorización"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:36
+#, elixir-autogen, elixir-format
+msgid "%{n} min ago"
+msgstr "hace %{n} min"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:50
+#, elixir-autogen, elixir-format
+msgid "%{n} report(s) in the last 7 days"
+msgstr "%{n} reporte(s) en los últimos 7 días"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:76
+#, elixir-autogen, elixir-format
+msgid "%{n} report(s) to review"
+msgstr "%{n} reporte(s) por revisar"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:76
+#, elixir-autogen, elixir-format
+msgid "(%{n} failed)"
+msgstr "(%{n} con error)"
+
+#: lib/reportes_cm_web/live/admin/settings_live.ex:64
+#, elixir-autogen, elixir-format
+msgid "API key (leave blank to keep the current one)"
+msgstr "Llave de API (déjala vacía para conservar la actual)"
+
+#: lib/reportes_cm_web/components/core_components.ex:375
+#, elixir-autogen, elixir-format
+msgid "Actions"
+msgstr "Acciones"
+
+#: lib/reportes_cm_web/components/layouts.ex:83
+#, elixir-autogen, elixir-format
+msgid "Administration"
+msgstr "Administración"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:86
+#, elixir-autogen, elixir-format
+msgid "All caught up."
+msgstr "Todo al día."
+
+#: lib/reportes_cm_web/live/admin/settings_live.ex:50
+#, elixir-autogen, elixir-format
+msgid "Anthropic settings"
+msgstr "Ajustes de Anthropic"
+
+#: lib/reportes_cm_web/live/assistant_live.ex:91
+#, elixir-autogen, elixir-format
+msgid "Ask about your campuses' metrics"
+msgstr "Pregunta por las métricas de tus campus"
+
+#: lib/reportes_cm_web/components/layouts.ex:52
+#: lib/reportes_cm_web/live/assistant_live.ex:90
+#, elixir-autogen, elixir-format
+msgid "Assistant"
+msgstr "Asistente"
+
+#: lib/reportes_cm_web/components/layouts.ex:166
+#: lib/reportes_cm_web/components/layouts.ex:181
+#, elixir-autogen, elixir-format
+msgid "Attempting to reconnect"
+msgstr "Intentando reconectar"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:18
+#, elixir-autogen, elixir-format
+msgid "Awaiting confirmation"
+msgstr "Esperando confirmación"
+
+#: lib/reportes_cm_web/components/layouts.ex:47
+#, elixir-autogen, elixir-format
+msgid "Configuration"
+msgstr "Configuración"
+
+#: lib/reportes_cm_web/live/admin/settings_live.ex:23
+#, elixir-autogen, elixir-format
+msgid "Could not save: check the model"
+msgstr "No se pudo guardar: revisa el modelo"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:23
+#, elixir-autogen, elixir-format
+msgid "Failed"
+msgstr "Falló"
+
+#: lib/reportes_cm_web/live/assistant_live.ex:81
+#, elixir-autogen, elixir-format
+msgid "I couldn't answer right now. Please try again in a moment."
+msgstr "No pude responder ahora. Intenta de nuevo en un momento."
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:22
+#, elixir-autogen, elixir-format
+msgid "Ignored"
+msgstr "Ignorado"
+
+#: lib/reportes_cm_web/live/admin/settings_live.ex:54
+#, elixir-autogen, elixir-format
+msgid "Key configured (%{hint})"
+msgstr "Llave configurada (%{hint})"
+
+#: lib/reportes_cm_web/live/admin/organization_live.ex:159
+#, elixir-autogen, elixir-format
+msgid "Language"
+msgstr "Idioma"
+
+#: lib/reportes_cm_web/components/layouts.ex:44
+#, elixir-autogen, elixir-format
+msgid "Leaders"
+msgstr "Líderes"
+
+#: lib/reportes_cm_web/live/admin/settings_live.ex:71
+#, elixir-autogen, elixir-format
+msgid "Model"
+msgstr "Modelo"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:53
+#, elixir-autogen, elixir-format
+msgid "Needs attention"
+msgstr "Necesita atención"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:21
+#, elixir-autogen, elixir-format
+msgid "Needs review"
+msgstr "Por revisar"
+
+#: lib/reportes_cm_web/live/admin/settings_live.ex:56
+#, elixir-autogen, elixir-format
+msgid "No key configured yet"
+msgstr "Aún no hay llave configurada"
+
+#: lib/reportes_cm_web/live/assistant_live.ex:99
+#, elixir-autogen, elixir-format
+msgid "No messages yet. Try: \"How are my campuses doing this week?\""
+msgstr "Aún no hay mensajes. Prueba: «¿Cómo van mis campus esta semana?»"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:94
+#, elixir-autogen, elixir-format
+msgid "No reports yet. When an authorized leader messages the bot, it will show up here."
+msgstr "Aún no llega ningún reporte. Cuando un líder autorizado le escriba al bot, aparecerá aquí."
+
+#: lib/reportes_cm_web/components/layouts.ex:48
+#, elixir-autogen, elixir-format
+msgid "Organization"
+msgstr "Organización"
+
+#: lib/reportes_cm_web/components/layouts.ex:43
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:49
+#, elixir-autogen, elixir-format
+msgid "Overview"
+msgstr "Resumen"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:20
+#, elixir-autogen, elixir-format
+msgid "Posted"
+msgstr "Registrado"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:19
+#, elixir-autogen, elixir-format
+msgid "Processed"
+msgstr "Procesado"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:16
+#, elixir-autogen, elixir-format
+msgid "Received"
+msgstr "Recibido"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:92
+#, elixir-autogen, elixir-format
+msgid "Recent reports"
+msgstr "Reportes recientes"
+
+#: lib/reportes_cm_web/components/layouts.ex:46
+#, elixir-autogen, elixir-format
+msgid "Review"
+msgstr "Revisión"
+
+#: lib/reportes_cm_web/live/admin/settings_live.ex:74
+#, elixir-autogen, elixir-format
+msgid "Save"
+msgstr "Guardar"
+
+#: lib/reportes_cm_web/live/assistant_live.ex:139
+#, elixir-autogen, elixir-format
+msgid "Send"
+msgstr "Enviar"
+
+#: lib/reportes_cm_web/components/layouts.ex:49
+#, elixir-autogen, elixir-format
+msgid "Settings"
+msgstr "Ajustes"
+
+#: lib/reportes_cm_web/live/admin/settings_live.ex:20
+#, elixir-autogen, elixir-format
+msgid "Settings saved"
+msgstr "Ajustes guardados"
+
+#: lib/reportes_cm_web/components/layouts.ex:75
+#: lib/reportes_cm_web/components/layouts.ex:117
+#, elixir-autogen, elixir-format
+msgid "Sign out"
+msgstr "Cerrar sesión"
+
+#: lib/reportes_cm_web/components/layouts.ex:173
+#, elixir-autogen, elixir-format
+msgid "Something went wrong!"
+msgstr "¡Algo salió mal!"
+
+#: lib/reportes_cm_web/live/assistant_live.ex:75
+#, elixir-autogen, elixir-format
+msgid "The assistant has reached its monthly usage limit."
+msgstr "El asistente alcanzó su límite mensual de uso."
+
+#: lib/reportes_cm_web/live/assistant_live.ex:80
+#, elixir-autogen, elixir-format
+msgid "The assistant isn't configured yet."
+msgstr "El asistente no está configurado todavía."
+
+#: lib/reportes_cm_web/live/assistant_live.ex:78
+#, elixir-autogen, elixir-format
+msgid "The question needed too many steps. Try a more specific one."
+msgstr "La pregunta necesitó demasiados pasos. Prueba con una más concreta."
+
+#: lib/reportes_cm_web/live/assistant_live.ex:117
+#, elixir-autogen, elixir-format
+msgid "Thinking…"
+msgstr "Consultando…"
+
+#: lib/reportes_cm_web/live/assistant_live.ex:134
+#, elixir-autogen, elixir-format
+msgid "Type your question"
+msgstr "Escribe tu pregunta"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:17
+#, elixir-autogen, elixir-format
+msgid "Unauthorized"
+msgstr "Sin autorizar"
+
+#: lib/reportes_cm_web/components/layouts.ex:158
+#, elixir-autogen, elixir-format
+msgid "We can't find the internet"
+msgstr "No hay conexión a internet"
+
+#: lib/reportes_cm_web/live/assistant_live.ex:74
+#, elixir-autogen, elixir-format
+msgid "You've reached today's question limit. Come back tomorrow."
+msgstr "Llegaste al límite de preguntas de hoy. Vuelve mañana."
+
+#: lib/reportes_cm_web/components/core_components.ex:81
+#, elixir-autogen, elixir-format
+msgid "close"
+msgstr "cerrar"
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:35
+#, elixir-autogen, elixir-format
+msgid "now"
+msgstr "ahora"
