@@ -7,6 +7,7 @@ defmodule Mix.Tasks.Reportes.Demo do
       mix reportes.demo              # solo local, ids ficticios (no toca Church Metrics)
       mix reportes.demo --cm         # muestra qué crearía en la cuenta de CM (no escribe)
       mix reportes.demo --cm --yes   # crea los grupos en CM, sincroniza y les pone alias
+      mix reportes.demo --history --yes  # publica 8 semanas de asistencia en CM y las sincroniza
 
   Con `--cm --yes` se escribe en la cuenta de Church Metrics de la organización: úsalo
   solo con una cuenta demo.
@@ -18,12 +19,32 @@ defmodule Mix.Tasks.Reportes.Demo do
   @impl Mix.Task
   def run(args) do
     Mix.Task.run("app.start")
-    {opts, _, _} = OptionParser.parse(args, strict: [cm: :boolean, yes: :boolean])
+
+    {opts, _, _} =
+      OptionParser.parse(args, strict: [cm: :boolean, yes: :boolean, history: :boolean])
 
     case Ash.read!(ReportesCm.Setup.Organization, authorize?: false) do
       [org | _] -> run(org, opts)
       [] -> Mix.raise("Aún no hay organización: completa el asistente en /admin/onboarding.")
     end
+  end
+
+  defp run(org, history: true, yes: true) do
+    case Demo.backfill_history(org) do
+      {:ok, n} ->
+        Mix.shell().info("#{n} registros publicados en CM (#{org.cm_email}).")
+        {:ok, n} = ReportesCm.ChurchMetrics.History.sync(org)
+        Mix.shell().info("#{n} registros sincronizados: ya se ven en el mapa.")
+
+      {:error, reason} ->
+        Mix.raise("Church Metrics respondió: #{inspect(reason)}")
+    end
+  end
+
+  defp run(org, history: true) do
+    Mix.shell().info(
+      "Publicaría ~8 semanas × 100 grupos × hasta 4 categorías en #{org.cm_email}. Agrega --yes."
+    )
   end
 
   defp run(org, cm: true, yes: true) do

@@ -169,6 +169,76 @@ defmodule ReportesCm.Demo do
     end
   end
 
+  @doc """
+  Publica en CM las asistencias de las últimas `weeks` semanas (jueves ya pasados) de
+  los campus «GP NNN» ya sincronizados, con tendencias distintas (sube, estable, baja,
+  irregular) para que el mapa y las métricas tengan algo que mostrar. Usa hasta 4
+  categorías hoja de la cuenta; son `weeks × 100 × categorías` registros (límite de CM: 5000/h).
+  """
+  def backfill_history(org, weeks \\ 8, today \\ Date.utc_today()) do
+    creds = %{email: org.cm_email, api_key: org.cm_api_key}
+    mapping = ReportesCm.Reports.Mapping.load(org)
+    categories = Enum.take(mapping.categories, 4)
+    thursdays = last_thursdays(today, weeks)
+
+    bodies =
+      for %{name: "GP " <> _ = name} = campus <- mapping.campuses,
+          campus.service_time_cm_id && campus.time_of_day,
+          n = group_number(name),
+          category <- categories,
+          {date, i} <- Enum.with_index(thursdays) do
+        %{
+          campus_id: campus.cm_id,
+          category_id: category.cm_id,
+          service_time_id: campus.service_time_cm_id,
+          service_date_time: "#{date}T#{campus.time_of_day}Z",
+          service_timezone: campus.cm_timezone,
+          value: history_value(n, category.cm_id, i, length(thursdays)),
+          replaces: true
+        }
+      end
+
+    bodies
+    |> Task.async_stream(&Client.create_record(creds, &1),
+      max_concurrency: 4,
+      timeout: :infinity
+    )
+    |> Enum.reduce_while({:ok, 0}, fn
+      {:ok, {:ok, _}}, {:ok, n} -> {:cont, {:ok, n + 1}}
+      {:ok, {:error, _} = error}, _ -> {:halt, error}
+    end)
+  end
+
+  defp group_number(name) do
+    case Regex.run(~r/^GP (\d+)/, name) do
+      [_, n] -> String.to_integer(n)
+      _ -> nil
+    end
+  end
+
+  defp last_thursdays(today, weeks) do
+    back = rem(Date.day_of_week(today) - 4 + 7, 7)
+    back = if back == 0, do: 7, else: back
+    last = Date.add(today, -back)
+    for w <- (weeks - 1)..0//-1, do: Date.add(last, -7 * w)
+  end
+
+  # Base por grupo y categoría, con pendiente según el grupo (n rem 4) y un poco de ruido.
+  defp history_value(n, category, i, total) do
+    base = 3 + :erlang.phash2({n, category}, 8)
+    noise = :erlang.phash2({n, category, i}, 3) - 1
+
+    trend =
+      case rem(n, 4) do
+        0 -> i * 0.6
+        1 -> 0
+        2 -> (total - 1 - i) * 0.6
+        3 -> if(rem(i, 2) == 0, do: 2, else: -2)
+      end
+
+    max(0, round(base + trend + noise))
+  end
+
   defp complete_service_times(creds, existing, times) do
     with_time = MapSet.new(times, &(get_in(&1, ["campus", "id"]) || &1["campus_id"]))
 
