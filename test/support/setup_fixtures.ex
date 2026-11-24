@@ -26,6 +26,13 @@ defmodule ReportesCm.SetupFixtures do
     )
   end
 
+  def campus!(org, attrs) do
+    Setup.upsert_campus!(
+      Map.merge(%{organization_id: org.id, cm_timezone: "America/Cancun"}, attrs),
+      authorize?: false
+    )
+  end
+
   @doc """
   Organización con el mapeo completo de la Red Neftalí ya guardado
   (campuses, categorías con sinónimos y service times), como si el admin hubiera

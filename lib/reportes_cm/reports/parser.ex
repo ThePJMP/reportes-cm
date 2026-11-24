@@ -4,6 +4,7 @@ defmodule ReportesCm.Reports.Parser do
   «2 líderes», «Total 8»). Devuelve la misma extracción que `Extractor`, para que
   `Resolver` decida igual. Es estricto: si una sola línea no se reconoce, un campus
   es ambiguo o un rol se repite, devuelve `:fallback` y el mensaje va a Claude.
+  Las líneas sin cifras que no son de la plantilla se guardan como `notes` (sin IA).
   """
 
   alias ReportesCm.Reports.Resolver
@@ -27,7 +28,11 @@ defmodule ReportesCm.Reports.Parser do
     totals = for {:total, n} <- classified, do: n
     keys = Enum.map(roles, &elem(&1, 0))
 
-    if Enum.any?(classified, &(&1 == :unknown)) or roles == [] or length(campuses) > 1 or
+    # Una línea sin cifras que no es de la plantilla es una nota; con cifras podría ser un rol mal escrito.
+    unknown = for {:unknown, line} <- classified, do: line
+    notes = Enum.reject(unknown, &countable?/1)
+
+    if unknown != notes or roles == [] or length(campuses) > 1 or
          length(totals) > 1 or keys != Enum.uniq(keys) do
       :fallback
     else
@@ -42,12 +47,22 @@ defmodule ReportesCm.Reports.Parser do
              "date" => nil,
              "roles" => Map.new(roles),
              "unknown_roles" => [],
-             "total" => List.first(totals)
+             "total" => List.first(totals),
+             "notes" => if(notes != [], do: Enum.join(notes, "\n"))
            }
          ]
        }}
     end
   end
+
+  # Cifras, números con letra o correcciones: eso no es una nota, lo lee Claude.
+  @counting ~w(un una uno dos tres cuatro cinco seis siete ocho nueve diez once doce
+    correccion corrijo corregir)
+
+  defp countable?(line),
+    do:
+      line =~ ~r/\d/ or
+        Enum.any?(String.split(line), &(Resolver.normalize(&1) in @counting))
 
   # Sin paréntesis (nombres, aclaraciones) ni viñetas o puntuación en los bordes.
   defp clean(line) do
@@ -71,7 +86,7 @@ defmodule ReportesCm.Reports.Parser do
         :ignore
 
       true ->
-        :unknown
+        {:unknown, line}
     end
   end
 

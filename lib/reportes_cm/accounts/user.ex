@@ -211,6 +211,9 @@ defmodule ReportesCm.Accounts.User do
 
     # Solo se cambia desde código de confianza (mix reportes.admin), nunca desde un formulario.
     attribute :admin, :boolean, allow_nil?: false, default: false
+
+    # Campus (ids de `campuses`) que ve un pastor; vacío = ninguno. Igual que `admin`, solo código de confianza.
+    attribute :campus_ids, {:array, :uuid}, allow_nil?: false, default: []
   end
 
   identities do
