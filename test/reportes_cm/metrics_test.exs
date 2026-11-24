@@ -5,10 +5,10 @@ defmodule ReportesCm.MetricsTest do
 
   @tz "America/Bogota"
   @cats [
-    %{cm_id: 1, name: "Líderes"},
-    %{cm_id: 2, name: "Supervisores"},
-    %{cm_id: 3, name: "Invitados"},
-    %{cm_id: 9, name: "Otra cosa"}
+    %{cm_id: 1, name: "Líderes", metric: :suma, supervision: false},
+    %{cm_id: 2, name: "Supervisores", metric: :suma, supervision: true},
+    %{cm_id: 3, name: "Invitados", metric: :suma, supervision: false},
+    %{cm_id: 9, name: "Otra cosa", metric: :none, supervision: false}
   ]
 
   defp rec(campus, cat, day, value, hour \\ 15),
@@ -28,16 +28,14 @@ defmodule ReportesCm.MetricsTest do
       %{
         monday: Date.add(~D[2026-11-16], -7 * i),
         asistencia: v,
-        supervisores: sup,
-        invitados: 0,
-        lideres: 0,
-        jovenes: 0,
+        supervision: sup,
+        parts: %{},
         captured: true
       }
     end)
   end
 
-  test "weekly buckets by local Monday; attendance is S+L+J+I and unknown categories are ignored" do
+  test "weekly buckets by local Monday; attendance sums the categories marked suma and unknown categories are ignored" do
     records = [
       # domingo 20:00 Bogotá = lunes 01:00 UTC: sigue en la semana que termina
       rec(10, 1, ~D[2026-11-23], 20, 1),
@@ -49,23 +47,35 @@ defmodule ReportesCm.MetricsTest do
     ]
 
     assert %{10 => [a, b]} = Metrics.weekly(records, @cats, @tz)
-    assert %{monday: ~D[2026-11-16], asistencia: 22, supervisores: 2} = a
-    assert %{monday: ~D[2026-11-09], asistencia: 14, invitados: 4} = b
+
+    assert %{monday: ~D[2026-11-16], asistencia: 22, supervision: 2, parts: %{1 => 20, 2 => 2}} =
+             a
+
+    assert %{monday: ~D[2026-11-09], asistencia: 14, parts: %{3 => 4}} = b
   end
 
-  test "the admin's choice beats the name; money never counts" do
-    assert Metrics.bucket(%{name: "Attendance", metric: :jovenes}) == :jovenes
-    assert Metrics.bucket(%{name: "Líderes", metric: :none}) == nil
-    assert Metrics.bucket(%{name: "Líderes", metric: nil}) == :lideres
-    assert Metrics.bucket(%{name: "Invitados", format: "currency", metric: :invitados}) == nil
-    assert Metrics.bucket(%{name: "Attendance"}) == nil
+  test "only what the admin marked counts; money never does" do
+    assert Metrics.bucket(%{metric: :suma}) == :suma
+    assert Metrics.bucket(%{metric: :total}) == :total
+    assert Metrics.bucket(%{metric: :none}) == nil
+    assert Metrics.bucket(%{metric: nil}) == nil
+    assert Metrics.bucket(%{format: "currency", metric: :suma}) == nil
   end
 
-  test "a category marked total is the attendance, not a role" do
-    cats = [%{cm_id: 1, name: "Attendance", metric: :total}, %{cm_id: 2, name: "Líderes"}]
+  test "a category marked total is the attendance; the others stay as parts" do
+    cats = [
+      %{cm_id: 1, name: "Attendance", metric: :total, supervision: false},
+      %{cm_id: 2, name: "Líderes", metric: :suma, supervision: false}
+    ]
+
     recs = [rec(10, 1, ~D[2026-11-12], 30), rec(10, 2, ~D[2026-11-12], 5)]
 
-    assert %{10 => [%{asistencia: 30, lideres: 5}]} = Metrics.weekly(recs, cats, @tz)
+    assert %{10 => [%{asistencia: 30, parts: %{1 => 30, 2 => 5}} = w]} =
+             Metrics.weekly(recs, cats, @tz)
+
+    assert Metrics.value(w, :asistencia) == 30
+    assert Metrics.value(w, 2) == 5
+    assert Metrics.value(w, 99) == 0
   end
 
   test "a steadily growing campus is strong; a sustained decline deteriorates" do

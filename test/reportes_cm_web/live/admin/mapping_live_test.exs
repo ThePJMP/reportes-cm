@@ -53,9 +53,9 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
 
     view
     |> element("#metric-form-#{attendance.id}")
-    |> render_change(%{"category_id" => attendance.id, "metric" => "jovenes"})
+    |> render_change(%{"category_id" => attendance.id, "metric" => "suma"})
 
-    assert %{metric: :jovenes} = Ash.get!(Category, attendance.id, authorize?: false)
+    assert %{metric: :suma} = Ash.get!(Category, attendance.id, authorize?: false)
   end
 
   test "admin saves campus aliases and adds/removes a role", %{conn: conn} do

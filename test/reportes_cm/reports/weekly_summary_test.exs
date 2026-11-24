@@ -38,6 +38,7 @@ defmodule ReportesCm.Reports.WeeklySummaryTest do
         organization_id: org.id,
         cm_id: 102,
         name: "Líderes",
+        metric: :suma,
         kind: "Attendance",
         format: "number"
       },

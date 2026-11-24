@@ -114,16 +114,19 @@ defmodule ReportesCmWeb.Admin.CampusesLiveTest do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     org = ReportesCm.SetupFixtures.organization!()
 
-    Setup.upsert_category!(
-      %{
-        organization_id: org.id,
-        cm_id: 102,
-        name: "Líderes",
-        kind: "Attendance",
-        format: "number"
-      },
-      authorize?: false
-    )
+    for {cm_id, name} <- [{102, "Líderes"}, {103, "Jóvenes"}] do
+      Setup.upsert_category!(
+        %{
+          organization_id: org.id,
+          cm_id: cm_id,
+          name: name,
+          kind: "Attendance",
+          format: "number",
+          metric: :suma
+        },
+        authorize?: false
+      )
+    end
 
     [reported, silent] =
       for {id, name} <- [{518, "CJ 518"}, {94, "CJ 94"}] do
@@ -157,7 +160,7 @@ defmodule ReportesCmWeb.Admin.CampusesLiveTest do
     assert has_element?(view, "#campus-row-#{silent.id}")
     refute has_element?(view, "#campus-row-#{reported.id}")
 
-    view |> form("#map-controls", %{"metric" => "jovenes"}) |> render_change()
+    view |> form("#map-controls", %{"metric" => "103"}) |> render_change()
     assert_push_event(view, "markers", %{markers: [%{value: 0} | _]})
   end
 

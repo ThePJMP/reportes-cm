@@ -18,12 +18,24 @@ defmodule ReportesCm.Setup.Category do
 
     # Cómo cuentan las métricas esta categoría (lo elige el admin; la sincronización no lo toca).
     update :classify do
-      accept [:metric]
+      accept [:metric, :supervision]
     end
 
     create :upsert do
       primary? true
-      accept [:organization_id, :cm_id, :name, :kind, :format, :active, :parent_cm_id]
+
+      accept [
+        :organization_id,
+        :cm_id,
+        :name,
+        :kind,
+        :format,
+        :active,
+        :parent_cm_id,
+        :metric,
+        :supervision
+      ]
+
       upsert? true
       upsert_identity :unique_cm_id
       upsert_fields [:name, :kind, :format, :active, :parent_cm_id]
@@ -39,11 +51,11 @@ defmodule ReportesCm.Setup.Category do
     # Categoría padre en Church Metrics: agrupa a las hijas y no admite valores propios.
     attribute :parent_cm_id, :integer, public?: true
 
-    # nil = por nombre (Supervisores, Líderes, Jóvenes, Invitados); :total = ya trae la asistencia
-    # completa (sin desglose por rol); :none = no cuenta.
-    attribute :metric, :atom,
-      public?: true,
-      constraints: [one_of: [:supervisores, :lideres, :jovenes, :invitados, :total, :none]]
+    # Cómo cuenta en las métricas (lo elige el admin; la sincronización no lo toca):
+    # :suma = suma a la asistencia, :total = ya es la asistencia completa, :none/nil = no cuenta.
+    attribute :metric, :atom, public?: true, constraints: [one_of: [:suma, :total, :none]]
+    # Su valor mide la supervisión de la reunión (alimenta «sin supervisión constante»).
+    attribute :supervision, :boolean, allow_nil?: false, default: false, public?: true
 
     attribute :active, :boolean, allow_nil?: false, default: true, public?: true
     timestamps()
