@@ -35,6 +35,11 @@ defmodule ReportesCm.Accounts.DeactivatedTest do
     assert is_binary(token)
   end
 
+  test "there is no remember-me sign-in that would skip the active filter" do
+    refute Ash.Resource.Info.action(User, :sign_in_with_remember_me)
+    assert AshAuthentication.Info.strategy(User, :remember_me) == :error
+  end
+
   test "an inactive user cannot sign in even with the right password", %{
     admin: admin,
     viewer: viewer
