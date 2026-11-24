@@ -1,8 +1,8 @@
 defmodule ReportesCm.Reports.Extractor do
   @moduledoc """
-  Claude convierte el texto libre de un reporte en conteos **por rol**, con tool use
-  forzado y un esquema armado desde el mapeo de la organización. El modelo propone;
-  `Resolver` decide. A Claude solo viaja el texto del reporte y los nombres del mapeo.
+  Claude turns a report's free text into counts **per role**, with forced
+  tool use and a schema built from the organization's mapping. The model proposes;
+  `Resolver` decides. Only the report text and the mapping names are sent to Claude.
   """
 
   alias ReportesCm.AI.Anthropic
@@ -15,7 +15,7 @@ defmodule ReportesCm.Reports.Extractor do
   def extract(text, mapping, opts \\ []) do
     params = %{
       max_tokens: 1024,
-      # El mapeo grande se cachea (junto con las herramientas): las siguientes llamadas lo pagan mucho más barato.
+      # The large mapping is cached (along with the tools): later calls pay much less for it.
       system: [%{type: "text", text: system_prompt(mapping), cache_control: %{type: "ephemeral"}}],
       tools: [
         %{name: @tool, description: "Registra el reporte semanal.", input_schema: schema(mapping)}
@@ -153,10 +153,10 @@ defmodule ReportesCm.Reports.Extractor do
     """
   end
 
-  # El esquema no basta (el modelo puede desviarse): se valida en código.
+  # The schema is not enough (the model can drift): validate in code.
   defp validate(%{"is_report" => is_report, "groups" => groups} = input, mapping)
        when is_boolean(is_report) and is_list(groups) do
-    # Vale la clave de la categoría o cualquier nombre que el mapeo reconozca (reportes viejos).
+    # Accepts the category key or any name the mapping recognizes (old reports).
     keys =
       MapSet.new(for(r <- mapping.roles, n <- Resolver.role_names(r), do: n))
 

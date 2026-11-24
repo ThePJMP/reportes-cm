@@ -9,7 +9,7 @@ defmodule ReportesCm.Assistant.InsightsTest do
 
   @monday ~D[2026-11-16]
 
-  # `values` = asistencia por semana, la más reciente primero; la semana i cae i semanas antes de @monday.
+  # `values` = attendance per week, most recent first; week i falls i weeks before @monday.
   defp seed!(org, campus_cm_id, values) do
     for {v, i} <- Enum.with_index(values) do
       CmRecord
@@ -93,7 +93,7 @@ defmodule ReportesCm.Assistant.InsightsTest do
       assert {:error, a} = Assistant.campus_health("Sur", actor: pastor)
       assert {:error, b} = Assistant.campus_health("Inventado", actor: pastor)
 
-      # Tipo que `ash_ai` sabe explicarle al modelo (no el UnknownError genérico).
+      # Type `ash_ai` can explain to the model (not the generic UnknownError).
       assert %Ash.Error.Invalid{errors: [%Ash.Error.Action.InvalidArgument{}]} = a
       assert %Ash.Error.Invalid{errors: [%Ash.Error.Action.InvalidArgument{}]} = b
 

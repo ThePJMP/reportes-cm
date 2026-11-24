@@ -1,7 +1,7 @@
 defmodule ReportesCm.Reports.CmRecord do
   @moduledoc """
-  Copia local de un registro de Church Metrics (publicado por el bot o capturado
-  allá). Es el historial con el que se calculan las métricas del mapa y el resumen semanal.
+  Local copy of a Church Metrics record (published by the bot or entered
+  there). It is the history used to compute the map metrics and the weekly summary.
   """
   use Ash.Resource,
     otp_app: :reportes_cm,
@@ -52,7 +52,7 @@ defmodule ReportesCm.Reports.CmRecord do
     attribute :campus_cm_id, :integer, allow_nil?: false, public?: true
     attribute :category_cm_id, :integer, allow_nil?: false, public?: true
     attribute :service_time_cm_id, :integer, public?: true
-    # `service_date_time` tal como lo entrega CM (UTC); la zona del campus va aparte.
+    # `service_date_time` as CM delivers it (UTC); the campus zone is separate.
     attribute :service_at, :utc_datetime, allow_nil?: false, public?: true
     attribute :timezone, :string, public?: true
     attribute :week_reference, :integer, public?: true

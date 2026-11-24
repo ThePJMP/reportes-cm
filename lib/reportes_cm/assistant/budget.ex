@@ -1,8 +1,8 @@
 defmodule ReportesCm.Assistant.Budget do
   @moduledoc """
-  Topes de consumo del asistente. Config en `config :reportes_cm, #{inspect(__MODULE__)}`:
-  `user_daily_questions` (30), `iteration_cap` (4), `question_input_tokens` (40_000) y
-  `global_monthly_tokens` (sin default: sin él el asistente queda apagado).
+  Assistant usage limits. Config in `config :reportes_cm, #{inspect(__MODULE__)}`:
+  `user_daily_questions` (30), `iteration_cap` (4), `question_input_tokens` (40_000) and
+  `global_monthly_tokens` (no default: without it the assistant is off).
   """
   require Ash.Query
 
@@ -28,7 +28,7 @@ defmodule ReportesCm.Assistant.Budget do
     end
   end
 
-  @doc "Suma una pregunta y sus tokens al consumo del día."
+  @doc "Adds a question and its tokens to the day's usage."
   def record(user, input_tokens, output_tokens, today \\ Date.utc_today()) do
     row = Ash.create!(Usage, %{user_id: user.id, day: today}, action: :touch, authorize?: false)
     row = Ash.get!(Usage, row.id, authorize?: false)

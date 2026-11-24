@@ -4,7 +4,7 @@ defmodule ReportesCm.Assistant.PromptTest do
   alias ReportesCm.Assistant.Prompt
   alias ReportesCm.AssistantFixtures
 
-  test "el pastor ve listados solo sus campus, sin los ajenos" do
+  test "a pastor sees only their own campuses listed, not others'" do
     %{pastor: pastor} = AssistantFixtures.seed!()
     prompt = Prompt.system(pastor)
 
@@ -13,7 +13,7 @@ defmodule ReportesCm.Assistant.PromptTest do
     refute prompt =~ "Este"
   end
 
-  test "el admin no recibe lista de campus" do
+  test "an admin gets no campus list" do
     %{admin: admin} = AssistantFixtures.seed!()
     refute Prompt.system(admin) =~ "Norte"
   end

@@ -1,5 +1,5 @@
 defmodule ReportesCm.AssistantFixtures do
-  @moduledoc "Red sintética para pruebas del asistente: Norte sube, Sur cae, Este no reporta."
+  @moduledoc "Synthetic network for assistant tests: Norte rises, Sur drops, Este does not report."
 
   import ReportesCm.SetupFixtures
 

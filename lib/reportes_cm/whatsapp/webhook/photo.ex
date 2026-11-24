@@ -1,4 +1,4 @@
 defmodule ReportesCm.WhatsApp.Webhook.Photo do
-  @moduledoc "Foto de un chat, ya leída del evento de WAHA (`url` es donde WAHA la sirve)."
+  @moduledoc "Photo from a chat, already read from the WAHA event (`url` is where WAHA serves it)."
   defstruct [:session, :message_id, :chat_id, :url, :mimetype, :received_at]
 end

@@ -21,11 +21,11 @@ defmodule ReportesCm.Setup.Campus do
       accept [:organization_id, :cm_id, :name, :cm_timezone, :active]
       upsert? true
       upsert_identity :unique_cm_id
-      # No pisa lo que el admin mapeó (aliases, service time por defecto).
+      # Does not overwrite what the admin mapped (aliases, default service time).
       upsert_fields [:name, :cm_timezone, :active]
     end
 
-    # Datos propios (no vienen de Church Metrics): la sincronización no los toca.
+    # Own data (not from Church Metrics): the sync leaves it alone.
     update :details do
       accept [
         :address,

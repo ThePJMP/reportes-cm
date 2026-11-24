@@ -1,5 +1,5 @@
 defmodule ReportesCm.Assistant.EvalTest do
-  # Evaluación con el modelo real (cuesta dinero): `mix assistant.eval` con ANTHROPIC_API_KEY.
+  # Evaluation against the real model (costs money): `mix assistant.eval` with ANTHROPIC_API_KEY.
   use ReportesCm.DataCase, async: false
   @moduletag :eval
   @moduletag timeout: 900_000

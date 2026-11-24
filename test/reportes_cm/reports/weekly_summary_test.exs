@@ -10,7 +10,7 @@ defmodule ReportesCm.Reports.WeeklySummaryTest do
   alias ReportesCm.Setup
   alias ReportesCm.WhatsApp.Waha
 
-  # Semanas lunes 2026-11-16 hacia atrás; cada campus pone un valor de líderes por semana.
+  # Weeks going back from Monday 2026-11-16; each campus sets one leaders value per week.
   defp seed!(org, campus_cm_id, values) do
     for {v, i} <- values |> Enum.reverse() |> Enum.with_index() do
       CmRecord
@@ -27,7 +27,7 @@ defmodule ReportesCm.Reports.WeeklySummaryTest do
   end
 
   setup do
-    org = organization!()
+    org = organization!(%{language: "es"})
 
     for {id, name} <- [{518, "CJ 518"}, {94, "CJ 94"}] do
       Setup.upsert_campus!(%{organization_id: org.id, cm_id: id, name: name}, authorize?: false)
@@ -66,7 +66,7 @@ defmodule ReportesCm.Reports.WeeklySummaryTest do
 
   test "due only on the configured weekday at 8:00 local" do
     org = %{summary_day: 1, timezone: "America/Cancun"}
-    # lunes 2026-11-23 08:00 Cancún (UTC-5) = 13:00 UTC
+    # Monday 2026-11-23 08:00 Cancún (UTC-5) = 13:00 UTC
     assert Worker.due?(org, ~U[2026-11-23 13:00:00Z])
     refute Worker.due?(org, ~U[2026-11-23 14:00:00Z])
     refute Worker.due?(org, ~U[2026-11-24 13:00:00Z])

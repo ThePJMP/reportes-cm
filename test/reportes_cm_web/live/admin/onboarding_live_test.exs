@@ -45,7 +45,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLiveTest do
     assert Accounts.admin_exists?()
     assert has_element?(view, "#login-form[action='/auth/user/password/sign_in']")
 
-    # El formulario oculto inicia sesión y deja al admin en el asistente.
+    # The hidden form signs in and leaves the admin in the wizard.
     conn =
       post(build_conn(), "/auth/user/password/sign_in", %{
         "user" => %{"email" => "a@b.mx", "password" => "supersecreta1"}

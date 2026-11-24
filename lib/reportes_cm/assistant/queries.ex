@@ -1,7 +1,7 @@
 defmodule ReportesCm.Assistant.Queries do
   @moduledoc """
-  Lecturas acotadas para las herramientas del asistente. Todas filtran por `Scope`:
-  un campus fuera del alcance del actor es indistinguible de uno que no existe.
+  Bounded reads for the assistant's tools. All filter by `Scope`:
+  a campus outside the actor's scope is indistinguishable from one that does not exist.
   """
   require Ash.Query
 
@@ -60,14 +60,14 @@ defmodule ReportesCm.Assistant.Queries do
   @max_reports 10
   @reports_window_weeks 8
 
-  # Texto crudo de líderes: solo campus visibles, sin chat ids ni teléfonos, marcado como dato de terceros.
+  # Raw leader text: visible campuses only, no chat ids or phones, marked as third-party data.
   def recent_reports(actor, name, limit) do
     ctx = context(actor, nil)
 
     with {:ok, id} <- find(ctx, name) do
       since = DateTime.add(DateTime.utc_now(), -7 * @reports_window_weeks, :day)
 
-      # Un reporte que también cubre un campus fuera del alcance no se muestra: su texto sería ajeno.
+      # A report that also covers an out-of-scope campus is not shown: its text would be someone else's.
       hidden = hidden_campus_ids(ctx)
 
       reports =
@@ -126,7 +126,7 @@ defmodule ReportesCm.Assistant.Queries do
      %{monday: ctx.monday, campuses: for({id, n} <- ctx.names, id not in net.captured, do: n)}}
   end
 
-  # Error que `ash_ai` serializa para el modelo (un string suelto llega como UnknownError genérico).
+  # Error `ash_ai` serializes for the model (a bare string arrives as a generic UnknownError).
   defp invalid(field, message),
     do: Ash.Error.Action.InvalidArgument.exception(field: field, message: message)
 
@@ -157,7 +157,7 @@ defmodule ReportesCm.Assistant.Queries do
     |> Map.put(:name, name)
   end
 
-  # Todo lo que las acciones leen: campus visibles, categorías y semanas (ventana acotada).
+  # Everything the actions read: visible campuses, categories and weeks (bounded window).
   defp context(actor, week) do
     org = Organization |> Ash.read!(authorize?: false) |> List.first()
     visible = Scope.campus_cm_ids(actor)

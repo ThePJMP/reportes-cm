@@ -6,7 +6,7 @@ defmodule ReportesCmWeb.Admin.SettingsLiveTest do
   alias ReportesCm.Accounts
   alias ReportesCm.Setup.Settings
 
-  # Entra por la estrategia de contraseña para que el usuario traiga su token.
+  # Sign in through the password strategy so the user carries a token.
   defp log_in(conn, user) do
     strategy = AshAuthentication.Info.strategy!(ReportesCm.Accounts.User, :password)
 
@@ -39,7 +39,7 @@ defmodule ReportesCmWeb.Admin.SettingsLiveTest do
   test "admin saves the key; the page only shows the last 4 characters", %{conn: conn} do
     admin = Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     {:ok, view, _} = live(log_in(conn, admin), "/admin/settings")
-    assert has_element?(view, "#key-status", "Aún no hay llave")
+    assert has_element?(view, "#key-status", "No key configured")
 
     html =
       view
@@ -52,5 +52,14 @@ defmodule ReportesCmWeb.Admin.SettingsLiveTest do
     refute html =~ "sk-ant-secreta"
     assert Settings.current().anthropic_api_key == "sk-ant-secreta-9876"
     assert Settings.current().anthropic_model == "claude-opus-5"
+  end
+
+  test "the UI follows the organization's language", %{conn: conn} do
+    admin = Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    Ash.create!(ReportesCm.Setup.Organization, %{timezone: "UTC", language: "es"})
+
+    {:ok, view, _} = live(log_in(conn, admin), "/admin/settings")
+    assert has_element?(view, "#key-status", "Aún no hay llave")
+    assert has_element?(view, "#nav-dashboard", "Resumen")
   end
 end

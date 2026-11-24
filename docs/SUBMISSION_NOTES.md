@@ -1,16 +1,16 @@
-# Notas para el envío final (27 nov)
+# Notes for the final submission (Nov 27)
 
-El registro solo pide nombre + descripción. El texto completo (About / Problem /
-How it uses AI / Safeguards / Built with) se llena al entregar. Borrador en el chat
-del 23 nov; ajustarlo a lo que realmente quede construido.
+Registration only asks for a name + description. The full text (About / Problem /
+How it uses AI / Safeguards / Built with) is filled in at submission. Draft in the
+Nov 23 chat; adjust it to what actually ends up built.
 
-## Ideas tomadas de otros proyectos
-- Abrir con una escena concreta (los reportes llegando el domingo en la noche).
-- Sección explícita de lo que la IA **no** hace.
-- «El modelo propone, el código decide qué es verdad»: Claude extrae conteos en JSON
-  con esquema; el código valida enteros, mapea roles a categorías, verifica el total
-  del líder y decide si publica o manda a revisión. Claude nunca escribe en Church
-  Metrics directamente.
-- Llaves solo en el servidor; datos acotados por organización en el servidor.
-- Registrar tokens por llamada para poder responder «¿cuánto cuesta por iglesia?».
-- Nombrar números verificables (n.º de reportes reales probados, tiempo de respuesta).
+## Ideas taken from other projects
+- Open with a concrete scene (reports arriving on Sunday night).
+- An explicit section on what the AI does **not** do.
+- "The model proposes, the code decides what is true": Claude extracts counts as JSON
+  with a schema; the code validates integers, maps roles to categories, checks the
+  leader's total and decides whether to publish or send to review. Claude never writes
+  to Church Metrics directly.
+- Keys only on the server; data scoped per organization on the server.
+- Log tokens per call to be able to answer "how much does it cost per church?".
+- Name verifiable numbers (number of real reports tested, response time).

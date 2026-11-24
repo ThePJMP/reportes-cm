@@ -10,6 +10,11 @@ defmodule ReportesCm.Reports.ReplyTest do
 
   @received_at ~U[2026-11-21 03:30:00Z]
 
+  setup do
+    Gettext.put_locale(ReportesCmWeb.Gettext, "es")
+    :ok
+  end
+
   defp resolve(n) do
     [result] = Resolver.resolve(report(n).extraction, red_neftali_mapping(), @received_at)
     result
@@ -21,13 +26,13 @@ defmodule ReportesCm.Reports.ReplyTest do
 
     assert text =~ "✅"
     assert text =~ "CJ 518"
-    # El 20 nov 2026 es viernes (el test decía «jueves»: error de calendario).
+    # 20 Nov 2026 is a Friday (the test said "Thursday": calendar error).
     assert text =~ "viernes 20 de noviembre"
     assert text =~ "Líderes 2"
     assert text =~ "Jóvenes 6"
     assert text =~ "Invitados 3"
     assert text =~ "Total 11"
-    # Las categorías en cero no ensucian el mensaje.
+    # Zero-valued categories do not clutter the message.
     refute text =~ "Supervisores"
   end
 
@@ -50,7 +55,9 @@ defmodule ReportesCm.Reports.ReplyTest do
           ]
         },
         mapping,
-        @received_at
+        @received_at,
+        [],
+        fn _ -> ~D[2026-11-20] end
       )
 
     text = Reply.captured(resolution, mapping)

@@ -1,8 +1,8 @@
 defmodule ReportesCmWeb.Admin.OrganizationLive do
   @moduledoc """
-  Organización (solo admin): WAHA, Church Metrics y el grupo donde el bot publica los reportes.
-  Las llaves y el secreto del webhook son write-only: nunca viajan al navegador;
-  vacío = conservar el valor actual.
+  Organization (admin only): WAHA, Church Metrics and the group where the bot posts reports.
+  Keys and the webhook secret are write-only: they never travel to the browser;
+  blank = keep the current value.
   """
   use ReportesCmWeb, :live_view
 
@@ -12,11 +12,20 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
   alias ReportesCm.Setup.Organization
   alias ReportesCm.WhatsApp.Waha
 
-  @plain ~w(name timezone cm_email waha_url waha_session report_chat_id summary_day)
-  @days ~w(Domingo Lunes Martes Miércoles Jueves Viernes Sábado)
+  @plain ~w(name language timezone cm_email waha_url waha_session report_chat_id summary_day
+    correction_window_days outlier_factor outlier_min_weeks publish_notes)
+  @days [
+    gettext_noop("Sunday"),
+    gettext_noop("Monday"),
+    gettext_noop("Tuesday"),
+    gettext_noop("Wednesday"),
+    gettext_noop("Thursday"),
+    gettext_noop("Friday"),
+    gettext_noop("Saturday")
+  ]
   @secret ~w(cm_api_key waha_api_key waha_webhook_secret)
-  # Vacío = no tocar (la sesión se elige después; el nombre tiene valor por defecto).
-  @blank_nil ~w(name waha_session)
+  # Blank = leave untouched (the session is chosen later; the name has a default).
+  @blank_nil ~w(name waha_session correction_window_days outlier_factor outlier_min_weeks)
 
   @impl true
   def mount(_params, _session, socket), do: {:ok, load(socket)}
@@ -36,10 +45,10 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
 
     case result do
       {:ok, _} ->
-        {:noreply, socket |> load() |> put_flash(:info, "Organización guardada")}
+        {:noreply, socket |> load() |> put_flash(:info, gettext("Organization saved"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, "No se pudo guardar: revisa los campos")}
+        {:noreply, put_flash(socket, :error, gettext("Could not save: check the fields"))}
     end
   end
 
@@ -47,8 +56,8 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
     {:noreply, assign(socket, :form, to_form(Map.take(params, @plain), as: :org))}
   end
 
-  # Lista sesiones y grupos con la URL/llave ya guardadas; si WAHA rechaza una
-  # lista (permisos de la clave), ese campo queda como texto.
+  # Lists sessions and groups using the saved URL/key; if WAHA rejects a
+  # list (key permissions), that field stays a plain text input.
   def handle_event("discover", _, %{assigns: %{org: nil}} = socket), do: {:noreply, socket}
 
   def handle_event("discover", _, socket) do
@@ -64,7 +73,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
     if groups == [] and sessions == [],
       do:
         {:noreply,
-         put_flash(socket, :error, "No se pudo leer WAHA: revisa URL, clave y permisos")},
+         put_flash(socket, :error, gettext("Could not read WAHA: check URL, key and permissions"))},
       else: {:noreply, socket}
   end
 
@@ -73,28 +82,40 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
   def handle_event("sync", _, socket) do
     case Sync.run(socket.assigns.org) do
       {:ok, %{campuses: c, categories: k, service_times: t}} ->
-        msg = "Sincronizado: #{c} campus, #{k} categorías, #{t} horarios"
+        msg =
+          gettext(
+            "Synced: %{campuses} campuses, %{categories} categories, %{times} service times",
+            campuses: c,
+            categories: k,
+            times: t
+          )
+
         {:noreply, put_flash(socket, :info, msg)}
 
       {:error, reason} ->
-        # Sin detalle de la respuesta: podría traer datos de la cuenta.
-        {:noreply, put_flash(socket, :error, "No se pudo sincronizar (#{error_kind(reason)})")}
+        # No response details: they could carry account data.
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("Could not sync (%{reason})", reason: error_kind(reason))
+         )}
     end
   end
 
-  defp error_kind(:unauthorized), do: "credenciales de Church Metrics rechazadas"
-  defp error_kind(:rate_limited), do: "límite de la API, intenta en un minuto"
+  defp error_kind(:unauthorized), do: gettext("Church Metrics credentials rejected")
+  defp error_kind(:rate_limited), do: gettext("API rate limit, try again in a minute")
   defp error_kind({:http, status, _}), do: "HTTP #{status}"
 
   defp error_kind(%{__exception__: true} = e) when is_struct(e, Req.TransportError),
-    do: "error de red"
+    do: gettext("network error")
 
   defp error_kind(%{__exception__: true} = e),
     do: e |> Exception.message() |> String.slice(0, 200)
 
-  defp error_kind(_), do: "error inesperado"
+  defp error_kind(_), do: gettext("unexpected error")
 
-  defp days, do: @days
+  defp days, do: Enum.map(@days, &Gettext.gettext(ReportesCmWeb.Gettext, &1))
 
   defp load(socket) do
     org = Ash.read!(Organization) |> List.first()
@@ -102,7 +123,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
     values =
       if org,
         do: Map.new(@plain, &{&1, Map.get(org, String.to_existing_atom(&1))}),
-        else: %{"timezone" => "America/Mexico_City"}
+        else: %{"timezone" => "America/Mexico_City", "language" => "en"}
 
     socket
     |> assign(:org, org)
@@ -115,7 +136,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
   defp ok_or_empty({:ok, list}), do: list
   defp ok_or_empty(_), do: []
 
-  # Opciones de un select; conserva el valor actual aunque no venga en la lista.
+  # Select options; keeps the current value even if it isn't in the list.
   defp options(items, current) do
     items = Enum.map(items, fn %{id: id, name: name} -> {name, id} end)
 
@@ -140,21 +161,31 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
           class="mb-6 flex items-center justify-between rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm transition hover:bg-primary/10"
         >
           <span>
-            <strong class="block">¿Primera vez? Usa el asistente paso a paso</strong>
-            <span class="text-base-content/60">Esta página es para ajustes avanzados.</span>
+            <strong class="block">{gettext("First time? Use the step-by-step wizard")}</strong>
+            <span class="text-base-content/60">{gettext("This page is for advanced settings.")}</span>
           </span>
           <.icon name="hero-arrow-right" class="size-5" />
         </.link>
-        <h1 class="text-2xl font-semibold mb-2">Organización</h1>
+        <h1 class="text-2xl font-semibold mb-2">{gettext("Organization")}</h1>
         <p class="mb-6 text-sm">
-          URL del webhook para WAHA: <code id="webhook-url">{@webhook_url}</code>
+          {gettext("Webhook URL for WAHA:")} <code id="webhook-url">{@webhook_url}</code>
         </p>
 
         <.form for={@form} id="org-form" phx-change="validate" phx-submit="save" class="space-y-4">
-          <.input field={@form[:name]} label="Nombre" />
-          <.input field={@form[:timezone]} label="Zona horaria (IANA)" />
-          <.input field={@form[:waha_url]} label="URL de WAHA" />
-          <.secret name="waha_api_key" label="API key de WAHA" set?={@configured["waha_api_key"]} />
+          <.input field={@form[:name]} label={gettext("Name")} />
+          <.input
+            field={@form[:language]}
+            type="select"
+            label={gettext("Language")}
+            options={[{"English", "en"}, {"Español", "es"}]}
+          />
+          <.input field={@form[:timezone]} label={gettext("Time zone (IANA)")} />
+          <.input field={@form[:waha_url]} label={gettext("WAHA URL")} />
+          <.secret
+            name="waha_api_key"
+            label={gettext("WAHA API key")}
+            set?={@configured["waha_api_key"]}
+          />
           <button
             :if={@org}
             id="discover-waha"
@@ -162,57 +193,83 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
             phx-click="discover"
             class="btn btn-sm"
           >
-            Cargar sesiones y grupos desde WAHA
+            {gettext("Load sessions and groups from WAHA")}
           </button>
           <%= if @sessions == [] do %>
-            <.input field={@form[:waha_session]} label="Sesión de WAHA" />
+            <.input field={@form[:waha_session]} label={gettext("WAHA session")} />
           <% else %>
             <.input
               field={@form[:waha_session]}
               type="select"
-              label="Sesión de WAHA"
+              label={gettext("WAHA session")}
               options={options(Enum.map(@sessions, &%{id: &1, name: &1}), @form[:waha_session].value)}
             />
           <% end %>
           <%= if @groups == [] do %>
-            <.input field={@form[:report_chat_id]} label="Chat del grupo (…@g.us)" />
+            <.input field={@form[:report_chat_id]} label={gettext("Group chat (…@g.us)")} />
           <% else %>
             <.input
               field={@form[:report_chat_id]}
               type="select"
-              label="Grupo donde el bot publica los reportes"
-              prompt="Elige un grupo"
+              label={gettext("Group where the bot posts reports")}
+              prompt={gettext("Choose a group")}
               options={options(@groups, @form[:report_chat_id].value)}
             />
           <% end %>
           <.input
             field={@form[:summary_day]}
             type="select"
-            label="Día del resumen semanal en el grupo (8:00)"
-            options={[{"Desactivado", ""} | Enum.with_index(days(), fn d, i -> {d, i} end)]}
+            label={gettext("Day of the weekly summary in the group (8:00)")}
+            options={[{gettext("Disabled"), ""} | Enum.with_index(days(), fn d, i -> {d, i} end)]}
           />
-          <.input field={@form[:cm_email]} label="Correo de Church Metrics" />
+          <.input
+            field={@form[:correction_window_days]}
+            type="number"
+            min="1"
+            max="60"
+            label={gettext("Days to correct an already published report")}
+          />
+          <.input
+            field={@form[:outlier_factor]}
+            type="number"
+            min="2"
+            max="20"
+            label={gettext("Ask for confirmation if a figure exceeds N times the campus's usual")}
+          />
+          <.input
+            field={@form[:outlier_min_weeks]}
+            type="number"
+            min="1"
+            max="52"
+            label={gettext("Minimum weeks of history for that check")}
+          />
+          <.input
+            field={@form[:publish_notes]}
+            type="checkbox"
+            label={gettext("Publish report notes to Church Metrics (no phone numbers or emails)")}
+          />
+          <.input field={@form[:cm_email]} label={gettext("Church Metrics email")} />
           <.secret
             name="waha_webhook_secret"
-            label="Secreto del webhook (HMAC)"
+            label={gettext("Webhook secret (HMAC)")}
             set?={@configured["waha_webhook_secret"]}
           />
           <.secret
             name="cm_api_key"
-            label="API key de Church Metrics"
+            label={gettext("Church Metrics API key")}
             set?={@configured["cm_api_key"]}
           />
-          <button id="save-org" type="submit" class="btn btn-primary">Guardar</button>
+          <button id="save-org" type="submit" class="btn btn-primary">{gettext("Save")}</button>
         </.form>
 
         <button
           :if={@org}
           id="sync-org"
           phx-click="sync"
-          phx-disable-with="Sincronizando…"
+          phx-disable-with={gettext("Syncing…")}
           class="btn mt-6"
         >
-          Sincronizar con Church Metrics
+          {gettext("Sync with Church Metrics")}
         </button>
       </div>
     </Layouts.app>
@@ -235,7 +292,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
         autocomplete="off"
       />
       <p id={"#{@name}-status"} class="text-xs mt-1">
-        {if @set?, do: "Configurada (vacío = conservar)", else: "Sin configurar"}
+        {if @set?, do: gettext("Configured (blank = keep)"), else: gettext("Not configured")}
       </p>
     </div>
     """

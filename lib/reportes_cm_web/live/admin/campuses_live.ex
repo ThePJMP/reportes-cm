@@ -1,8 +1,8 @@
 defmodule ReportesCmWeb.Admin.CampusesLive do
   @moduledoc """
-  Campus sincronizados desde Church Metrics: horario, zona horaria, alias y
-  qué líderes tienen cada uno por defecto. Los campus nuevos se crean aquí y se suben a
-  Church Metrics; lo que se cambie allá llega al sincronizar.
+  Campuses synced from Church Metrics: schedule, time zone, aliases and
+  which leaders each one has by default. New campuses are created here and pushed to
+  Church Metrics; whatever changes there arrives on sync.
   """
   use ReportesCmWeb, :live_view
   require Ash.Query
@@ -15,19 +15,27 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
   alias ReportesCm.Setup
   alias ReportesCm.Setup.{Campus, Category, Leader, Organization, ServiceTime}
 
-  @days ~w(domingo lunes martes miércoles jueves viernes sábado)
-  # Estado de salud (reporte operativo de CM) → {color, etiqueta}.
+  @days [
+    gettext_noop("Sunday"),
+    gettext_noop("Monday"),
+    gettext_noop("Tuesday"),
+    gettext_noop("Wednesday"),
+    gettext_noop("Thursday"),
+    gettext_noop("Friday"),
+    gettext_noop("Saturday")
+  ]
+  # Health state (CM operational report) → {color, label}.
   @health %{
-    deteriorating: {"#c0392b", "Deteriorándose"},
-    watch: {"#e67e22", "En observación"},
-    incomplete: {"#e67e22", "Datos incompletos"},
-    recovering: {"#2980b9", "Recuperándose"},
-    strong: {"#27ae60", "Fuerte"},
-    improving: {"#27ae60", "Mejorando"},
-    stable: {"#64748b", "Estable"},
-    no_history: {"#94a3b8", "Sin historial suficiente"}
+    deteriorating: {"#c0392b", gettext_noop("Deteriorating")},
+    watch: {"#e67e22", gettext_noop("Under watch")},
+    incomplete: {"#e67e22", gettext_noop("Incomplete data")},
+    recovering: {"#2980b9", gettext_noop("Recovering")},
+    strong: {"#27ae60", gettext_noop("Strong")},
+    improving: {"#27ae60", gettext_noop("Improving")},
+    stable: {"#64748b", gettext_noop("Stable")},
+    no_history: {"#94a3b8", gettext_noop("Not enough history")}
   }
-  @no_report {"#cbd5e1", "Sin reporte"}
+  @no_report {"#cbd5e1", gettext_noop("No report")}
 
   @impl true
   def mount(_params, _session, socket),
@@ -43,11 +51,11 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
   def handle_event("sync", _, socket) do
     case Sync.run(socket.assigns.org) do
       {:ok, %{campuses: n}} ->
-        {:noreply, socket |> load() |> put_flash(:info, "Sincronizado: #{n} campus")}
+        {:noreply, socket |> load() |> put_flash(:info, gettext("Synced: %{n} campuses", n: n))}
 
       {:error, _} ->
-        # Sin detalle de la respuesta: podría traer datos de la cuenta.
-        {:noreply, put_flash(socket, :error, "No se pudo sincronizar con Church Metrics")}
+        # No response details: they could carry account data.
+        {:noreply, put_flash(socket, :error, gettext("Could not sync with Church Metrics"))}
     end
   end
 
@@ -63,10 +71,12 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
     case Campuses.create(org, attrs) do
       {:ok, campus} ->
         {:noreply,
-         socket |> load() |> put_flash(:info, "#{campus.name} creado en Church Metrics")}
+         socket
+         |> load()
+         |> put_flash(:info, gettext("%{campus} created in Church Metrics", campus: campus.name))}
 
       {:error, :invalid} ->
-        {:noreply, put_flash(socket, :error, "Escribe un nombre y una hora válida")}
+        {:noreply, put_flash(socket, :error, gettext("Enter a name and a valid time"))}
 
       {:error, {:service_time, campus, _}} ->
         {:noreply,
@@ -74,12 +84,15 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
          |> load()
          |> put_flash(
            :error,
-           "#{campus.name} se creó, pero no se pudo crear su horario: agrégalo en Church Metrics"
+           gettext(
+             "%{campus} was created, but its schedule could not be created: add it in Church Metrics",
+             campus: campus.name
+           )
          )}
 
       {:error, _} ->
-        # Sin detalle de la respuesta: podría traer datos de la cuenta.
-        {:noreply, put_flash(socket, :error, "Church Metrics no aceptó el campus")}
+        # No response details: they could carry account data.
+        {:noreply, put_flash(socket, :error, gettext("Church Metrics did not accept the campus"))}
     end
   end
 
@@ -88,10 +101,13 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
 
     case row && Campuses.deactivate(socket.assigns.org, row.campus) do
       {:ok, campus} ->
-        {:noreply, socket |> load() |> put_flash(:info, "#{campus.name} desactivado")}
+        {:noreply,
+         socket
+         |> load()
+         |> put_flash(:info, gettext("%{campus} deactivated", campus: campus.name))}
 
       _ ->
-        {:noreply, put_flash(socket, :error, "No se pudo desactivar en Church Metrics")}
+        {:noreply, put_flash(socket, :error, gettext("Could not deactivate in Church Metrics"))}
     end
   end
 
@@ -126,14 +142,14 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
          socket
          |> load()
          |> push_markers()
-         |> put_flash(:info, "Datos de #{campus.name} guardados")}
+         |> put_flash(:info, gettext("%{campus} details saved", campus: campus.name))}
 
       _ ->
         {:noreply,
          put_flash(
            socket,
            :error,
-           "No se guardó: revisa latitud (-90 a 90) y longitud (-180 a 180)"
+           gettext("Not saved: check latitude (-90 to 90) and longitude (-180 to 180)")
          )}
     end
   end
@@ -145,7 +161,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
     end
   end
 
-  # Los campus nuevos usan la zona horaria de CM que ya usan los demás.
+  # New campuses use the CM time zone the others already use.
   defp default_timezone(rows),
     do: Enum.find_value(rows, "Central Time (US & Canada)", & &1.campus.cm_timezone)
 
@@ -229,7 +245,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
 
     this_week = Metrics.monday(DateTime.utc_now(), org.timezone)
 
-    # Por omisión, la última semana completa (la actual casi siempre va a medias).
+    # By default, the last complete week (the current one is almost always partial).
     default = Enum.find(mondays, List.first(mondays), &(Date.compare(&1, this_week) == :lt))
     {weeks, mondays, if(selected in mondays, do: selected, else: default), categories}
   end
@@ -240,9 +256,9 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
     {color, state} =
       if current do
         upto = Enum.filter(weeks, &(Date.compare(&1.monday, week) != :gt))
-        Map.get(@health, Metrics.campus(upto).health, @no_report)
+        Map.get(@health, Metrics.campus(upto).health, @no_report) |> translate_state()
       else
-        @no_report
+        translate_state(@no_report)
       end
 
     value = current && Metrics.value(current, metric)
@@ -261,6 +277,8 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
 
   defp push_markers(socket),
     do: push_event(socket, "markers", %{markers: socket.assigns.markers})
+
+  defp translate_state({color, label}), do: {color, Gettext.gettext(ReportesCmWeb.Gettext, label)}
 
   defp week_label(%Date{} = monday), do: "#{monday.day}/#{monday.month}/#{monday.year}"
 
@@ -296,15 +314,19 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
     end)
   end
 
-  defp days, do: @days
+  defp days, do: Enum.map(@days, &Gettext.gettext(ReportesCmWeb.Gettext, &1))
 
   defp legend,
-    do: Enum.uniq(Map.values(@health) ++ [@no_report]) |> Enum.sort_by(&elem(&1, 1))
+    do:
+      (Map.values(@health) ++ [@no_report])
+      |> Enum.map(&translate_state/1)
+      |> Enum.uniq()
+      |> Enum.sort_by(&elem(&1, 1))
 
-  defp time_label(nil), do: "Sin horario"
+  defp time_label(nil), do: gettext("No schedule")
 
   defp time_label(t),
-    do: "#{Enum.at(@days, t.day_of_week)} #{String.slice(t.time_of_day || "", 0, 5)}"
+    do: "#{Enum.at(days(), t.day_of_week)} #{String.slice(t.time_of_day || "", 0, 5)}"
 
   @impl true
   def render(assigns) do
@@ -316,24 +338,28 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
       active={:campuses}
       counts={@nav_counts}
       title="Campus"
-      subtitle="Se crean aquí y se suben a Church Metrics; lo que cambie allá llega al sincronizar."
+      subtitle={
+        gettext("Created here and pushed to Church Metrics; whatever changes there arrives on sync.")
+      }
     >
       <div class="space-y-4">
         <div class="flex justify-end">
           <button id="sync-campuses" phx-click="sync" class="btn btn-sm btn-soft">
-            <.icon name="hero-arrow-path" class="size-4" /> Sincronizar ahora
+            <.icon name="hero-arrow-path" class="size-4" /> {gettext("Sync now")}
           </button>
         </div>
 
         <details :if={@org} id="new-campus" class="rounded-xl border border-base-300 p-3">
-          <summary class="cursor-pointer text-sm font-medium text-primary">Nuevo campus</summary>
+          <summary class="cursor-pointer text-sm font-medium text-primary">
+            {gettext("New campus")}
+          </summary>
           <form
             id="new-campus-form"
             phx-submit="create_campus"
             class="mt-3 grid gap-2 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end"
           >
             <label class="flex flex-col gap-1 text-sm">
-              Nombre
+              {gettext("Name")}
               <input
                 type="text"
                 name="campus[name]"
@@ -344,7 +370,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
               />
             </label>
             <label class="flex flex-col gap-1 text-sm">
-              Día de reunión
+              {gettext("Meeting day")}
               <select name="campus[day_of_week]" class="select select-sm">
                 <option :for={{d, i} <- Enum.with_index(days())} value={i} selected={i == 4}>
                   {d}
@@ -352,7 +378,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
               </select>
             </label>
             <label class="flex flex-col gap-1 text-sm">
-              Hora
+              {gettext("Time")}
               <input
                 type="time"
                 name="campus[time_of_day]"
@@ -361,22 +387,22 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
                 class="input input-sm"
               />
             </label>
-            <button class="btn btn-sm btn-primary">Crear en Church Metrics</button>
+            <button class="btn btn-sm btn-primary">{gettext("Create in Church Metrics")}</button>
           </form>
         </details>
 
         <div :if={@markers != []} id="campus-map-wrap" class="space-y-2">
           <form id="map-controls" phx-change="map" class="flex flex-wrap items-center gap-2">
-            <select name="week" aria-label="Semana" class="select select-sm">
+            <select name="week" aria-label={gettext("Week")} class="select select-sm">
               <option
                 :for={m <- @mondays}
                 value={Date.to_iso8601(m)}
                 selected={m == @week}
               >
-                Semana del {week_label(m)}
+                {gettext("Week of %{date}", date: week_label(m))}
               </option>
             </select>
-            <select name="metric" aria-label="Métrica" class="select select-sm">
+            <select name="metric" aria-label={gettext("Metric")} class="select select-sm">
               <option :for={{label, key} <- @metric_options} value={key} selected={key == @metric}>
                 {label}
               </option>
@@ -388,10 +414,10 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
               phx-click="no_report"
               class="btn btn-sm btn-soft"
             >
-              {@unreported} de {@active_count} sin reporte
+              {gettext("%{n} of %{total} without a report", n: @unreported, total: @active_count)}
             </button>
           </form>
-          <%!-- phx-update="ignore": Leaflet maneja su propio DOM; los cambios llegan por push_event --%>
+          <%!-- phx-update="ignore": Leaflet manages its own DOM; changes arrive via push_event --%>
           <div
             id="campus-map"
             phx-hook="CampusMap"
@@ -407,7 +433,10 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
             </li>
           </ul>
           <p class="text-xs text-base-content/60">
-            {length(@markers)} de {length(@rows)} campus tienen ubicación. El tamaño es el valor de la semana.
+            {gettext("%{n} of %{total} campuses have a location. Size is the week's value.",
+              n: length(@markers),
+              total: length(@rows)
+            )}
           </p>
         </div>
 
@@ -416,11 +445,13 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
           id="map-empty"
           class="rounded-lg bg-base-200 p-3 text-sm"
         >
-          Captura latitud y longitud de un campus para verlo en el mapa.
+          {gettext("Enter a campus's latitude and longitude to see it on the map.")}
         </p>
 
         <p :if={@rows == []} id="campuses-empty" class="rounded-lg bg-base-200 p-3 text-sm">
-          Aún no hay campus. Crea uno aquí o pulsa «Sincronizar ahora» para traer los de Church Metrics.
+          {gettext(
+            "No campuses yet. Create one here or press «Sync now» to bring in Church Metrics'."
+          )}
         </p>
 
         <form
@@ -434,18 +465,24 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
             type="search"
             name="q"
             value={@q}
-            placeholder="Buscar campus…"
+            placeholder={gettext("Search campuses…")}
             phx-debounce="300"
-            aria-label="Buscar campus"
+            aria-label={gettext("Search campuses")}
             class="input input-sm flex-1"
           />
-          <select name="filter" aria-label="Filtrar" class="select select-sm">
-            <option value="active" selected={@filter == "active"}>Activos</option>
-            <option value="inactive" selected={@filter == "inactive"}>Inactivos</option>
-            <option value="all" selected={@filter == "all"}>Todos</option>
-            <option value="no_location" selected={@filter == "no_location"}>Sin ubicación</option>
-            <option value="no_leader" selected={@filter == "no_leader"}>Sin líder</option>
-            <option value="no_report" selected={@filter == "no_report"}>Sin reporte</option>
+          <select name="filter" aria-label={gettext("Filter")} class="select select-sm">
+            <option value="active" selected={@filter == "active"}>{gettext("Active")}</option>
+            <option value="inactive" selected={@filter == "inactive"}>{gettext("Inactive")}</option>
+            <option value="all" selected={@filter == "all"}>{gettext("All")}</option>
+            <option value="no_location" selected={@filter == "no_location"}>
+              {gettext("No location")}
+            </option>
+            <option value="no_leader" selected={@filter == "no_leader"}>
+              {gettext("No leader")}
+            </option>
+            <option value="no_report" selected={@filter == "no_report"}>
+              {gettext("No report")}
+            </option>
           </select>
         </form>
 
@@ -454,7 +491,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
           id="campuses-none"
           class="rounded-lg bg-base-200 p-3 text-sm"
         >
-          Ningún campus coincide con el filtro.
+          {gettext("No campus matches the filter.")}
         </p>
 
         <ul
@@ -465,39 +502,51 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
           <li :for={r <- @shown} id={"campus-row-#{r.campus.id}"} class="space-y-1 p-3">
             <div class="flex items-center gap-2">
               <span class="font-medium">{r.campus.name}</span>
-              <span :if={!r.campus.active} class="badge badge-ghost">Inactivo</span>
+              <span :if={!r.campus.active} class="badge badge-ghost">{gettext("Inactive")}</span>
               <button
                 :if={r.campus.active}
                 id={"deactivate-#{r.campus.id}"}
                 phx-click="deactivate_campus"
                 phx-value-id={r.campus.id}
-                data-confirm={"¿Desactivar #{r.campus.name} también en Church Metrics?"}
+                data-confirm={
+                  gettext("Deactivate %{campus} in Church Metrics too?", campus: r.campus.name)
+                }
                 class="btn btn-xs btn-ghost ml-auto"
               >
-                Desactivar
+                {gettext("Deactivate")}
               </button>
             </div>
             <p class="text-sm text-base-content/70">
-              {time_label(r.time)} · {r.campus.cm_timezone || "sin zona horaria"}
+              {time_label(r.time)} · {r.campus.cm_timezone || gettext("no time zone")}
             </p>
             <p :if={r.campus.aliases != []} class="text-sm text-base-content/70">
-              Alias: {Enum.join(r.campus.aliases, ", ")}
+              {gettext("Aliases")}: {Enum.join(r.campus.aliases, ", ")}
             </p>
             <p :if={r.campus.address || r.campus.host_name} class="text-sm text-base-content/70">
-              {[r.campus.address, r.campus.city, r.campus.postal_code && "CP #{r.campus.postal_code}"]
+              {[
+                r.campus.address,
+                r.campus.city,
+                r.campus.postal_code && "#{gettext("ZIP")} #{r.campus.postal_code}"
+              ]
               |> Enum.reject(&is_nil/1)
               |> Enum.join(", ")}
-              <span :if={r.campus.host_name}>· Anfitrión: {r.campus.host_name}</span>
+              <span :if={r.campus.host_name}>· {gettext("Host")}: {r.campus.host_name}</span>
             </p>
             <p class="text-sm text-base-content/70">
               <%= if r.leaders == [] do %>
-                Sin líderes asignados
+                {gettext("No leaders assigned")}
               <% else %>
-                Líderes: {Enum.map_join(r.leaders, ", ", &(&1.name || List.first(&1.chat_ids)))}
+                {gettext("Leaders")}: {Enum.map_join(
+                  r.leaders,
+                  ", ",
+                  &(&1.name || List.first(&1.chat_ids))
+                )}
               <% end %>
             </p>
             <details class="pt-1">
-              <summary class="cursor-pointer text-sm text-primary">Editar datos del campus</summary>
+              <summary class="cursor-pointer text-sm text-primary">
+                {gettext("Edit campus details")}
+              </summary>
               <form
                 id={"campus-form-#{r.campus.id}"}
                 phx-submit="save_campus"
@@ -506,22 +555,31 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
                 <input type="hidden" name="campus_id" value={r.campus.id} />
                 <.field
                   name="address"
-                  label="Dirección"
+                  label={gettext("Address")}
                   value={r.campus.address}
                   class="sm:col-span-2"
                 />
-                <.field name="city" label="Ciudad" value={r.campus.city} />
-                <.field name="postal_code" label="Código postal" value={r.campus.postal_code} />
-                <.field name="latitude" label="Latitud" value={r.campus.latitude} />
-                <.field name="longitude" label="Longitud" value={r.campus.longitude} />
-                <.field name="host_name" label="Anfitrión" value={r.campus.host_name} />
+                <.field name="city" label={gettext("City")} value={r.campus.city} />
+                <.field
+                  name="postal_code"
+                  label={gettext("Postal code")}
+                  value={r.campus.postal_code}
+                />
+                <.field name="latitude" label={gettext("Latitude")} value={r.campus.latitude} />
+                <.field name="longitude" label={gettext("Longitude")} value={r.campus.longitude} />
+                <.field name="host_name" label={gettext("Host")} value={r.campus.host_name} />
                 <.field
                   name="host_phone"
-                  label="Teléfono del anfitrión"
+                  label={gettext("Host phone")}
                   value={r.campus.host_phone}
                 />
-                <.field name="notes" label="Notas" value={r.campus.notes} class="sm:col-span-2" />
-                <button class="btn btn-sm btn-primary sm:col-span-2">Guardar</button>
+                <.field
+                  name="notes"
+                  label={gettext("Notes")}
+                  value={r.campus.notes}
+                  class="sm:col-span-2"
+                />
+                <button class="btn btn-sm btn-primary sm:col-span-2">{gettext("Save")}</button>
               </form>
             </details>
           </li>

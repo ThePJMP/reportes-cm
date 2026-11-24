@@ -3,13 +3,13 @@ defmodule ReportesCm.StorageTest do
 
   alias ReportesCm.Storage
 
-  test "guarda y lee un archivo" do
+  test "stores and reads a file" do
     key = "t/#{System.unique_integer([:positive])}.jpg"
     assert :ok = Storage.put(key, "datos")
     assert {:ok, "datos"} = Storage.get(key)
   end
 
-  test "rechaza llaves que se salen del directorio" do
+  test "rejects keys that escape the directory" do
     assert {:error, :invalid_key} = Storage.put("../fuera.jpg", "x")
     assert {:error, :invalid_key} = Storage.get("/etc/passwd")
   end

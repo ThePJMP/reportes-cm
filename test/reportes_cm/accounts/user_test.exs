@@ -3,7 +3,7 @@ defmodule ReportesCm.Accounts.UserTest do
 
   alias ReportesCm.Accounts.User
 
-  # Caracterización: ninguna acción acepta atributos de privilegio por formulario.
+  # Characterization: no action accepts privilege attributes from a form.
   test "no action accepts admin or campus_ids" do
     for action <- Ash.Resource.Info.actions(User),
         attr <- Map.get(action, :accept, []) || [] do

@@ -1,8 +1,8 @@
 defmodule ReportesCm.Setup.SynonymSuggestion do
   @moduledoc """
-  Cómo escribió un líder un rol que el parser no conocía y Claude sí resolvió
-  («liderer» → líder). Queda pendiente hasta que el admin lo aprueba (pasa a ser
-  sinónimo del rol) o lo descarta. `count` = cuántas veces se vio.
+  How a leader wrote a role the parser did not know and Claude resolved
+  ("liderer" → líder). It stays pending until the admin approves it (it becomes a
+  synonym of the role) or discards it. `count` = how many times it was seen.
   """
   use Ash.Resource,
     otp_app: :reportes_cm,

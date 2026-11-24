@@ -13,6 +13,11 @@ defmodule ReportesCmWeb.LiveUserAuth do
     {:cont, AshAuthentication.Phoenix.LiveSession.assign_new_resources(socket, session)}
   end
 
+  def on_mount(:set_locale, _params, _session, socket) do
+    Gettext.put_locale(ReportesCmWeb.Gettext, ReportesCm.Setup.language())
+    {:cont, socket}
+  end
+
   def on_mount(:live_user_optional, _params, _session, socket) do
     if socket.assigns[:current_user] do
       {:cont, socket}
@@ -37,7 +42,7 @@ defmodule ReportesCmWeb.LiveUserAuth do
     end
   end
 
-  # Asistente de configuración: abierto solo mientras no exista ningún admin.
+  # Setup wizard: open only while no admin exists.
   def on_mount(:live_setup_or_admin, params, session, socket) do
     if ReportesCm.Accounts.admin_exists?(),
       do: on_mount(:live_admin_required, params, session, socket),

@@ -19,7 +19,7 @@ defmodule ReportesCm.MetricsTest do
       value: value
     }
 
-  # n semanas de asistencia terminando en el lunes 2026-11-16, la más reciente primero.
+  # n weeks of attendance ending on Monday 2026-11-16, most recent first.
   defp weeks(values, sup \\ 1) do
     values
     |> Enum.reverse()
@@ -37,12 +37,12 @@ defmodule ReportesCm.MetricsTest do
 
   test "weekly buckets by local Monday; attendance sums the categories marked suma and unknown categories are ignored" do
     records = [
-      # domingo 20:00 Bogotá = lunes 01:00 UTC: sigue en la semana que termina
+      # Sunday 20:00 Bogotá = Monday 01:00 UTC: still in the week that ends
       rec(10, 1, ~D[2026-11-23], 20, 1),
       rec(10, 2, ~D[2026-11-23], 2, 1),
       rec(10, 1, ~D[2026-11-12], 10),
       rec(10, 3, ~D[2026-11-12], 4),
-      # categoría que no es de asistencia: no crea semana
+      # category that is not attendance: creates no week
       rec(10, 9, ~D[2026-11-05], 4)
     ]
 

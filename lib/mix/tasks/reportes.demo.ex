@@ -1,18 +1,18 @@
 defmodule Mix.Tasks.Reportes.Demo do
-  @shortdoc "Crea grupos pequeños de prueba en Cancún (5 por defecto, 100 con --demo)"
+  @shortdoc "Creates small test groups in Cancún (5 by default, 100 with --demo)"
   @moduledoc """
-  Carga datos de prueba en la organización ya configurada (después del asistente):
-  grupos pequeños en Cancún con alias «GP 001»… Se puede repetir sin duplicar.
-  Por defecto son 5 (pruebas rápidas, pocos tokens); con `--demo` son los 100 del demo final.
+  Loads test data into the already configured organization (after the wizard):
+  small groups in Cancún with aliases «GP 001»… Safe to repeat without duplicating.
+  By default 5 (quick tests, few tokens); with `--demo` the 100 of the final demo.
 
-      mix reportes.demo              # 5 grupos, solo local, ids ficticios (no toca Church Metrics)
-      mix reportes.demo --demo       # lo mismo con los 100 grupos
-      mix reportes.demo --cm         # muestra qué crearía en la cuenta de CM (no escribe)
-      mix reportes.demo --cm --yes   # crea los grupos en CM, sincroniza y les pone alias
-      mix reportes.demo --history --yes  # publica 8 semanas de asistencia en CM y las sincroniza
+      mix reportes.demo              # 5 groups, local only, fake ids (doesn't touch Church Metrics)
+      mix reportes.demo --demo       # same with all 100 groups
+      mix reportes.demo --cm         # shows what it would create in the CM account (writes nothing)
+      mix reportes.demo --cm --yes   # creates the groups in CM, syncs and sets their aliases
+      mix reportes.demo --history --yes  # publishes 8 weeks of attendance to CM and syncs them
 
-  Con `--cm --yes` se escribe en la cuenta de Church Metrics de la organización: úsalo
-  solo con una cuenta demo.
+  `--cm --yes` writes to the organization's Church Metrics account: use it
+  only with a demo account.
   """
   use Mix.Task
 
@@ -33,7 +33,7 @@ defmodule Mix.Tasks.Reportes.Demo do
         run(org, opts, Demo.size(if(demo?, do: :demo, else: :test)))
 
       [] ->
-        Mix.raise("Aún no hay organización: completa el asistente en /admin/onboarding.")
+        Mix.raise("No organization yet: complete the wizard at /admin/onboarding.")
     end
   end
 
@@ -48,17 +48,17 @@ defmodule Mix.Tasks.Reportes.Demo do
   defp history(org, true) do
     with {:ok, _} <- ReportesCm.ChurchMetrics.Sync.run(org),
          {:ok, n} <- Demo.backfill_history(org) do
-      Mix.shell().info("#{n} registros publicados en CM (#{org.cm_email}).")
+      Mix.shell().info("#{n} records published to CM (#{org.cm_email}).")
       {:ok, n} = ReportesCm.ChurchMetrics.History.sync(org)
-      Mix.shell().info("#{n} registros sincronizados: ya se ven en el mapa.")
+      Mix.shell().info("#{n} records synced: they now show on the map.")
     else
-      {:error, reason} -> Mix.raise("Church Metrics respondió: #{inspect(reason)}")
+      {:error, reason} -> Mix.raise("Church Metrics responded: #{inspect(reason)}")
     end
   end
 
   defp history(org, _yes) do
     Mix.shell().info(
-      "Publicaría ~8 semanas × los grupos «GP» ya sincronizados × hasta 4 categorías en #{org.cm_email}. Agrega --yes."
+      "Would publish ~8 weeks × the already-synced «GP» groups × up to 4 categories to #{org.cm_email}. Add --yes."
     )
   end
 
@@ -68,21 +68,21 @@ defmodule Mix.Tasks.Reportes.Demo do
     case Demo.create_in_cm(creds, n) do
       {:ok, %{created: created, existing: existing}} ->
         Mix.shell().info(
-          "En CM (#{org.cm_email}): #{created} grupos creados, #{existing} ya estaban."
+          "In CM (#{org.cm_email}): #{created} groups created, #{existing} already existed."
         )
 
         {:ok, _} = ReportesCm.ChurchMetrics.Sync.run(org)
-        Mix.shell().info("#{Demo.decorate!(org, n)} grupos con alias y datos de prueba.")
+        Mix.shell().info("#{Demo.decorate!(org, n)} groups with aliases and test data.")
 
       {:error, reason} ->
-        Mix.raise("Church Metrics respondió: #{inspect(reason)}")
+        Mix.raise("Church Metrics responded: #{inspect(reason)}")
     end
   end
 
   defp cm(org, _yes, n) do
     Mix.shell().info("""
-    Crearía #{n} campus «GP 001 SM 22»… con su service time (jueves 20:00) en la cuenta de
-    Church Metrics #{org.cm_email}. No se escribió nada: agrega --yes para ejecutarlo.
+    Would create #{n} campuses «GP 001 SM 22»… with their service time (Thursday 20:00) in the
+    Church Metrics account #{org.cm_email}. Nothing was written: add --yes to run it.
     """)
   end
 
@@ -90,7 +90,7 @@ defmodule Mix.Tasks.Reportes.Demo do
     %{groups: groups, categories_and_roles: roles?} = Demo.seed!(org, n)
 
     Mix.shell().info(
-      "#{groups} grupos locales listos en «#{org.name}»#{if roles?, do: " (con roles)"}."
+      "#{groups} local groups ready in «#{org.name}»#{if roles?, do: " (with roles)"}."
     )
   end
 end

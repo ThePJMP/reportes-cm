@@ -1,17 +1,31 @@
 defmodule ReportesCm.Reports.WeeklySummary do
   @moduledoc """
-  Texto del resumen semanal para el grupo, de la última semana completa
-  (lunes–domingo en la zona de la organización). Solo agregados y nombres de
-  campus: nunca teléfonos ni nombres de líderes.
+  Weekly summary text for the group, for the last complete week
+  (Monday–Sunday in the organization's zone). Only aggregates and
+  campus names: never phones or leader names.
   """
+  use Gettext, backend: ReportesCmWeb.Gettext
   require Ash.Query
 
   alias ReportesCm.{Metrics, Reports.CmRecord}
   alias ReportesCm.Setup.{Campus, Category}
 
-  @months ~w(ene feb mar abr may jun jul ago sep oct nov dic)
+  @months [
+    dgettext_noop("bot", "Jan"),
+    dgettext_noop("bot", "Feb"),
+    dgettext_noop("bot", "Mar"),
+    dgettext_noop("bot", "Apr"),
+    dgettext_noop("bot", "May."),
+    dgettext_noop("bot", "Jun"),
+    dgettext_noop("bot", "Jul"),
+    dgettext_noop("bot", "Aug"),
+    dgettext_noop("bot", "Sep"),
+    dgettext_noop("bot", "Oct"),
+    dgettext_noop("bot", "Nov"),
+    dgettext_noop("bot", "Dec")
+  ]
 
-  @doc "Texto del resumen, o `nil` si no hay datos de esa semana."
+  @doc "Summary text, or `nil` if there is no data for that week."
   def build(org, today) do
     monday = Date.add(Metrics.monday(local_noon(today, org.timezone), org.timezone), -7)
     cats = read(Category, org)
@@ -21,7 +35,10 @@ defmodule ReportesCm.Reports.WeeklySummary do
       CmRecord |> read(org) |> Metrics.weekly(cats, org.timezone) |> Map.take(Map.keys(names))
 
     net = Metrics.network(weeks, monday)
-    if net.captured == [], do: nil, else: text(net, names, cats)
+
+    if net.captured == [],
+      do: nil,
+      else: ReportesCm.Reports.Lang.run(org, fn -> text(net, names, cats) end)
   end
 
   defp read(resource, org),
@@ -30,7 +47,7 @@ defmodule ReportesCm.Reports.WeeklySummary do
   defp local_noon(date, tz),
     do: DateTime.new!(date, ~T[12:00:00], tz) |> DateTime.shift_zone!("Etc/UTC")
 
-  # Formato de WhatsApp: *negrita*, _cursiva_, listas con "- ". Secciones separadas por línea en blanco.
+  # WhatsApp format: *bold*, _italic_, lists with "- ". Sections separated by a blank line.
   defp text(net, names, cats) do
     t = net.totals
     missing = for {id, name} <- names, id not in net.captured, do: name
@@ -39,15 +56,19 @@ defmodule ReportesCm.Reports.WeeklySummary do
       Enum.group_by(net.campuses, fn {_, m} -> m.health end, fn {id, m} -> {names[id], m} end)
 
     [
-      "📊 *Resumen semanal*\n_#{range(net.monday)}_",
-      "*Asistencia total: #{n(t.asistencia)}*#{vs(t.asistencia, net.previous_total)}",
+      dgettext("bot", "📊 *Weekly summary*\n_%{range}_", range: range(net.monday)),
+      dgettext("bot", "*Total attendance: %{n}*", n: n(t.asistencia)) <>
+        vs(t.asistencia, net.previous_total),
       parts(t.parts, cats),
-      "*Reportaron #{length(net.captured)} de #{map_size(names)} campus*",
-      section("⚪", "Sin reporte", missing |> Enum.sort() |> Enum.map(&"- #{&1}")),
-      group("🔴", "Deteriorándose", states[:deteriorating]),
-      group("🟠", "En observación", states[:watch]),
-      group("🔵", "Recuperándose", states[:recovering]),
-      group("🟢", "Fuertes", states[:strong]),
+      dgettext("bot", "*%{reported} of %{total} campuses reported*",
+        reported: length(net.captured),
+        total: map_size(names)
+      ),
+      section("⚪", dgettext("bot", "No report"), missing |> Enum.sort() |> Enum.map(&"- #{&1}")),
+      group("🔴", dgettext("bot", "Deteriorating"), states[:deteriorating]),
+      group("🟠", dgettext("bot", "Under watch"), states[:watch]),
+      group("🔵", dgettext("bot", "Recovering"), states[:recovering]),
+      group("🟢", dgettext("bot", "Strong"), states[:strong]),
       supervision(net, names)
     ]
     |> Enum.reject(&is_nil/1)
@@ -84,7 +105,12 @@ defmodule ReportesCm.Reports.WeeklySummary do
 
   defp supervision(net, names) do
     low = for {id, %{supervision: %{status: :low}}} <- net.campuses, do: names[id]
-    section("👀", "Sin supervisión constante", low |> Enum.sort() |> Enum.map(&"- #{&1}"))
+
+    section(
+      "👀",
+      dgettext("bot", "Without constant supervision"),
+      low |> Enum.sort() |> Enum.map(&"- #{&1}")
+    )
   end
 
   defp vs(_now, prev) when prev in [0, 0.0], do: ""
@@ -92,7 +118,12 @@ defmodule ReportesCm.Reports.WeeklySummary do
   defp vs(now, prev) do
     diff = now - prev
 
-    "\n_#{if diff >= 0, do: "▲", else: "▼"} #{signed(diff)} (#{signed(diff * 100 / prev)}%) vs semana anterior_"
+    "\n" <>
+      dgettext("bot", "_%{arrow} %{diff} (%{pct}%) vs previous week_",
+        arrow: if(diff >= 0, do: "▲", else: "▼"),
+        diff: signed(diff),
+        pct: signed(diff * 100 / prev)
+      )
   end
 
   defp signed(v), do: "#{if v >= 0, do: "+", else: "−"}#{n(abs(v))}"
@@ -101,6 +132,11 @@ defmodule ReportesCm.Reports.WeeklySummary do
   defp range(monday) do
     sunday = Date.add(monday, 6)
 
-    "#{monday.day} #{Enum.at(@months, monday.month - 1)} – #{sunday.day} #{Enum.at(@months, sunday.month - 1)}"
+    dgettext("bot", "%{m1} %{d1} – %{m2} %{d2}",
+      m1: Gettext.dgettext(ReportesCmWeb.Gettext, "bot", Enum.at(@months, monday.month - 1)),
+      d1: monday.day,
+      m2: Gettext.dgettext(ReportesCmWeb.Gettext, "bot", Enum.at(@months, sunday.month - 1)),
+      d2: sunday.day
+    )
   end
 end

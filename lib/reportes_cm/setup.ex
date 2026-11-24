@@ -1,6 +1,14 @@
 defmodule ReportesCm.Setup do
   use Ash.Domain, otp_app: :reportes_cm
 
+  @doc "UI language of the organization (\"en\" until one is configured)."
+  def language do
+    case Ash.read!(ReportesCm.Setup.Organization) do
+      [%{language: lang} | _] -> lang
+      [] -> "en"
+    end
+  end
+
   resources do
     resource ReportesCm.Setup.Organization do
       define :create_organization, action: :create

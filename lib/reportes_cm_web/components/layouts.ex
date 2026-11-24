@@ -31,25 +31,28 @@ defmodule ReportesCmWeb.Layouts do
     default: nil,
     doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
 
-  attr :active, :atom, default: nil, doc: "sección del menú que se resalta"
-  attr :counts, :map, default: %{}, doc: "pendientes que se muestran junto al menú"
-  attr :admin, :boolean, default: true, doc: "false: solo el menú del asistente (pastores)"
+  attr :active, :atom, default: nil, doc: "menu section to highlight"
+  attr :counts, :map, default: %{}, doc: "pending counts shown next to the menu"
+  attr :admin, :boolean, default: true, doc: "false: assistant-only menu (pastors)"
   attr :title, :string, default: nil
   attr :subtitle, :string, default: nil
 
   slot :inner_block, required: true
 
   @nav [
-    dashboard: {"Resumen", "/admin", "hero-squares-2x2", nil},
-    leaders: {"Líderes", "/admin/leaders", "hero-user-group", :leaders},
+    dashboard: {gettext_noop("Overview"), "/admin", "hero-squares-2x2", nil},
+    leaders: {gettext_noop("Leaders"), "/admin/leaders", "hero-user-group", :leaders},
     campuses: {"Campus", "/admin/campuses", "hero-map-pin", nil},
-    review: {"Revisión", "/admin/review", "hero-inbox", :review},
-    config: {"Configuración", "/admin/config", "hero-adjustments-horizontal", nil},
-    organization: {"Organización", "/admin/organization", "hero-building-office", nil},
-    settings: {"Ajustes", "/admin/settings", "hero-cog-6-tooth", nil}
+    review: {gettext_noop("Review"), "/admin/review", "hero-inbox", :review},
+    config: {gettext_noop("Configuration"), "/admin/config", "hero-adjustments-horizontal", nil},
+    organization:
+      {gettext_noop("Organization"), "/admin/organization", "hero-building-office", nil},
+    settings: {gettext_noop("Settings"), "/admin/settings", "hero-cog-6-tooth", nil}
   ]
 
-  @assistant_nav [assistant: {"Asistente", "/assistant", "hero-chat-bubble-left-right", nil}]
+  @assistant_nav [
+    assistant: {gettext_noop("Assistant"), "/assistant", "hero-chat-bubble-left-right", nil}
+  ]
 
   def app(assigns) do
     assigns =
@@ -72,7 +75,7 @@ defmodule ReportesCmWeb.Layouts do
             href={~p"/sign-out"}
             id="nav-sign-out-mobile"
             class="rounded-lg p-2 text-white/60 transition hover:bg-white/10 hover:text-white lg:hidden"
-            aria-label="Cerrar sesión"
+            aria-label={gettext("Sign out")}
           >
             <.icon name="hero-arrow-right-start-on-rectangle" class="size-5" />
           </.link>
@@ -80,7 +83,7 @@ defmodule ReportesCmWeb.Layouts do
 
         <nav
           class="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-visible lg:pb-0"
-          aria-label="Administración"
+          aria-label={gettext("Administration")}
         >
           <.link
             :for={{key, {label, path, icon, badge}} <- @nav}
@@ -97,7 +100,7 @@ defmodule ReportesCmWeb.Layouts do
             ]}
           >
             <.icon name={icon} class="size-[18px] shrink-0" />
-            <span class="flex-1">{label}</span>
+            <span class="flex-1">{Gettext.gettext(ReportesCmWeb.Gettext, label)}</span>
             <span
               :if={badge && Map.get(@counts, badge, 0) > 0}
               id={"nav-#{key}-count"}
@@ -114,7 +117,7 @@ defmodule ReportesCmWeb.Layouts do
             href={~p"/sign-out"}
             id="nav-sign-out"
             class="rounded-lg p-2 text-white/60 transition hover:bg-white/10 hover:text-white"
-            aria-label="Cerrar sesión"
+            aria-label={gettext("Sign out")}
           >
             <.icon name="hero-arrow-right-start-on-rectangle" class="size-5" />
           </.link>
