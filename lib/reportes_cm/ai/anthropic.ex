@@ -90,7 +90,7 @@ defmodule ReportesCm.AI.Anthropic do
     end
   end
 
-  # 400/401/403 no se arreglan reintentando (saldo, llave, permisos): `{:permanent, status, mensaje}`.
+  # 400/401/403 are not fixed by retrying (balance, key, permissions): `{:permanent, status, message}`.
   defp error(status, body) when status in [400, 401, 403] do
     message =
       case Jason.decode(body) do
