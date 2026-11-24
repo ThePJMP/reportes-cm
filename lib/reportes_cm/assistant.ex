@@ -36,6 +36,11 @@ defmodule ReportesCm.Assistant do
   resources do
     resource ReportesCm.Assistant.Usage
 
+    resource ReportesCm.Assistant.Message do
+      define :add_message, action: :add
+      define :recent_messages, action: :recent, args: [:user_id, {:optional, :limit}]
+    end
+
     resource ReportesCm.Assistant.Insights do
       define :network_status, action: :network_status, args: [{:optional, :week}]
       define :campus_health, action: :campus_health, args: [:campus]
