@@ -209,9 +209,6 @@ defmodule ReportesCm.Accounts.User do
 
     attribute :confirmed_at, :utc_datetime_usec
 
-    # Only changed from trusted code (mix reportes.admin), never from a form.
-    attribute :admin, :boolean, allow_nil?: false, default: false
-
     attribute :role, :atom,
       allow_nil?: false,
       default: :viewer,

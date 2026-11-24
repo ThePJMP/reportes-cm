@@ -78,7 +78,6 @@ defmodule ReportesCm.Accounts.CharacterizationTest do
                :email,
                :hashed_password,
                :confirmed_at,
-               :admin,
                :campus_ids,
                :role,
                :active

@@ -32,6 +32,6 @@ defmodule ReportesCm.Accounts.AdminTest do
   end
 
   test "new users are not admins by default" do
-    refute Ash.Resource.Info.attribute(User, :admin).default == true
+    refute Ash.Resource.Info.attribute(User, :role).default == :admin
   end
 end
