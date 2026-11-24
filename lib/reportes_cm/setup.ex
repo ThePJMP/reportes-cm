@@ -11,6 +11,7 @@ defmodule ReportesCm.Setup do
 
     resource ReportesCm.Setup.Category do
       define :upsert_category, action: :upsert
+      define :classify_category, action: :classify
     end
 
     resource ReportesCm.Setup.ServiceTime do

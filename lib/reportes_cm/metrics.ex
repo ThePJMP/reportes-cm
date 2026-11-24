@@ -43,7 +43,7 @@ defmodule ReportesCm.Metrics do
   reciente primero. `categories` = `[%{cm_id:, name:}]`. Suma los servicios de una semana.
   """
   def weekly(records, categories, tz) do
-    keys = Map.new(categories, fn c -> {c.cm_id, Map.get(@keys, Resolver.normalize(c.name))} end)
+    keys = Map.new(categories, &{&1.cm_id, bucket(&1)})
 
     records
     |> Enum.filter(&keys[&1.category_cm_id])
@@ -63,6 +63,15 @@ defmodule ReportesCm.Metrics do
       {campus, weeks}
     end)
   end
+
+  @doc """
+  A qué cuenta una categoría: lo que el admin eligió (`:metric`) o, si no eligió, el que
+  sugiere su nombre. Las de dinero y las marcadas `:none` no cuentan.
+  """
+  def bucket(%{format: "currency"}), do: nil
+  def bucket(%{metric: :none}), do: nil
+  def bucket(%{metric: metric}) when not is_nil(metric), do: metric
+  def bucket(%{name: name}), do: Map.get(@keys, Resolver.normalize(name))
 
   @doc "Métricas de un campus a partir de sus semanas (la más reciente primero)."
   def campus([]), do: %{health: :no_data, weeks: 0}

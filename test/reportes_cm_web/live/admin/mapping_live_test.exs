@@ -24,6 +24,32 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     assert {:error, {:redirect, %{to: "/sign-in"}}} = live(conn, "/admin/config")
   end
 
+  test "admin chooses which categories count for the metrics; money is not offered", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+
+    cat = fn cm_id, name, format ->
+      Setup.upsert_category!(
+        %{organization_id: org.id, cm_id: cm_id, name: name, format: format},
+        authorize?: false
+      )
+    end
+
+    attendance = cat.(1, "Attendance", "number")
+    money = cat.(2, "Contributions", "currency")
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/config")
+
+    assert has_element?(view, "#metric-category-#{attendance.id}")
+    refute has_element?(view, "#metric-category-#{money.id}")
+
+    view
+    |> element("#metric-form-#{attendance.id}")
+    |> render_change(%{"category_id" => attendance.id, "metric" => "jovenes"})
+
+    assert %{metric: :jovenes} = Ash.get!(Category, attendance.id, authorize?: false)
+  end
+
   test "admin saves campus aliases and adds/removes a role", %{conn: conn} do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     org = ReportesCm.SetupFixtures.organization!()

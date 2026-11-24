@@ -172,6 +172,19 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   def handle_event("revoke_leader", %{"id" => id}, socket),
     do: {:noreply, socket |> set_leader(id, &Setup.revoke_leader!/2) |> load()}
 
+  def handle_event("classify_category", %{"category_id" => id, "metric" => metric}, socket)
+      when metric in ~w(none supervisores lideres jovenes invitados) do
+    category = Enum.find(socket.assigns.categories, &(&1.id == id))
+
+    if category,
+      do:
+        Setup.classify_category!(category, %{metric: String.to_existing_atom(metric)},
+          authorize?: false
+        )
+
+    {:noreply, load(socket)}
+  end
+
   def handle_event("delete_role", %{"id" => id}, socket) do
     role = Enum.find(socket.assigns.roles, &(&1.id == id))
     if role, do: Ash.destroy!(role, authorize?: false)
@@ -329,6 +342,16 @@ defmodule ReportesCmWeb.Admin.MappingLive do
       pending_groups: unresolved_groups(pending, campuses),
       pending_roles: unresolved_roles(pending, roles)
     )
+  end
+
+  defp metric_options do
+    [
+      {"none", "No cuenta"},
+      {"supervisores", "Supervisores"},
+      {"lideres", "Líderes"},
+      {"jovenes", "Jóvenes"},
+      {"invitados", "Invitados"}
+    ]
   end
 
   defp title(:leaders), do: "Líderes"
@@ -604,6 +627,34 @@ defmodule ReportesCmWeb.Admin.MappingLive do
             </div>
             <button type="submit" class="btn btn-sm">Guardar</button>
           </.form>
+        </section>
+
+        <section :if={@live_action == :config and @org} id="metric-categories" class="space-y-3">
+          <h2 class="text-lg font-semibold">Categorías → métricas</h2>
+          <p class="text-sm text-base-content/70">
+            Cuáles categorías suman a la asistencia del mapa y del resumen semanal. Las de dinero no cuentan.
+          </p>
+          <ul class="divide-y divide-base-300 rounded-lg border border-base-300">
+            <li
+              :for={c <- Enum.filter(@categories, &(&1.format != "currency"))}
+              id={"metric-category-#{c.id}"}
+              class="flex items-center justify-between gap-3 p-3"
+            >
+              <span class="text-sm font-medium">{c.name}</span>
+              <form id={"metric-form-#{c.id}"} phx-change="classify_category">
+                <input type="hidden" name="category_id" value={c.id} />
+                <select name="metric" class="select select-bordered select-sm">
+                  <option
+                    :for={{value, label} <- metric_options()}
+                    value={value}
+                    selected={to_string(ReportesCm.Metrics.bucket(c) || :none) == value}
+                  >
+                    {label}
+                  </option>
+                </select>
+              </form>
+            </li>
+          </ul>
         </section>
 
         <section :if={@live_action == :config} id="roles" class="space-y-3">

@@ -16,6 +16,11 @@ defmodule ReportesCm.Setup.Category do
       change set_attribute(:active, false)
     end
 
+    # Cómo cuentan las métricas esta categoría (lo elige el admin; la sincronización no lo toca).
+    update :classify do
+      accept [:metric]
+    end
+
     create :upsert do
       primary? true
       accept [:organization_id, :cm_id, :name, :kind, :format, :active, :parent_cm_id]
@@ -33,6 +38,11 @@ defmodule ReportesCm.Setup.Category do
     attribute :format, :string, public?: true
     # Categoría padre en Church Metrics: agrupa a las hijas y no admite valores propios.
     attribute :parent_cm_id, :integer, public?: true
+    # nil = por nombre (Supervisores, Líderes, Jóvenes, Invitados); :none = no cuenta.
+    attribute :metric, :atom,
+      public?: true,
+      constraints: [one_of: [:supervisores, :lideres, :jovenes, :invitados, :none]]
+
     attribute :active, :boolean, allow_nil?: false, default: true, public?: true
     timestamps()
   end

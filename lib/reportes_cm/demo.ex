@@ -45,9 +45,6 @@ defmodule ReportesCm.Demo do
     {"Bonfil", 21.0950, -86.8760, "77560"}
   ]
 
-  # Las que cuentan las métricas (ReportesCm.Metrics): la cuenta demo de CM no las trae.
-  @metric_categories ~w(supervisores lideres jovenes invitados)
-
   @first_names ~w(María José Luis Ana Carlos Laura Miguel Sofía Jorge Daniela Pedro Karla Raúl Fernanda Andrés Paola Héctor Lucía Iván Elena)
   @last_names ~w(Canul Pech Chan Euán May Tun Poot Balam Cauich Dzul Herrera Gómez Ramírez Castillo Sosa Medina Aguilar Cruz Ortega Navarro)
 
@@ -172,43 +169,37 @@ defmodule ReportesCm.Demo do
     end
   end
 
-  @doc "Crea en la cuenta de CM las categorías que usan las métricas y aún no existen."
-  def ensure_categories(creds) do
-    with {:ok, existing} <- Client.list(creds, :categories) do
-      have = MapSet.new(existing, &ReportesCm.Reports.Resolver.normalize(&1["name"] || ""))
-      names = ["Supervisores", "Líderes", "Jóvenes", "Invitados"]
+  # Si el admin aún no eligió cuáles categorías cuentan, la demo reparte las numéricas
+  # de fábrica entre S/L/J/I para que haya algo que graficar (se cambia en /admin/mapping).
+  defp classified_categories(org) do
+    all =
+      Category
+      |> Ash.Query.filter(organization_id == ^org.id and active == true and is_nil(parent_cm_id))
+      |> Ash.read!(authorize?: false)
 
-      for name <- names,
-          not MapSet.member?(have, ReportesCm.Reports.Resolver.normalize(name)),
-          reduce: :ok do
-        :ok ->
-          case Client.create(creds, :categories, %{name: name, format: "number", kind: "Other"}) do
-            {:ok, _} -> :ok
-            {:error, _} = error -> error
-          end
+    case Enum.filter(all, &ReportesCm.Metrics.bucket/1) do
+      [] ->
+        numeric = Enum.filter(all, &(&1.format == "number"))
+        buckets = [:supervisores, :lideres, :jovenes, :invitados]
 
-        error ->
-          error
-      end
+        for {c, metric} <- Enum.zip(numeric, buckets),
+            do: Setup.classify_category!(c, %{metric: metric}, authorize?: false)
+
+      found ->
+        found
     end
   end
 
   @doc """
   Publica en CM las asistencias de las últimas `weeks` semanas (jueves ya pasados) de
   los campus «GP NNN» ya sincronizados, con tendencias distintas (sube, estable, baja,
-  irregular) para que el mapa y las métricas tengan algo que mostrar. Usa las 4 categorías de
-  las métricas (ver `ensure_categories/1`); son `weeks × 100 × 4` registros (límite de CM: 5000/h).
+  irregular) para que el mapa y las métricas tengan algo que mostrar. Usa las categorías que
+  cuentan para las métricas (`ReportesCm.Metrics.bucket/1`); son `weeks × 100 × categorías` registros (límite de CM: 5000/h).
   """
   def backfill_history(org, weeks \\ 8, today \\ Date.utc_today()) do
     creds = %{email: org.cm_email, api_key: org.cm_api_key}
     mapping = ReportesCm.Reports.Mapping.load(org)
-
-    categories =
-      Enum.filter(
-        mapping.categories,
-        &(ReportesCm.Reports.Resolver.normalize(&1.name) in @metric_categories)
-      )
-
+    categories = classified_categories(org)
     thursdays = last_thursdays(today, weeks)
 
     bodies =
