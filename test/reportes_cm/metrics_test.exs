@@ -61,6 +61,13 @@ defmodule ReportesCm.MetricsTest do
     assert Metrics.bucket(%{name: "Attendance"}) == nil
   end
 
+  test "a category marked total is the attendance, not a role" do
+    cats = [%{cm_id: 1, name: "Attendance", metric: :total}, %{cm_id: 2, name: "Líderes"}]
+    recs = [rec(10, 1, ~D[2026-11-12], 30), rec(10, 2, ~D[2026-11-12], 5)]
+
+    assert %{10 => [%{asistencia: 30, lideres: 5}]} = Metrics.weekly(recs, cats, @tz)
+  end
+
   test "a steadily growing campus is strong; a sustained decline deteriorates" do
     assert %{health: :strong} = Metrics.campus(weeks(Enum.to_list(10..22//1)))
 

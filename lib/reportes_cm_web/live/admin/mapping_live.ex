@@ -173,7 +173,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
     do: {:noreply, socket |> set_leader(id, &Setup.revoke_leader!/2) |> load()}
 
   def handle_event("classify_category", %{"category_id" => id, "metric" => metric}, socket)
-      when metric in ~w(none supervisores lideres jovenes invitados) do
+      when metric in ~w(none supervisores lideres jovenes invitados total) do
     category = Enum.find(socket.assigns.categories, &(&1.id == id))
 
     if category,
@@ -350,7 +350,8 @@ defmodule ReportesCmWeb.Admin.MappingLive do
       {"supervisores", "Supervisores"},
       {"lideres", "Líderes"},
       {"jovenes", "Jóvenes"},
-      {"invitados", "Invitados"}
+      {"invitados", "Invitados"},
+      {"total", "Asistencia total"}
     ]
   end
 

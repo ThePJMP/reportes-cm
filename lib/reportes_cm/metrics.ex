@@ -56,7 +56,13 @@ defmodule ReportesCm.Metrics do
           vals = Enum.group_by(rs, &keys[&1.category_cm_id], & &1.value)
           sum = fn k -> vals |> Map.get(k, []) |> Enum.sum() end
           parts = Map.new(~w(supervisores lideres jovenes invitados)a, &{&1, sum.(&1)})
-          Map.merge(parts, %{monday: monday, asistencia: parts |> Map.values() |> Enum.sum()})
+          # Una categoría «total» ya trae la asistencia completa: manda sobre la suma de roles.
+          asistencia =
+            if Map.has_key?(vals, :total),
+              do: sum.(:total),
+              else: parts |> Map.values() |> Enum.sum()
+
+          Map.merge(parts, %{monday: monday, asistencia: asistencia})
         end)
         |> Enum.sort_by(& &1.monday, {:desc, Date})
 
