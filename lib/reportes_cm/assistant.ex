@@ -29,6 +29,8 @@ defmodule ReportesCm.Assistant do
   end
 
   resources do
+    resource ReportesCm.Assistant.Usage
+
     resource ReportesCm.Assistant.Insights do
       define :network_status, action: :network_status, args: [{:optional, :week}]
       define :campus_health, action: :campus_health, args: [:campus]
