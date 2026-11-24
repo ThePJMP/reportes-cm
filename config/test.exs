@@ -65,6 +65,11 @@ config :reportes_cm, ReportesCm.AI.Anthropic,
   model: "claude-sonnet-5",
   req_options: [plug: {Req.Test, ReportesCm.AI.Anthropic}]
 
+config :reportes_cm,
+  assistant_runner: fn _context, _opts ->
+    raise "Agent.ask sin :runner en test: pasa un runner falso (o :runner explícito en evals)"
+  end
+
 config :reportes_cm, ReportesCm.Vault, key: "XID6egXZIfYlUUSHkLvIdhjZz8XDTu9qj8blpuCFgf4="
 
 config :reportes_cm, ReportesCm.Storage,
