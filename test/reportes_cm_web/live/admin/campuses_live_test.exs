@@ -34,7 +34,7 @@ defmodule ReportesCmWeb.Admin.CampusesLiveTest do
       )
       |> Setup.authorize_leader!(authorize?: false)
 
-    Setup.edit_leader!(leader, %{campus_id: campus.id}, authorize?: false)
+    Setup.edit_leader!(leader, %{campus_ids: [campus.id]}, authorize?: false)
 
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/campuses")
     assert has_element?(view, "#campus-row-#{campus.id}", "CJ 518")

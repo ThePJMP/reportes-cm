@@ -170,7 +170,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
         %{
           campus: c,
           time: times[c.service_time_cm_id],
-          leaders: Enum.filter(leaders, &(&1.campus_id == c.id and &1.status == :authorized))
+          leaders: Enum.filter(leaders, &(c.id in &1.campus_ids and &1.status == :authorized))
         }
       end
 

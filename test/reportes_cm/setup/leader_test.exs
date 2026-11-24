@@ -11,7 +11,7 @@ defmodule ReportesCm.Setup.LeaderTest do
 
   test "accepted attributes per action" do
     assert Enum.sort(accepted(:request)) == [:chat_ids, :name, :organization_id, :phones]
-    assert Enum.sort(accepted(:edit)) == [:campus_id, :name, :notes]
+    assert Enum.sort(accepted(:edit)) == [:campus_ids, :name, :notes]
     assert Enum.sort(accepted(:attach_ids)) == [:chat_ids, :phones]
   end
 

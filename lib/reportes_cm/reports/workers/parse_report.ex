@@ -6,6 +6,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
   """
   use Oban.Worker, queue: :default, max_attempts: 10
 
+  require Ash.Query
   require Logger
 
   alias ReportesCm.Reports.{
@@ -20,7 +21,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
   }
 
   alias ReportesCm.Reports.Workers.PublishReport
-  alias ReportesCm.Setup.{Leader, Leaders}
+  alias ReportesCm.Setup.{Campus, Leader, Leaders}
   alias ReportesCm.WhatsApp.Waha
 
   @impl Oban.Worker
@@ -38,15 +39,21 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
     end
   end
 
-  # Campus por defecto del líder que escribió (si ya se le asignó uno).
-  defp default_campus(%{review: %{"allow_other_campus" => true}}, _mapping), do: nil
+  # Campus del líder que escribió (los que el admin le asignó).
+  defp own_campuses(%{review: %{"allow_other_campus" => true}}, _mapping), do: []
 
-  defp default_campus(report, mapping) do
-    with %Leader{} = leader <- Leaders.find_by_chat(report.organization_id, report.chat_id),
-         %{campus: %{cm_id: cm_id}} <- Ash.load!(leader, :campus, authorize?: false) do
-      Enum.find(mapping.campuses, &(&1.cm_id == cm_id))
+  defp own_campuses(report, mapping) do
+    with %Leader{campus_ids: [_ | _] = ids} <-
+           Leaders.find_by_chat(report.organization_id, report.chat_id) do
+      cm_ids =
+        Campus
+        |> Ash.Query.filter(id in ^ids)
+        |> Ash.read!(authorize?: false)
+        |> MapSet.new(& &1.cm_id)
+
+      Enum.filter(mapping.campuses, &MapSet.member?(cm_ids, &1.cm_id))
     else
-      _ -> nil
+      _ -> []
     end
   end
 
@@ -66,7 +73,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
              extraction,
              mapping,
              report.received_at,
-             default_campus(report, mapping)
+             own_campuses(report, mapping)
            ) do
         :ignore -> update(report, Map.put(attrs, :status, :ignored))
         results -> handle_results(report, org, attrs, results)

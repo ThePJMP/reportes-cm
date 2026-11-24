@@ -1,5 +1,6 @@
 defmodule ReportesCmWeb.Admin.MappingLiveTest do
   use ReportesCmWeb.ConnCase, async: false
+  use Oban.Testing, repo: ReportesCm.Repo
 
   import Phoenix.LiveViewTest
 
@@ -264,7 +265,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     assert Enum.sort(ids) == ["1@c.us", "9@lid"]
   end
 
-  test "admin edits a leader's name, notes and default campus", %{conn: conn} do
+  test "admin edits a leader's name, notes and campuses", %{conn: conn} do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     org = ReportesCm.SetupFixtures.organization!()
 
@@ -282,14 +283,60 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     |> form("#leader-form-#{leader.id}",
       name: "Pastor Mario",
       notes: "reporta a Ana",
-      campus_id: campus.id
+      add_campus_id: campus.id
     )
     |> render_change()
 
-    assert %{campus_id: id, name: "Pastor Mario", notes: "reporta a Ana"} =
+    assert %{campus_ids: ids, name: "Pastor Mario", notes: "reporta a Ana"} =
              Ash.get!(Setup.Leader, leader.id, authorize?: false)
 
-    assert id == campus.id
+    assert ids == [campus.id]
+    assert has_element?(view, "#leader-campuses-#{leader.id}", "CJ Haciendas")
+
+    view |> element("#leader-campuses-#{leader.id} button") |> render_click()
+    assert %{campus_ids: []} = Ash.get!(Setup.Leader, leader.id, authorize?: false)
+  end
+
+  test "authorizing assigns the requested campuses and releases the held messages", %{
+    conn: conn
+  } do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+
+    campus =
+      Setup.upsert_campus!(%{organization_id: org.id, cm_id: 1, name: "CJ Haciendas"},
+        authorize?: false
+      )
+
+    leader =
+      Setup.request_leader!(%{organization_id: org.id, chat_ids: ["1@c.us"]}, authorize?: false)
+      |> Setup.request_leader_campuses!(%{requested_campus_ids: [campus.id]}, authorize?: false)
+
+    held =
+      Ash.create!(
+        ReportesCm.Reports.Report,
+        %{
+          organization_id: org.id,
+          message_id: "m1",
+          chat_id: "1@c.us",
+          text: "reporte",
+          received_at: DateTime.utc_now()
+        },
+        action: :hold,
+        authorize?: false
+      )
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/leaders")
+    assert has_element?(view, "#leader-requested-#{leader.id}", "CJ Haciendas")
+
+    view |> element("#leader-#{leader.id} button", "Autorizar") |> render_click()
+
+    assert %{status: :authorized, campus_ids: ids} =
+             Ash.get!(Setup.Leader, leader.id, authorize?: false)
+
+    assert ids == [campus.id]
+    assert %{status: :received} = Ash.get!(ReportesCm.Reports.Report, held.id, authorize?: false)
+    assert_enqueued(worker: ReportesCm.Reports.Workers.ParseReport, args: %{report_id: held.id})
   end
 
   test "the nav links every admin section and highlights the current one", %{conn: conn} do

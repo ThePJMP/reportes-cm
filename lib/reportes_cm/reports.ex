@@ -56,6 +56,20 @@ defmodule ReportesCm.Reports do
     end
   end
 
+  @doc "Pasa al flujo normal los mensajes retenidos de ese líder. → cuántos."
+  def release_held(leader) do
+    held =
+      Report
+      |> Ash.Query.filter(
+        organization_id == ^leader.organization_id and status == :held and
+          chat_id in ^leader.chat_ids
+      )
+      |> Ash.read!(authorize?: false)
+
+    for r <- held, do: Ash.update!(r, %{}, action: :release, authorize?: false)
+    length(held)
+  end
+
   @doc "Cuántos mensajes retenidos tienen esos chats."
   def held_count(org, chat_ids) do
     Report

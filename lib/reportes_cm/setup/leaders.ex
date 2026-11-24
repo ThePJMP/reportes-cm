@@ -24,6 +24,25 @@ defmodule ReportesCm.Setup.Leaders do
     |> Ash.read_one!(authorize?: false)
   end
 
+  @doc """
+  Autoriza (o restaura) al líder. Si aún no tiene campus, se le asignan los que pidió al
+  escribir por primera vez, y sus mensajes retenidos pasan al flujo normal.
+  """
+  def authorize(%Leader{} = leader) do
+    leader = Setup.authorize_leader!(leader, authorize?: false)
+
+    leader =
+      if leader.campus_ids == [] and leader.requested_campus_ids != [],
+        do:
+          Setup.edit_leader!(leader, %{campus_ids: leader.requested_campus_ids},
+            authorize?: false
+          ),
+        else: leader
+
+    ReportesCm.Reports.release_held(leader)
+    leader
+  end
+
   @doc "Suma un id (y teléfono) a un líder existente, sin repetir."
   def attach(leader, chat_id, phone) do
     Setup.attach_leader_ids!(

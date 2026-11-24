@@ -10,25 +10,26 @@ defmodule ReportesCm.Reports.Resolver do
 
   @type result :: {:ok, map()} | {:needs_review, map()}
 
-  # `default_campus`: el campus del líder. Se usa si el mensaje no nombra grupo; si lo
-  # nombra y es otro campus, el reporte va a revisión (`:other_campus`).
-  @spec resolve(map(), %Mapping{}, DateTime.t(), map() | nil) :: :ignore | [result()]
-  def resolve(extraction, mapping, at, default_campus \\ nil)
+  # `own_campuses`: los campus del líder. Si el mensaje no nombra grupo, se usa el suyo
+  # cuando tiene uno solo (con varios no se adivina: revisión). Si nombra un campus que
+  # no es de los suyos, el reporte va a revisión (`:other_campus`).
+  @spec resolve(map(), %Mapping{}, DateTime.t(), [map()]) :: :ignore | [result()]
+  def resolve(extraction, mapping, at, own_campuses \\ [])
 
   def resolve(
         %{"is_report" => true, "groups" => [_ | _] = groups} = extraction,
         mapping,
         at,
-        default_campus
+        own_campuses
       ) do
     correction? = extraction["is_correction"] == true
-    Enum.map(groups, &resolve_group(&1, correction?, mapping, at, default_campus))
+    Enum.map(groups, &resolve_group(&1, correction?, mapping, at, own_campuses))
   end
 
-  def resolve(_extraction, _mapping, _at, _default_campus), do: :ignore
+  def resolve(_extraction, _mapping, _at, _own_campuses), do: :ignore
 
-  defp resolve_group(group, correction?, mapping, received_at, default_campus) do
-    campus = find_campus(group["group"], mapping, default_campus)
+  defp resolve_group(group, correction?, mapping, received_at, own_campuses) do
+    campus = find_campus(group["group"], mapping, own_campuses)
     {date, date_ok?} = resolve_date(group["date"], mapping.timezone, received_at)
     {counts, unknown} = split_roles(group, mapping)
 
@@ -42,7 +43,7 @@ defmodule ReportesCm.Reports.Resolver do
     reasons =
       [
         if(is_nil(campus), do: :unknown_group),
-        if(other_campus?(campus, default_campus), do: :other_campus),
+        if(other_campus?(campus, own_campuses), do: :other_campus),
         if(not date_ok?, do: :invalid_date),
         if(unknown != [], do: :unknown_role),
         total_reason(total, sum)
@@ -64,7 +65,7 @@ defmodule ReportesCm.Reports.Resolver do
          reasons: reasons,
          group: group["group"],
          campus: campus,
-         own_campus: default_campus,
+         own_campuses: own_campuses,
          sum: sum,
          total: total,
          unknown_roles: Enum.map(unknown, & &1.label)
@@ -72,9 +73,9 @@ defmodule ReportesCm.Reports.Resolver do
     end
   end
 
-  defp other_campus?(nil, _default), do: false
-  defp other_campus?(_campus, nil), do: false
-  defp other_campus?(campus, default), do: campus.cm_id != default.cm_id
+  defp other_campus?(nil, _own), do: false
+  defp other_campus?(_campus, []), do: false
+  defp other_campus?(campus, own), do: campus.cm_id not in Enum.map(own, & &1.cm_id)
 
   defp total_reason(nil, _sum), do: nil
   defp total_reason(total, sum) when total != sum, do: :total_mismatch
@@ -113,9 +114,9 @@ defmodule ReportesCm.Reports.Resolver do
         do: {name, role}
   end
 
-  defp find_campus(written, mapping, default) do
+  defp find_campus(written, mapping, own) do
     if is_nil(written) or String.trim(written) == "" do
-      default
+      with [only] <- own, do: only, else: (_ -> nil)
     else
       wanted = normalize(written)
 

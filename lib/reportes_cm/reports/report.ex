@@ -35,6 +35,21 @@ defmodule ReportesCm.Reports.Report do
       change set_attribute(:status, :held)
     end
 
+    # Al autorizar a quien lo mandó: pasa al flujo normal (se lee y se publica).
+    update :release do
+      require_atomic? false
+      change set_attribute(:status, :received)
+
+      change after_action(fn _changeset, report, _context ->
+               case Oban.insert(
+                      ReportesCm.Reports.Workers.ParseReport.new(%{report_id: report.id})
+                    ) do
+                 {:ok, _job} -> {:ok, report}
+                 {:error, error} -> {:error, error}
+               end
+             end)
+    end
+
     update :update do
       primary? true
       require_atomic? false
