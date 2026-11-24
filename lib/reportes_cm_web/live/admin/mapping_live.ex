@@ -172,13 +172,15 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   def handle_event("revoke_leader", %{"id" => id}, socket),
     do: {:noreply, socket |> set_leader(id, &Setup.revoke_leader!/2) |> load()}
 
-  def handle_event("classify_category", %{"category_id" => id, "metric" => metric}, socket)
-      when metric in ~w(none supervisores lideres jovenes invitados total) do
+  def handle_event("classify_category", %{"category_id" => id} = params, socket) do
     category = Enum.find(socket.assigns.categories, &(&1.id == id))
+    metric = Enum.find([:none, :suma, :total], :none, &(to_string(&1) == params["metric"]))
 
     if category,
       do:
-        Setup.classify_category!(category, %{metric: String.to_existing_atom(metric)},
+        Setup.classify_category!(
+          category,
+          %{metric: metric, supervision: params["supervision"] == "true"},
           authorize?: false
         )
 
@@ -347,11 +349,8 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   defp metric_options do
     [
       {"none", "No cuenta"},
-      {"supervisores", "Supervisores"},
-      {"lideres", "Líderes"},
-      {"jovenes", "Jóvenes"},
-      {"invitados", "Invitados"},
-      {"total", "Asistencia total"}
+      {"suma", "Suma a la asistencia"},
+      {"total", "Es la asistencia total"}
     ]
   end
 
@@ -633,7 +632,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         <section :if={@live_action == :config and @org} id="metric-categories" class="space-y-3">
           <h2 class="text-lg font-semibold">Categorías → métricas</h2>
           <p class="text-sm text-base-content/70">
-            Cuáles categorías suman a la asistencia del mapa y del resumen semanal. Las de dinero no cuentan.
+            Qué categorías suman a la asistencia del mapa y del resumen semanal, y cuál mide la supervisión. Las de dinero no cuentan.
           </p>
           <ul class="divide-y divide-base-300 rounded-lg border border-base-300">
             <li
@@ -642,7 +641,11 @@ defmodule ReportesCmWeb.Admin.MappingLive do
               class="flex items-center justify-between gap-3 p-3"
             >
               <span class="text-sm font-medium">{c.name}</span>
-              <form id={"metric-form-#{c.id}"} phx-change="classify_category">
+              <form
+                id={"metric-form-#{c.id}"}
+                phx-change="classify_category"
+                class="flex items-center gap-3"
+              >
                 <input type="hidden" name="category_id" value={c.id} />
                 <select name="metric" class="select select-bordered select-sm">
                   <option
@@ -653,6 +656,16 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                     {label}
                   </option>
                 </select>
+                <label class="flex items-center gap-1 text-xs text-base-content/70">
+                  <input type="hidden" name="supervision" value="false" />
+                  <input
+                    type="checkbox"
+                    name="supervision"
+                    value="true"
+                    checked={c.supervision}
+                    class="checkbox checkbox-xs"
+                  /> Mide supervisión
+                </label>
               </form>
             </li>
           </ul>

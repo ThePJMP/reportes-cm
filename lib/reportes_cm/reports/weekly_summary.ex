@@ -21,7 +21,7 @@ defmodule ReportesCm.Reports.WeeklySummary do
       CmRecord |> read(org) |> Metrics.weekly(cats, org.timezone) |> Map.take(Map.keys(names))
 
     net = Metrics.network(weeks, monday)
-    if net.captured == [], do: nil, else: text(net, names)
+    if net.captured == [], do: nil, else: text(net, names, cats)
   end
 
   defp read(resource, org),
@@ -31,7 +31,7 @@ defmodule ReportesCm.Reports.WeeklySummary do
     do: DateTime.new!(date, ~T[12:00:00], tz) |> DateTime.shift_zone!("Etc/UTC")
 
   # Formato de WhatsApp: *negrita*, _cursiva_, listas con "- ". Secciones separadas por línea en blanco.
-  defp text(net, names) do
+  defp text(net, names, cats) do
     t = net.totals
     missing = for {id, name} <- names, id not in net.captured, do: name
 
@@ -41,12 +41,7 @@ defmodule ReportesCm.Reports.WeeklySummary do
     [
       "📊 *Resumen semanal*\n_#{range(net.monday)}_",
       "*Asistencia total: #{n(t.asistencia)}*#{vs(t.asistencia, net.previous_total)}",
-      """
-      - Supervisores: #{n(t.supervisores)}
-      - Líderes: #{n(t.lideres)}
-      - Jóvenes: #{n(t.jovenes)}
-      - Invitados: #{n(t.invitados)}\
-      """,
+      parts(t.parts, cats),
       "*Reportaron #{length(net.captured)} de #{map_size(names)} campus*",
       section("⚪", "Sin reporte", missing |> Enum.sort() |> Enum.map(&"- #{&1}")),
       group("🔴", "Deteriorándose", states[:deteriorating]),
@@ -71,6 +66,15 @@ defmodule ReportesCm.Reports.WeeklySummary do
       |> Enum.map(fn {name, m} -> "- #{name}: #{n(m.current)}#{delta(m.change)}" end)
 
     section(icon, title, lines)
+  end
+
+  defp parts(parts, cats) do
+    names = Map.new(cats, &{&1.cm_id, &1.name})
+
+    parts
+    |> Enum.map(fn {id, v} -> {names[id], v} end)
+    |> Enum.sort()
+    |> Enum.map_join("\n", fn {name, v} -> "- #{name}: #{n(v)}" end)
   end
 
   defp delta(%{diff: diff}) when diff != 0,

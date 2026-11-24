@@ -16,13 +16,6 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
   alias ReportesCm.Setup.{Campus, Category, Leader, Organization, ServiceTime}
 
   @days ~w(domingo lunes martes miércoles jueves viernes sábado)
-  @metrics [
-    {"Total", :asistencia},
-    {"Líderes", :lideres},
-    {"Jóvenes", :jovenes},
-    {"Invitados", :invitados},
-    {"Supervisores", :supervisores}
-  ]
   # Estado de salud (reporte operativo de CM) → {color, etiqueta}.
   @health %{
     deteriorating: {"#c0392b", "Deteriorándose"},
@@ -38,7 +31,11 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
 
   @impl true
   def mount(_params, _session, socket),
-    do: {:ok, socket |> assign(q: "", filter: "active", week: nil, metric: :asistencia) |> load()}
+    do:
+      {:ok,
+       socket
+       |> assign(q: "", filter: "active", week: nil, metric: :asistencia, metric_options: [])
+       |> load()}
 
   @impl true
   def handle_event("sync", _, %{assigns: %{org: nil}} = socket), do: {:noreply, socket}
@@ -106,7 +103,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
 
   def handle_event("map", params, socket) do
     metric =
-      Enum.find_value(@metrics, :asistencia, fn {_, m} ->
+      Enum.find_value(socket.assigns.metric_options, :asistencia, fn {_, m} ->
         to_string(m) == params["metric"] && m
       end)
 
@@ -177,7 +174,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
         }
       end
 
-    {weeks, mondays, week} = history(org, socket.assigns[:week])
+    {weeks, mondays, week, categories} = history(org, socket.assigns[:week])
     metric = socket.assigns.metric
 
     rows =
@@ -189,7 +186,10 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
         marker(c, weeks[c.cm_id] || [], week, metric)
       end
 
+    counted = Enum.filter(categories, &Metrics.bucket/1)
+
     assign(socket,
+      metric_options: [{"Total", :asistencia} | Enum.map(counted, &{&1.name, &1.cm_id})],
       org: org,
       rows: rows,
       markers: markers,
@@ -201,14 +201,15 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
     )
   end
 
-  defp history(nil, _), do: {%{}, [], nil}
+  defp history(nil, _), do: {%{}, [], nil, []}
 
   defp history(org, selected) do
     read = fn r ->
       r |> Ash.Query.filter(organization_id == ^org.id) |> Ash.read!(authorize?: false)
     end
 
-    weeks = Metrics.weekly(read.(CmRecord), read.(Category), org.timezone)
+    categories = read.(Category)
+    weeks = Metrics.weekly(read.(CmRecord), categories, org.timezone)
 
     mondays =
       weeks
@@ -223,7 +224,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
 
     # Por omisión, la última semana completa (la actual casi siempre va a medias).
     default = Enum.find(mondays, List.first(mondays), &(Date.compare(&1, this_week) == :lt))
-    {weeks, mondays, if(selected in mondays, do: selected, else: default)}
+    {weeks, mondays, if(selected in mondays, do: selected, else: default), categories}
   end
 
   defp marker(c, weeks, week, metric) do
@@ -237,7 +238,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
         @no_report
       end
 
-    value = current && Map.fetch!(current, metric)
+    value = current && Metrics.value(current, metric)
 
     %{
       name: c.name,
@@ -288,7 +289,6 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
     end)
   end
 
-  defp metrics, do: @metrics
   defp days, do: @days
 
   defp legend,
@@ -370,7 +370,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
               </option>
             </select>
             <select name="metric" aria-label="Métrica" class="select select-sm">
-              <option :for={{label, key} <- metrics()} value={key} selected={key == @metric}>
+              <option :for={{label, key} <- @metric_options} value={key} selected={key == @metric}>
                 {label}
               </option>
             </select>

@@ -3,23 +3,15 @@ defmodule ReportesCm.Metrics do
   Métricas semanales por campus, portadas del reporte operativo de Church Metrics
   (mismos umbrales). Funciones puras sobre `ReportesCm.Reports.CmRecord`.
 
-  La asistencia de una reunión es S + L + J + I (supervisores, líderes, jóvenes,
-  invitados), como en el reporte mensual de CM: la categoría padre "Asistencia" no
-  guarda registros, CM la calcula. Una semana "capturada" tiene al menos uno de
+  Qué categorías cuentan lo decide el admin (`Category.metric`): la asistencia de una
+  reunión es la suma de las marcadas `:suma`, o el valor de la marcada `:total` si
+  hay. Las de dinero nunca cuentan. Una semana "capturada" tiene al menos uno de
   esos valores (aunque sea 0): las demás no cuentan como 0. Un campo vacío dentro
   de una semana capturada sí es 0.
 
   shortcut: no incluye alcance de red por ventanas, estabilidad ni tamaño relativo
   (el reporte de CM sí); añadirlos cuando el resumen o el mapa los necesiten.
   """
-  alias ReportesCm.Reports.Resolver
-
-  @keys %{
-    "supervisores" => :supervisores,
-    "lideres" => :lideres,
-    "jovenes" => :jovenes,
-    "invitados" => :invitados
-  }
   @max_gap_days 10
   @avg_window 4
   @trend_window 12
@@ -40,9 +32,12 @@ defmodule ReportesCm.Metrics do
 
   @doc """
   Agrupa registros en semanas por campus: `%{campus_cm_id => [semana]}`, la más
-  reciente primero. `categories` = `[%{cm_id:, name:}]`. Suma los servicios de una semana.
+  reciente primero. `categories` = `[%{cm_id:, metric:, supervision:, format:}]`.
+  Cada semana: `%{monday, asistencia, supervision, parts: %{category_cm_id => valor}}`
+  (suma los servicios de la semana; `parts` solo trae las categorías que cuentan).
   """
   def weekly(records, categories, tz) do
+    by_id = Map.new(categories, &{&1.cm_id, &1})
     keys = Map.new(categories, &{&1.cm_id, bucket(&1)})
 
     records
@@ -53,16 +48,21 @@ defmodule ReportesCm.Metrics do
         recs
         |> Enum.group_by(&monday(&1.service_at, tz))
         |> Enum.map(fn {monday, rs} ->
-          vals = Enum.group_by(rs, &keys[&1.category_cm_id], & &1.value)
-          sum = fn k -> vals |> Map.get(k, []) |> Enum.sum() end
-          parts = Map.new(~w(supervisores lideres jovenes invitados)a, &{&1, sum.(&1)})
-          # Una categoría «total» ya trae la asistencia completa: manda sobre la suma de roles.
-          asistencia =
-            if Map.has_key?(vals, :total),
-              do: sum.(:total),
-              else: parts |> Map.values() |> Enum.sum()
+          parts =
+            rs
+            |> Enum.group_by(& &1.category_cm_id, & &1.value)
+            |> Map.new(fn {k, v} -> {k, Enum.sum(v)} end)
 
-          Map.merge(parts, %{monday: monday, asistencia: asistencia})
+          sum = fn bucket -> for({id, v} <- parts, keys[id] == bucket, do: v) |> Enum.sum() end
+          totals? = Enum.any?(parts, fn {id, _} -> keys[id] == :total end)
+
+          %{
+            monday: monday,
+            # Una categoría «total» ya trae la asistencia completa: manda sobre la suma.
+            asistencia: if(totals?, do: sum.(:total), else: sum.(:suma)),
+            supervision: for({id, v} <- parts, by_id[id].supervision, do: v) |> Enum.sum(),
+            parts: parts
+          }
         end)
         |> Enum.sort_by(& &1.monday, {:desc, Date})
 
@@ -71,13 +71,16 @@ defmodule ReportesCm.Metrics do
   end
 
   @doc """
-  A qué cuenta una categoría: lo que el admin eligió (`:metric`) o, si no eligió, el que
-  sugiere su nombre. Las de dinero y las marcadas `:none` no cuentan.
+  Cómo cuenta una categoría: `:suma`, `:total` o `nil` (no cuenta). Las de dinero nunca
+  cuentan; las que el admin no ha clasificado tampoco.
   """
   def bucket(%{format: "currency"}), do: nil
-  def bucket(%{metric: :none}), do: nil
-  def bucket(%{metric: metric}) when not is_nil(metric), do: metric
-  def bucket(%{name: name}), do: Map.get(@keys, Resolver.normalize(name))
+  def bucket(%{metric: metric}) when metric in [:suma, :total], do: metric
+  def bucket(_), do: nil
+
+  @doc "Valor de una semana para una métrica: `:asistencia` o el cm_id de una categoría."
+  def value(week, :asistencia), do: week.asistencia
+  def value(week, category_cm_id), do: Map.get(week.parts, category_cm_id, 0)
 
   @doc "Métricas de un campus a partir de sus semanas (la más reciente primero)."
   def campus([]), do: %{health: :no_data, weeks: 0}
@@ -124,8 +127,12 @@ defmodule ReportesCm.Metrics do
       monday: monday,
       campuses: by_campus,
       captured: Enum.map(current, &elem(&1, 0)),
-      totals:
-        Map.new(~w(asistencia supervisores lideres jovenes invitados)a, &{&1, sum.(cw, &1)}),
+      totals: %{
+        asistencia: sum.(cw, :asistencia),
+        supervision: sum.(cw, :supervision),
+        parts:
+          Enum.reduce(cw, %{}, fn w, acc -> Map.merge(acc, w.parts, fn _, a, b -> a + b end) end)
+      },
       previous_total: sum.(prev, :asistencia)
     }
   end
@@ -211,7 +218,7 @@ defmodule ReportesCm.Metrics do
   defp supervision(weeks) do
     window = Enum.take(weeks, @sup_window)
     n = length(window)
-    pct = if n > 0, do: Enum.count(window, &(&1.supervisores > 0)) * 100 / n, else: 0
+    pct = if n > 0, do: Enum.count(window, &(&1.supervision > 0)) * 100 / n, else: 0
 
     status =
       cond do

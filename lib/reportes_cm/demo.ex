@@ -170,7 +170,7 @@ defmodule ReportesCm.Demo do
   end
 
   # Si el admin aún no eligió cuáles categorías cuentan, la demo reparte las numéricas
-  # de fábrica entre S/L/J/I para que haya algo que graficar (se cambia en /admin/mapping).
+  # de fábrica entre suma para que haya algo que graficar (se cambia en /admin/mapping).
   defp classified_categories(org) do
     all =
       Category
@@ -181,10 +181,9 @@ defmodule ReportesCm.Demo do
     case Enum.filter(all, &ReportesCm.Metrics.bucket/1) do
       [] ->
         numeric = Enum.filter(all, &(&1.format == "number"))
-        buckets = [:supervisores, :lideres, :jovenes, :invitados]
 
-        for {c, metric} <- Enum.zip(numeric, buckets),
-            do: Setup.classify_category!(c, %{metric: metric}, authorize?: false)
+        for c <- Enum.take(numeric, 4),
+            do: Setup.classify_category!(c, %{metric: :suma}, authorize?: false)
 
       found ->
         found
