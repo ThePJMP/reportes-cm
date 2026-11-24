@@ -17,21 +17,22 @@ Ready to run in production? Please [check our deployment guides](https://phoenix
 * Forum: https://elixirforum.com/c/phoenix-forum
 * Source: https://github.com/phoenixframework/phoenix
 
-## Configuración
+## Configuration
 
-* `VAULT_KEY` (base64, 32 bytes): cifra las llaves en BD. Obligatoria en prod; si se pierde, las llaves guardadas no se pueden recuperar.
-* Primer administrador (el registro público está cerrado): abre `/admin/onboarding`; mientras no exista ninguno, el paso 0 del asistente lo crea. Alternativa: `ADMIN_PASSWORD=... mix reportes.admin correo@ejemplo.com`.
-* Llave y modelo de Anthropic: los sube el admin en `/admin/settings` (BD, cifrados). Opcional: `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` por entorno y tienen prioridad. Modelos soportados: `claude-sonnet-5`, `claude-opus-5` (los 5.5 rechazan `tool_choice` forzado).
-* Pruebas con la API real: `mix test --only live` (requiere `ANTHROPIC_API_KEY`).
+* `VAULT_KEY` (base64, 32 bytes): encrypts the keys stored in the DB. Required in prod; if it is lost, the stored keys cannot be recovered.
+* First administrator (public sign-up is closed): open `/admin/onboarding`; while none exists, step 0 of the wizard creates one. Alternative: `ADMIN_PASSWORD=... mix reportes.admin email@example.com`.
+* Anthropic key and model: set by the admin in `/admin/settings` (DB, encrypted). Optional: `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` per environment, which take priority. Supported models: `claude-sonnet-5`, `claude-opus-5` (the 5.5 models reject forced `tool_choice`).
+* Tests against the real API: `mix test --only live` (requires `ANTHROPIC_API_KEY`).
+* UI language: English or Spanish, chosen per organization in `/admin/organization`. WhatsApp replies to leaders are in Spanish.
 
-## Cómo reportan los líderes
+## How leaders report
 
-Los líderes **le escriben al bot por privado** (texto y, si quieren, fotos). El bot interpreta el reporte, lo publica en Church Metrics y manda el reporte ya formateado, con sus fotos, al **grupo de WhatsApp** que el admin elige en el asistente (`report_chat_id`). El grupo es solo de salida: ahí se lee, no se reporta. También recibe el resumen semanal.
+Leaders **message the bot privately** (text and, optionally, photos). The bot interprets the report, publishes it to Church Metrics and sends the formatted report, with its photos, to the **WhatsApp group** the admin picks in the wizard (`report_chat_id`). The group is output-only: it is read there, not reported to. It also receives the weekly summary.
 
-La primera vez que alguien escribe, el bot guarda su mensaje (sin gastar IA; máximo 3 por persona, 7 días), adivina el grupo por nombre o alias y, si no lo encuentra, se lo pregunta. En `/admin/leaders` el admin ve «Pidió: GP 042» y al **Autorizar** se le asignan esos campus y sus mensajes retenidos se procesan. Un líder puede tener varios campus; si reporta a uno que no es suyo, el reporte va a revisión.
+The first time someone writes, the bot stores their message (no AI spend; at most 3 per person, 7 days), guesses the group by name or alias and, if it cannot find it, asks. In `/admin/leaders` the admin sees "Asked for: GP 042" and on **Authorize** those campuses are assigned and the held messages are processed. A leader can have several campuses; if they report for one that is not theirs, the report goes to review.
 
-## Puesta en marcha (admin)
+## Setup (admin)
 
-1. `/admin/onboarding`: asistente de 6 pasos (cuenta, Claude, WhatsApp/WAHA, Church Metrics, webhook, listo). Cada paso se guarda al avanzar; las llaves son write-only. `/admin/organization` y `/admin/settings` son los ajustes avanzados.
-2. Webhook: el asistente lo registra en WAHA por API (evento `message`, HMAC sha512) y no hace nada si ya está igual. **Cambiar la configuración de la sesión reinicia la sesión de WAHA y requiere una llave con permiso de administración**; con una llave limitada WAHA responde 403 (entonces se configura a mano en el dashboard de WAHA). WAHA necesita una URL pública: en desarrollo un túnel (`cloudflared tunnel --url http://localhost:4000`), cuya URL cambia al reiniciarlo.
-3. `/admin/config`: roles → categorías de Church Metrics y alias de campus. Sin roles, todo reporte queda en revisión. `/admin/leaders`: autoriza a quien le escribe al bot por privado y asígnale un campus por defecto. `/admin/review`: los nombres de campus y los roles desconocidos de reportes en revisión aparecen en «Por resolver»: al asignarlos se aprenden y el reporte se reprocesa (solo los `needs_review` sin nada publicado, para no duplicar registros).
+1. `/admin/onboarding`: 6-step wizard (account, Claude, WhatsApp/WAHA, Church Metrics, webhook, done). Each step is saved as you advance; keys are write-only. `/admin/organization` and `/admin/settings` hold the advanced settings.
+2. Webhook: the wizard registers it in WAHA via API (`message` event, HMAC sha512) and does nothing if it is already the same. **Changing the session configuration restarts the WAHA session and needs a key with admin permission**; with a limited key WAHA answers 403 (then configure it by hand in the WAHA dashboard). WAHA needs a public URL: in development a tunnel (`cloudflared tunnel --url http://localhost:4000`), whose URL changes on restart.
+3. `/admin/config`: roles → Church Metrics categories and campus aliases. With no roles, every report goes to review. `/admin/leaders`: authorize whoever messages the bot privately and assign them a default campus. `/admin/review`: campus names and unknown roles from reports under review appear in "To resolve": assigning them teaches the system and the report is reprocessed (only `needs_review` reports with nothing published, to avoid duplicate records).
