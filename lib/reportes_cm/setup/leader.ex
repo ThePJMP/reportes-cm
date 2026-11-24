@@ -27,6 +27,10 @@ defmodule ReportesCm.Setup.Leader do
       accept [:chat_ids, :phones]
     end
 
+    update :request_campuses do
+      accept [:requested_campus_ids]
+    end
+
     update :authorize do
       change set_attribute(:status, :authorized)
     end

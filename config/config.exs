@@ -22,7 +22,8 @@ config :reportes_cm, Oban,
   cron: [
     crontab: [
       {"0 * * * *", ReportesCm.Reports.Workers.WeeklySummary},
-      {"0 6 * * *", ReportesCm.Reports.Workers.SyncHistory}
+      {"0 6 * * *", ReportesCm.Reports.Workers.SyncHistory},
+      {"30 3 * * *", ReportesCm.Reports.Workers.PurgeHeld}
     ]
   ]
 

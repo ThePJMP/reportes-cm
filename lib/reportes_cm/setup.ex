@@ -31,6 +31,7 @@ defmodule ReportesCm.Setup do
     resource ReportesCm.Setup.Leader do
       define :request_leader, action: :request
       define :attach_leader_ids, action: :attach_ids
+      define :request_leader_campuses, action: :request_campuses
       define :authorize_leader, action: :authorize
       define :revoke_leader, action: :revoke
       define :edit_leader, action: :edit

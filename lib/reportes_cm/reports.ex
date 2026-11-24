@@ -1,6 +1,8 @@
 defmodule ReportesCm.Reports do
   use Ash.Domain, otp_app: :reportes_cm
 
+  require Ash.Query
+
   alias ReportesCm.Reports.Report
   alias ReportesCm.Reports.Workers.StorePhoto
   alias ReportesCm.WhatsApp.Webhook.{Message, Photo}
@@ -30,6 +32,35 @@ defmodule ReportesCm.Reports do
       {:ok, report} -> {:ok, report}
       {:error, error} -> existing(org, msg.message_id) || {:error, error}
     end
+  end
+
+  @max_held_text 1000
+
+  @doc """
+  Guarda sin procesar el mensaje de alguien aún no autorizado (texto recortado).
+  → `{:ok, report}` si es nuevo, `:error` si ya estaba (entrega repetida) o falló.
+  """
+  def hold_message(org, %Message{} = msg) do
+    attrs = %{
+      organization_id: org.id,
+      message_id: msg.message_id,
+      chat_id: msg.chat_id,
+      sender: msg.sender,
+      text: String.slice(msg.text, 0, @max_held_text),
+      received_at: msg.received_at
+    }
+
+    case Ash.create(Report, attrs, action: :hold, authorize?: false) do
+      {:ok, report} -> {:ok, report}
+      {:error, _} -> :error
+    end
+  end
+
+  @doc "Cuántos mensajes retenidos tienen esos chats."
+  def held_count(org, chat_ids) do
+    Report
+    |> Ash.Query.filter(organization_id == ^org.id and status == :held and chat_id in ^chat_ids)
+    |> Ash.count!(authorize?: false)
   end
 
   @doc "Encola la descarga y el guardado de una foto. Idempotente por `message_id`."

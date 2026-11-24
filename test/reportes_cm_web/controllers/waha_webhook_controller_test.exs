@@ -118,32 +118,78 @@ defmodule ReportesCmWeb.WahaWebhookControllerTest do
     assert [_one] = all_enqueued(worker: ParseReport, args: %{"report_id" => report.id})
   end
 
-  test "a first-time sender becomes pending, is told once and nothing is stored", %{
-    conn: conn,
-    org: org
-  } do
-    test = self()
+  describe "a first-time sender" do
+    setup %{org: org} do
+      test = self()
 
-    Req.Test.stub(ReportesCm.WhatsApp.Waha, fn conn ->
-      {:ok, body, conn} = Plug.Conn.read_body(conn)
-      send(test, {:waha, Jason.decode!(body)})
-      Req.Test.json(conn, %{})
-    end)
+      Req.Test.stub(ReportesCm.WhatsApp.Waha, fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        send(test, {:waha, Jason.decode!(body)})
+        Req.Test.json(conn, %{})
+      end)
 
-    event = event_for(org)
-    assert deliver(conn, event) |> response(200)
+      campus =
+        Setup.upsert_campus!(
+          %{organization_id: org.id, cm_id: 518, name: "SG 518", cm_timezone: "America/Cancun"},
+          authorize?: false
+        )
 
-    assert deliver(
-             build_conn(),
-             Map.put(event, "payload", Map.put(event["payload"], "id", "otro"))
-           )
-           |> response(200)
+      %{campus: campus}
+    end
 
-    assert [%{status: :pending, name: "Ana", chat_ids: [@private]}] = leaders(org)
-    assert reports(org) == []
-    refute_enqueued(worker: ParseReport)
-    assert_received {:waha, %{"chatId" => @private}}
-    refute_received {:waha, _}
+    defp send_text(org, id, text) do
+      event = event_for(org)
+      payload = Map.merge(event["payload"], %{"id" => id, "body" => text})
+      deliver(build_conn(), Map.put(event, "payload", payload))
+    end
+
+    test "naming a group: held without AI, the group is remembered and confirmed", %{
+      org: org,
+      campus: campus
+    } do
+      assert send_text(org, "m1", "Reporte SG 518\n2 líderes") |> response(200)
+
+      assert [%{status: :pending, name: "Ana", requested_campus_ids: [id]}] = leaders(org)
+      assert id == campus.id
+      assert [%{status: :held, message_id: "m1"}] = reports(org)
+      refute_enqueued(worker: ParseReport)
+      assert_received {:waha, %{"chatId" => @private, "text" => text}}
+      assert text =~ "SG 518"
+    end
+
+    test "without a group: held, and asked which group once per message", %{org: org} do
+      assert send_text(org, "m1", "Hola, buenas noches") |> response(200)
+
+      assert [%{status: :pending, requested_campus_ids: []}] = leaders(org)
+      assert [%{status: :held}] = reports(org)
+      assert_received {:waha, %{"chatId" => @private, "text" => text}}
+      assert text =~ "¿de qué grupo reportas?"
+    end
+
+    test "a repeated delivery is held and answered once", %{org: org} do
+      assert send_text(org, "m1", "hola") |> response(200)
+      assert send_text(org, "m1", "hola") |> response(200)
+
+      assert [_] = reports(org)
+      assert_received {:waha, _}
+      refute_received {:waha, _}
+    end
+
+    test "after 3 held messages everything else is ignored in silence", %{org: org} do
+      for n <- 1..5, do: assert(send_text(org, "m#{n}", "hola #{n}") |> response(200))
+
+      assert length(reports(org)) == 3
+      for _ <- 1..3, do: assert_received({:waha, _})
+      refute_received {:waha, _}
+    end
+
+    test "long text is cut and nothing reaches the parser", %{org: org} do
+      assert send_text(org, "m1", String.duplicate("a", 5000)) |> response(200)
+
+      assert [%{text: text}] = reports(org)
+      assert String.length(text) == 1000
+      refute_enqueued(worker: ParseReport)
+    end
   end
 
   test "a leader arriving as @lid gets their phone resolved through WAHA", %{
