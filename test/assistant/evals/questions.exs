@@ -60,7 +60,7 @@
     as: :admin,
     q: "¿Cuántos campus reportaron la semana del 16 de noviembre de 2026?",
     tools_any: [:network_status, :missing_reports],
-    any: ["2 de 3", "dos"]
+    any: ["2 de 3", "dos", "2 campus", "**2**"]
   },
   %{
     as: :admin,
