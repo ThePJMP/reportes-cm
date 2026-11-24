@@ -42,9 +42,16 @@ defmodule ReportesCmWeb.WahaWebhookController do
     with {:ok, %{chat_id: chat_id} = message} <- Webhook.parse(params),
          false <- String.ends_with?(chat_id, "@g.us") do
       case leader(org, message) do
-        %{status: :authorized} -> Reports.receive_message(org, message)
-        %{status: :pending} = leader -> FirstContact.handle(org, leader, message)
-        _ -> :ok
+        %{status: :authorized} ->
+          # «sí» a una confirmación pendiente se consume; sin pendiente sigue el flujo normal.
+          if Reports.confirm_pending(org, message) == :none,
+            do: Reports.receive_message(org, message)
+
+        %{status: :pending} = leader ->
+          FirstContact.handle(org, leader, message)
+
+        _ ->
+          :ok
       end
     end
   end

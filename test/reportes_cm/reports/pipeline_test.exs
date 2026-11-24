@@ -512,4 +512,90 @@ defmodule ReportesCm.Reports.PipelineTest do
       assert text =~ "Envíalo completo"
     end
   end
+
+  describe "an outlier value" do
+    setup %{org: org, ids: ids} do
+      # Cinco semanas previas de ~5 jóvenes en CJ 518.
+      for {v, i} <- Enum.with_index([5, 4, 6, 5, 5]) do
+        ReportesCm.Reports.CmRecord
+        |> Ash.Changeset.for_create(:upsert, %{
+          organization_id: org.id,
+          cm_id: 9000 + i,
+          campus_cm_id: 518,
+          category_cm_id: ids.jovenes,
+          service_at: DateTime.new!(Date.add(~D[2026-11-12], -7 * i), ~T[15:00:00]),
+          week_reference: 2700 - i,
+          value: v
+        })
+        |> Ash.create!(authorize?: false)
+      end
+
+      stub_cm()
+      stub_waha()
+      %{text: text, extraction: extraction} = report(5)
+
+      extraction =
+        update_in(
+          extraction,
+          ["groups", Access.at(0)],
+          &%{&1 | "roles" => %{&1["roles"] | "joven" => 50}, "total" => 55}
+        )
+
+      stub_claude(extraction)
+      %{report: receive!(org, free_form(text))}
+    end
+
+    test "is held, nothing is published, and the leader is asked", %{report: report} do
+      assert :ok = perform_job(ParseReport, %{"report_id" => report.id})
+
+      report = reload(report)
+      assert report.status == :needs_confirmation
+      assert records(report) == []
+      assert cm_posts() == []
+      assert_received {:waha, _, %{"text" => "⚠️" <> _ = text}}
+      assert text =~ "50"
+    end
+
+    test "«sí» publishes it directly without calling Claude again", %{org: org, report: report} do
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+
+      Req.Test.stub(Anthropic, fn _ -> flunk("no debe volver a llamar a Claude") end)
+
+      reply = %Message{
+        session: org.waha_session,
+        message_id: "msg-si",
+        chat_id: report.chat_id,
+        sender: report.sender,
+        text: "Sí",
+        received_at: @received_at
+      }
+
+      assert :confirmed = Reports.confirm_pending(org, reply)
+      assert_enqueued(worker: ParseReport, args: %{"report_id" => report.id})
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+      :ok = perform_job(PublishReport, %{"report_id" => report.id})
+
+      assert reload(report).status == :posted
+      assert Enum.any?(cm_posts(), &(&1["value"] == 50))
+    end
+
+    test "a stray «sí» or a long message confirms nothing", %{org: org, report: report} do
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+
+      msg = fn text ->
+        %Message{
+          session: org.waha_session,
+          message_id: "m",
+          chat_id: report.chat_id,
+          sender: "x",
+          text: text,
+          received_at: @received_at
+        }
+      end
+
+      assert :none = Reports.confirm_pending(org, msg.("sí pero mejor lo reviso con el pastor"))
+      assert :none = Reports.confirm_pending(org, msg.("hola"))
+      assert reload(report).status == :needs_confirmation
+    end
+  end
 end

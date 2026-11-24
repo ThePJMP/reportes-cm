@@ -70,7 +70,16 @@ defmodule ReportesCm.Reports.Report do
       default: :received,
       public?: true,
       constraints: [
-        one_of: [:received, :held, :parsed, :posted, :needs_review, :ignored, :failed]
+        one_of: [
+          :received,
+          :held,
+          :parsed,
+          :posted,
+          :needs_review,
+          :needs_confirmation,
+          :ignored,
+          :failed
+        ]
       ]
 
     attribute :extraction, :map, public?: true

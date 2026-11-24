@@ -14,6 +14,8 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
 
   @statuses %{
     received: {"Recibido", "badge-ghost"},
+    held: {"Sin autorizar", "badge-ghost"},
+    needs_confirmation: {"Esperando confirmación", "badge-warning"},
     parsed: {"Procesado", "badge-info"},
     posted: {"Registrado", "badge-success"},
     needs_review: {"Por revisar", "badge-warning"},

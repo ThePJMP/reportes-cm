@@ -79,7 +79,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
              &Checks.prior_date(org, report.chat_id, &1)
            ) do
         :ignore -> update(report, Map.put(attrs, :status, :ignored))
-        results -> handle_results(report, org, attrs, results)
+        results -> handle_results(report, org, mapping, attrs, results)
       end
     else
       # Saldo, llave o permisos: reintentar no sirve. Se marca fallido con el motivo.
@@ -98,6 +98,15 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
   end
 
   # Plantilla reconocida → sin IA (0 tokens); lo demás va a Claude.
+  # Ya confirmado por el líder: se reutiliza lo extraído (no se vuelve a gastar IA).
+  defp extract(
+         %{review: %{"confirmed" => true}, extraction: %{} = extraction} = report,
+         _mapping
+       ),
+       do:
+         {:ok, extraction,
+          %{input_tokens: report.input_tokens || 0, output_tokens: report.output_tokens || 0}}
+
   defp extract(report, mapping) do
     case Parser.parse(report.text, mapping) do
       {:ok, extraction} ->
@@ -113,7 +122,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
   defp limit(:ok), do: :ok
   defp limit({:error, reason}), do: {:error, {:limit, reason}}
 
-  defp handle_results(report, org, attrs, results) do
+  defp handle_results(report, org, mapping, attrs, results) do
     oks = for {:ok, resolution} <- results, do: resolution
     reviews = for {:needs_review, review} <- results, do: review
 
@@ -121,18 +130,51 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
       reply(org, report, Reply.needs_review(review))
     end)
 
-    if oks == [] do
-      update(report, Map.merge(attrs, %{status: :needs_review, review: review_map(reviews)}))
-    else
-      # Todo o nada: un reintento nunca duplica registros ni deja el reporte sin publicar.
-      ReportesCm.Repo.transaction(fn ->
-        Enum.each(oks, &create_records(report, &1))
-        update(report, Map.merge(attrs, %{status: :parsed, review: review_map(reviews)}))
-        Oban.insert!(PublishReport.new(%{report_id: report.id}))
-      end)
+    suspects = if confirmed?(report), do: [], else: suspects(org, mapping, oks)
 
-      :ok
+    cond do
+      suspects != [] ->
+        # Nada se publica hasta que el líder conteste «sí» (`Reports.confirm_pending/2`).
+        update(
+          report,
+          Map.merge(attrs, %{status: :needs_confirmation, review: %{"outliers" => suspects}})
+        )
+
+        reply(org, report, Reply.confirm(suspects))
+
+      oks == [] ->
+        update(report, Map.merge(attrs, %{status: :needs_review, review: review_map(reviews)}))
+
+      true ->
+        publish_ok(report, attrs, oks, reviews)
     end
+  end
+
+  defp confirmed?(report), do: get_in(report.review || %{}, ["confirmed"]) == true
+
+  # Cifras muy por encima de lo habitual del campus → `[%{"campus", "category", "value", "usual"}]`.
+  defp suspects(org, mapping, oks) do
+    for %{campus: campus, date: date, values: values} <- oks,
+        out <- Checks.outliers(org, campus.cm_id, date, values) do
+      %{
+        "campus" => campus.name,
+        "category" =>
+          Enum.find_value(mapping.categories, &(&1.cm_id == out.category_cm_id && &1.name)),
+        "value" => out.value,
+        "usual" => out.usual
+      }
+    end
+  end
+
+  defp publish_ok(report, attrs, oks, reviews) do
+    # Todo o nada: un reintento nunca duplica registros ni deja el reporte sin publicar.
+    ReportesCm.Repo.transaction(fn ->
+      Enum.each(oks, &create_records(report, &1))
+      update(report, Map.merge(attrs, %{status: :parsed, review: review_map(reviews)}))
+      Oban.insert!(PublishReport.new(%{report_id: report.id}))
+    end)
+
+    :ok
   end
 
   defp create_records(report, %{campus: campus, date: date, values: values}) do
