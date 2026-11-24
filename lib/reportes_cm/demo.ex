@@ -45,6 +45,9 @@ defmodule ReportesCm.Demo do
     {"Bonfil", 21.0950, -86.8760, "77560"}
   ]
 
+  # Las que cuentan las métricas (ReportesCm.Metrics): la cuenta demo de CM no las trae.
+  @metric_categories ~w(supervisores lideres jovenes invitados)
+
   @first_names ~w(María José Luis Ana Carlos Laura Miguel Sofía Jorge Daniela Pedro Karla Raúl Fernanda Andrés Paola Héctor Lucía Iván Elena)
   @last_names ~w(Canul Pech Chan Euán May Tun Poot Balam Cauich Dzul Herrera Gómez Ramírez Castillo Sosa Medina Aguilar Cruz Ortega Navarro)
 
@@ -169,16 +172,43 @@ defmodule ReportesCm.Demo do
     end
   end
 
+  @doc "Crea en la cuenta de CM las categorías que usan las métricas y aún no existen."
+  def ensure_categories(creds) do
+    with {:ok, existing} <- Client.list(creds, :categories) do
+      have = MapSet.new(existing, &ReportesCm.Reports.Resolver.normalize(&1["name"] || ""))
+      names = ["Supervisores", "Líderes", "Jóvenes", "Invitados"]
+
+      for name <- names,
+          not MapSet.member?(have, ReportesCm.Reports.Resolver.normalize(name)),
+          reduce: :ok do
+        :ok ->
+          case Client.create(creds, :categories, %{name: name, format: "number", kind: "Other"}) do
+            {:ok, _} -> :ok
+            {:error, _} = error -> error
+          end
+
+        error ->
+          error
+      end
+    end
+  end
+
   @doc """
   Publica en CM las asistencias de las últimas `weeks` semanas (jueves ya pasados) de
   los campus «GP NNN» ya sincronizados, con tendencias distintas (sube, estable, baja,
-  irregular) para que el mapa y las métricas tengan algo que mostrar. Usa hasta 4
-  categorías hoja de la cuenta; son `weeks × 100 × categorías` registros (límite de CM: 5000/h).
+  irregular) para que el mapa y las métricas tengan algo que mostrar. Usa las 4 categorías de
+  las métricas (ver `ensure_categories/1`); son `weeks × 100 × 4` registros (límite de CM: 5000/h).
   """
   def backfill_history(org, weeks \\ 8, today \\ Date.utc_today()) do
     creds = %{email: org.cm_email, api_key: org.cm_api_key}
     mapping = ReportesCm.Reports.Mapping.load(org)
-    categories = Enum.take(mapping.categories, 4)
+
+    categories =
+      Enum.filter(
+        mapping.categories,
+        &(ReportesCm.Reports.Resolver.normalize(&1.name) in @metric_categories)
+      )
+
     thursdays = last_thursdays(today, weeks)
 
     bodies =
