@@ -80,6 +80,19 @@ defmodule ReportesCm.Accounts do
     user
   end
 
+  @doc "All users, for an admin actor; empty for anyone else."
+  def list_users(actor), do: User |> Ash.Query.sort(:email) |> Ash.read!(actor: actor)
+
+  @doc "Admin only: creates a confirmed user from form params (email, password, role, campus_ids)."
+  def create_user(actor, params) do
+    User |> Ash.Changeset.for_create(:admin_create, params, actor: actor) |> Ash.create()
+  end
+
+  @doc "Admin only: changes role, campus_ids and active; never leaves zero active admins."
+  def update_user(actor, user, params) do
+    user |> Ash.Changeset.for_update(:admin_update, params, actor: actor) |> Ash.update()
+  end
+
   @doc "Is this user an administrator?"
   def admin?(%{role: :admin}), do: true
   def admin?(_), do: false
