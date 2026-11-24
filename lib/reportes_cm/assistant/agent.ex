@@ -19,7 +19,7 @@ defmodule ReportesCm.Assistant.Agent do
   `:runner` (por defecto `AshAi.ToolLoop.run/2`) y `:api_key`.
   """
   def ask(actor, messages, opts \\ []) do
-    runner = Keyword.get(opts, :runner, &AshAi.ToolLoop.run/2)
+    runner = Keyword.get_lazy(opts, :runner, &default_runner/0)
     key = if Keyword.has_key?(opts, :api_key), do: opts[:api_key], else: Anthropic.api_key()
 
     with :ok <- Budget.check(actor),
@@ -36,6 +36,10 @@ defmodule ReportesCm.Assistant.Agent do
       runner.(context(actor, messages), loop_opts) |> finish(actor)
     end
   end
+
+  # En test se reemplaza por uno que falla: ningún test debe llegar al modelo real sin pedirlo.
+  defp default_runner,
+    do: Application.get_env(:reportes_cm, :assistant_runner, &AshAi.ToolLoop.run/2)
 
   defp present(key) when is_binary(key) and key != "", do: {:ok, key}
   defp present(_), do: {:error, {:anthropic, :no_api_key}}
