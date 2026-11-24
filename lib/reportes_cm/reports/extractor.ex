@@ -14,7 +14,8 @@ defmodule ReportesCm.Reports.Extractor do
   def extract(text, mapping, opts \\ []) do
     params = %{
       max_tokens: 1024,
-      system: system_prompt(mapping),
+      # El mapeo grande se cachea (junto con las herramientas): las siguientes llamadas lo pagan mucho más barato.
+      system: [%{type: "text", text: system_prompt(mapping), cache_control: %{type: "ephemeral"}}],
       tools: [
         %{name: @tool, description: "Registra el reporte semanal.", input_schema: schema(mapping)}
       ],
