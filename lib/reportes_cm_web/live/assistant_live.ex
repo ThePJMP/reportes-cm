@@ -1,0 +1,145 @@
+defmodule ReportesCmWeb.AssistantLive do
+  @moduledoc "Chat del asistente de métricas para admins y pastores. El historial persiste por usuario."
+  use ReportesCmWeb, :live_view
+
+  on_mount {ReportesCmWeb.LiveUserAuth, :live_user_required}
+
+  alias ReportesCm.Assistant
+
+  # Mensajes que se muestran al abrir y que se envían como contexto al modelo.
+  @history 50
+  @context 12
+
+  @impl true
+  def mount(_params, _session, socket) do
+    user = socket.assigns.current_user
+
+    messages =
+      user.id |> Assistant.recent_messages!(@history, authorize?: false) |> Enum.reverse()
+
+    {:ok,
+     socket
+     |> assign(history: messages, pending?: false, error: nil, form: to_form(%{"question" => ""}))
+     |> stream(:messages, messages)}
+  end
+
+  @impl true
+  def handle_event("ask", %{"question" => q}, socket) do
+    q = String.trim(q)
+
+    if q == "" or socket.assigns.pending? do
+      {:noreply, socket}
+    else
+      user = socket.assigns.current_user
+
+      msg =
+        Assistant.add_message!(%{user_id: user.id, role: :user, content: q}, authorize?: false)
+
+      history = socket.assigns.history ++ [msg]
+
+      context =
+        history |> Enum.take(-@context) |> Enum.map(&%{role: &1.role, content: &1.content})
+
+      ask = Application.get_env(:reportes_cm, :assistant_ask, &Assistant.Agent.ask/2)
+
+      {:noreply,
+       socket
+       |> assign(history: history, pending?: true, error: nil, form: to_form(%{"question" => ""}))
+       |> stream_insert(:messages, msg)
+       |> start_async(:ask, fn -> ask.(user, context) end)}
+    end
+  end
+
+  @impl true
+  def handle_async(:ask, {:ok, {:ok, %{answer: answer}}}, socket) do
+    user = socket.assigns.current_user
+
+    msg =
+      Assistant.add_message!(%{user_id: user.id, role: :assistant, content: answer || ""},
+        authorize?: false
+      )
+
+    {:noreply,
+     socket
+     |> assign(history: socket.assigns.history ++ [msg], pending?: false)
+     |> stream_insert(:messages, msg)}
+  end
+
+  def handle_async(:ask, {:ok, {:error, reason}}, socket),
+    do: {:noreply, assign(socket, pending?: false, error: error_text(reason))}
+
+  def handle_async(:ask, {:exit, _}, socket),
+    do: {:noreply, assign(socket, pending?: false, error: error_text(:crash))}
+
+  defp error_text(:user_daily), do: "Llegaste al límite de preguntas de hoy. Vuelve mañana."
+  defp error_text(:global_monthly), do: "El asistente alcanzó su límite mensual de uso."
+
+  defp error_text(:iteration_cap),
+    do: "La pregunta necesitó demasiados pasos. Prueba con una más concreta."
+
+  defp error_text({:anthropic, :no_api_key}), do: "El asistente no está configurado todavía."
+  defp error_text(_), do: "No pude responder ahora. Intenta de nuevo en un momento."
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.app
+      flash={@flash}
+      active={:assistant}
+      admin={@current_user.admin}
+      title="Asistente"
+      subtitle="Pregunta por las métricas de tus campus"
+    >
+      <div
+        id="messages"
+        phx-update="stream"
+        class="space-y-3"
+      >
+        <div id="messages-empty" class="hidden text-sm text-base-content/60 only:block">
+          Aún no hay mensajes. Prueba: «¿Cómo van mis campus esta semana?»
+        </div>
+        <div
+          :for={{id, m} <- @streams.messages}
+          id={id}
+          class={[
+            "max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm",
+            if(m.role == :user,
+              do: "ml-auto bg-primary text-primary-content",
+              else: "border border-base-300 bg-base-100"
+            )
+          ]}
+        >
+          {m.content}
+        </div>
+      </div>
+
+      <p :if={@pending?} id="assistant-pending" class="text-sm text-base-content/60">
+        Consultando…
+      </p>
+      <p
+        :if={@error}
+        id="assistant-error"
+        role="alert"
+        class="rounded-lg bg-error/10 px-3 py-2 text-sm text-error"
+      >
+        {@error}
+      </p>
+
+      <.form for={@form} id="assistant-form" phx-submit="ask" class="flex gap-2">
+        <input
+          type="text"
+          name="question"
+          id="assistant-question"
+          value={@form[:question].value}
+          placeholder="Escribe tu pregunta"
+          autocomplete="off"
+          class="input input-bordered flex-1"
+        />
+        <button type="submit" id="assistant-send" class="btn btn-primary" disabled={@pending?}>
+          Enviar
+        </button>
+      </.form>
+    </Layouts.app>
+    """
+  end
+end

@@ -33,6 +33,7 @@ defmodule ReportesCmWeb.Layouts do
 
   attr :active, :atom, default: nil, doc: "sección del menú que se resalta"
   attr :counts, :map, default: %{}, doc: "pendientes que se muestran junto al menú"
+  attr :admin, :boolean, default: true, doc: "false: solo el menú del asistente (pastores)"
   attr :title, :string, default: nil
   attr :subtitle, :string, default: nil
 
@@ -48,8 +49,11 @@ defmodule ReportesCmWeb.Layouts do
     settings: {"Ajustes", "/admin/settings", "hero-cog-6-tooth", nil}
   ]
 
+  @assistant_nav [assistant: {"Asistente", "/assistant", "hero-chat-bubble-left-right", nil}]
+
   def app(assigns) do
-    assigns = assign(assigns, :nav, @nav)
+    assigns =
+      assign(assigns, :nav, if(assigns.admin, do: @nav ++ @assistant_nav, else: @assistant_nav))
 
     ~H"""
     <div class="min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
@@ -58,7 +62,10 @@ defmodule ReportesCmWeb.Layouts do
         class="bg-[#0F2E2A] text-white/80 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col"
       >
         <div class="flex items-center justify-between gap-3 px-4 py-3 lg:py-5">
-          <.link navigate={~p"/admin"} class="flex items-center gap-2.5 font-semibold text-white">
+          <.link
+            navigate={if(@admin, do: ~p"/admin", else: ~p"/assistant")}
+            class="flex items-center gap-2.5 font-semibold text-white"
+          >
             <img src={~p"/images/logo.svg"} width="26" alt="" /> SG Attendance
           </.link>
           <.link
