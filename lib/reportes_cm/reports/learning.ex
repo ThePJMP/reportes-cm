@@ -52,9 +52,9 @@ defmodule ReportesCm.Reports.Learning do
   defp known(mapping) do
     names =
       for role <- mapping.roles,
-          name <- [role.key, role.label | role.synonyms],
+          name <- Resolver.role_names(role),
           into: MapSet.new(),
-          do: Resolver.normalize(name)
+          do: name
 
     %{names: names, keys: Map.new(mapping.roles, &{&1.key, true})}
   end

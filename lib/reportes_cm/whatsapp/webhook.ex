@@ -4,7 +4,8 @@ defmodule ReportesCm.WhatsApp.Webhook do
   alias ReportesCm.WhatsApp.Webhook.{Message, Photo}
 
   @doc "HMAC sha512 (hex) del cuerpo crudo con el secreto de la organización."
-  def verify(raw_body, signature, secret) when is_binary(signature) and is_binary(raw_body) do
+  def verify(raw_body, signature, secret)
+      when is_binary(signature) and is_binary(raw_body) and is_binary(secret) do
     expected = :crypto.mac(:hmac, :sha512, secret, raw_body) |> Base.encode16(case: :lower)
 
     if Plug.Crypto.secure_compare(expected, String.downcase(signature)),

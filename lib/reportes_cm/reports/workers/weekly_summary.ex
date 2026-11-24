@@ -16,11 +16,17 @@ defmodule ReportesCm.Reports.Workers.WeeklySummary do
   @hour 8
 
   @impl Oban.Worker
+  def perform(%Oban.Job{args: %{"org_id" => org_id}, scheduled_at: at}) do
+    send_summary(Ash.get!(Organization, org_id, authorize?: false), at)
+    :ok
+  end
+
+  # El cron solo reparte: un job por organización, para que una falla no repita las demás.
   def perform(%Oban.Job{args: args, scheduled_at: at}) do
     for org <- Ash.read!(Organization, authorize?: false),
         org.report_chat_id,
         args["force"] || due?(org, at),
-        do: send_summary(org, at)
+        do: Oban.insert!(new(%{org_id: org.id}, scheduled_at: at))
 
     :ok
   end

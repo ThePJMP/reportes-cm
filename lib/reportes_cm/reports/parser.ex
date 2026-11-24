@@ -131,8 +131,8 @@ defmodule ReportesCm.Reports.Parser do
 
   defp role_index(mapping) do
     for role <- mapping.roles,
-        name <- [role.key, role.label | role.synonyms],
+        name <- Resolver.role_names(role),
         into: %{},
-        do: {Resolver.normalize(name), role.key}
+        do: {name, role.key}
   end
 end

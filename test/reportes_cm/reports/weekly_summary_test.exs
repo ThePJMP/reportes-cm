@@ -86,11 +86,17 @@ defmodule ReportesCm.Reports.WeeklySummaryTest do
     end)
 
     assert :ok = perform_job(Worker, %{}, scheduled_at: ~U[2026-11-23 13:00:00Z])
+    assert_enqueued(worker: Worker, args: %{"org_id" => org.id})
+
+    assert :ok =
+             perform_job(Worker, %{"org_id" => org.id}, scheduled_at: ~U[2026-11-23 13:00:00Z])
+
     assert_received {:waha, %{"chatId" => "120363000000000001@g.us", "text" => text}}
     assert text =~ "Resumen semanal"
 
     # fuera de horario no manda nada
     assert :ok = perform_job(Worker, %{}, scheduled_at: ~U[2026-11-23 15:00:00Z])
     refute_received {:waha, _}
+    assert [_] = all_enqueued(worker: Worker)
   end
 end

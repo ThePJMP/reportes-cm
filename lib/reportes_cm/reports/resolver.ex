@@ -108,9 +108,9 @@ defmodule ReportesCm.Reports.Resolver do
 
   defp role_index(mapping) do
     for role <- mapping.roles,
-        name <- [role.key, role.label | role.synonyms],
+        name <- role_names(role),
         into: %{},
-        do: {normalize(name), role}
+        do: {name, role}
   end
 
   defp find_campus(written, mapping, default) do
@@ -138,6 +138,10 @@ defmodule ReportesCm.Reports.Resolver do
       _ -> {today, false}
     end
   end
+
+  @doc "Todos los nombres con que se reconoce un rol (clave, etiqueta y sinónimos), normalizados."
+  def role_names(role),
+    do: Enum.map([role.key, role.label | role.synonyms], &normalize/1)
 
   @doc "Minúsculas, sin acentos, sin espacios ni puntuación."
   def normalize(text) do
