@@ -23,7 +23,7 @@ defmodule ReportesCm.Setup.LeaderTest do
       )
 
     assert rows |> List.flatten() |> Enum.sort() ==
-             ~w(campus_id chat_ids id inserted_at name notes organization_id phones status updated_at)
+             ~w(campus_id campus_ids chat_ids id inserted_at name notes organization_id phones requested_campus_ids status updated_at)
   end
 
   test "a new leader is pending; authorize and revoke change only the status" do
