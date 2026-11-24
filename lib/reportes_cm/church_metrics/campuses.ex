@@ -41,13 +41,18 @@ defmodule ReportesCm.ChurchMetrics.Campuses do
     end
   end
 
+  @doc "CM solo acepta «Current» el domingo; jueves a sábado cuentan para el domingo siguiente."
+  def relation_to_sunday(0), do: "Current"
+  def relation_to_sunday(day) when day in 1..3, do: "After"
+  def relation_to_sunday(_day), do: "Before"
+
   defp service_time(org, creds, campus, day, time, tz) do
     body = %{
       campus_id: campus.cm_id,
       day_of_week: day,
       time_of_day: "2000-01-01T#{Time.to_iso8601(time)}Z",
       timezone: tz,
-      relation_to_sunday: "Current"
+      relation_to_sunday: relation_to_sunday(day)
     }
 
     case Client.create(creds, :service_times, body) do
