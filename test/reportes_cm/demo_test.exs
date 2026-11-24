@@ -84,6 +84,45 @@ defmodule ReportesCm.DemoTest do
              )
     end
 
+    test "backfills eight Thursdays of history for synced GP campuses" do
+      org = organization!(%{cm_email: "demo@iglesia.mx"})
+      stub_cm([])
+
+      st =
+        ReportesCm.Setup.upsert_service_time!(
+          %{
+            organization_id: org.id,
+            cm_id: 77,
+            campus_cm_id: 5,
+            day_of_week: 4,
+            time_of_day: "20:00:00",
+            cm_timezone: "Bogota"
+          },
+          authorize?: false
+        )
+
+      ReportesCm.Setup.upsert_campus!(
+        %{organization_id: org.id, cm_id: 5, name: "GP 003 SM 23", cm_timezone: "Bogota"},
+        authorize?: false
+      )
+      |> ReportesCm.Setup.map_campus!(%{service_time_cm_id: st.cm_id}, authorize?: false)
+
+      ReportesCm.Setup.upsert_category!(
+        %{organization_id: org.id, cm_id: 9, name: "Total", active: true},
+        authorize?: false
+      )
+
+      assert {:ok, 8} = ReportesCm.Demo.backfill_history(org, 8, ~D[2026-11-23])
+
+      bodies = for {"/api/v1/records.json", b} <- posts(), do: b
+      assert length(bodies) == 8
+      assert Enum.all?(bodies, &(&1["campus_id"] == 5 and &1["value"] >= 0))
+
+      dates = bodies |> Enum.map(& &1["service_date_time"]) |> Enum.sort()
+      assert hd(dates) == "2026-10-01T20:00:00Z"
+      assert List.last(dates) == "2026-11-19T20:00:00Z"
+    end
+
     test "decorates synced campuses by name" do
       org = organization!()
 
