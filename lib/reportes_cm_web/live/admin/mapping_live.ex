@@ -110,16 +110,24 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   end
 
   def handle_event("authorize_leader", %{"id" => id}, socket),
-    do: {:noreply, socket |> set_leader(id, &Setup.authorize_leader!/2) |> load()}
+    do: {:noreply, socket |> set_leader(id, fn l, _opts -> Leaders.authorize(l) end) |> load()}
 
   # Sin `load/1`: recargar la lista pisaría lo que se sigue escribiendo.
   def handle_event("save_leader", %{"leader_id" => id} = p, socket) do
-    campus_id = if p["campus_id"] in [nil, ""], do: nil, else: p["campus_id"]
     name = String.trim(p["name"] || "")
-    attrs = %{name: if(name == "", do: nil, else: name), notes: p["notes"], campus_id: campus_id}
+    attrs = %{name: if(name == "", do: nil, else: name), notes: p["notes"]}
 
-    {:noreply, set_leader(socket, id, &Setup.edit_leader!(&1, attrs, &2))}
+    socket = set_leader(socket, id, &Setup.edit_leader!(&1, attrs, &2))
+
+    # Elegir un campus en el selector lo agrega a la lista (sí recarga: el selector se limpia).
+    case p["add_campus_id"] do
+      campus when campus in [nil, ""] -> {:noreply, socket}
+      campus -> {:noreply, socket |> change_campuses(id, &Enum.uniq(&1 ++ [campus])) |> load()}
+    end
   end
+
+  def handle_event("remove_leader_campus", %{"id" => id, "campus" => campus}, socket),
+    do: {:noreply, socket |> change_campuses(id, &List.delete(&1, campus)) |> load()}
 
   def handle_event("merge_leader", %{"leader_id" => id, "target_id" => target_id}, socket) do
     leaders = socket.assigns.leaders
@@ -157,6 +165,12 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
   defp category_name(categories, key),
     do: Enum.find_value(categories, key, &(Mapping.category_key(&1.cm_id) == key && &1.name))
+
+  defp change_campuses(socket, id, fun) do
+    set_leader(socket, id, fn leader, opts ->
+      Setup.edit_leader!(leader, %{campus_ids: fun.(leader.campus_ids)}, opts)
+    end)
+  end
 
   defp set_leader(socket, id, fun) do
     if leader = Enum.find(socket.assigns.leaders, &(&1.id == id)),
@@ -367,9 +381,14 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                   aria-label="Nombre"
                   class="input input-sm font-medium"
                 />
-                <select name="campus_id" class="select select-sm" aria-label="Campus por defecto">
-                  <option value="">Sin campus</option>
-                  <option :for={c <- @campuses} value={c.id} selected={c.id == l.campus_id}>
+                <select
+                  name="add_campus_id"
+                  id={"add-campus-#{l.id}"}
+                  class="select select-sm"
+                  aria-label="Agregar campus"
+                >
+                  <option value="">Agregar campus…</option>
+                  <option :for={c <- @campuses} :if={c.id not in l.campus_ids} value={c.id}>
                     {c.name}
                   </option>
                 </select>
@@ -383,6 +402,30 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                   class="input input-sm sm:col-span-2"
                 />
               </form>
+              <div id={"leader-campuses-#{l.id}"} class="flex flex-wrap items-center gap-1">
+                <span :for={c <- @campuses} :if={c.id in l.campus_ids} class="badge badge-soft">
+                  {c.name}
+                  <button
+                    type="button"
+                    phx-click="remove_leader_campus"
+                    phx-value-id={l.id}
+                    phx-value-campus={c.id}
+                    aria-label={"Quitar #{c.name}"}
+                    class="ml-1 opacity-60 hover:opacity-100"
+                  >
+                    ×
+                  </button>
+                </span>
+                <span
+                  :if={l.campus_ids == [] and l.requested_campus_ids != []}
+                  id={"leader-requested-#{l.id}"}
+                  class="text-sm text-warning"
+                >
+                  Pidió: {@campuses
+                  |> Enum.filter(&(&1.id in l.requested_campus_ids))
+                  |> Enum.map_join(", ", & &1.name)} (se asigna al autorizar)
+                </span>
+              </div>
               <div class="flex items-center justify-between">
                 <span class="flex items-center gap-2">
                   <span

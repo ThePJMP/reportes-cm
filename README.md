@@ -28,6 +28,8 @@ Ready to run in production? Please [check our deployment guides](https://phoenix
 
 Los líderes **le escriben al bot por privado** (texto y, si quieren, fotos). El bot interpreta el reporte, lo publica en Church Metrics y manda el reporte ya formateado, con sus fotos, al **grupo de WhatsApp** que el admin elige en el asistente (`report_chat_id`). El grupo es solo de salida: ahí se lee, no se reporta. También recibe el resumen semanal.
 
+La primera vez que alguien escribe, el bot guarda su mensaje (sin gastar IA; máximo 3 por persona, 7 días), adivina el grupo por nombre o alias y, si no lo encuentra, se lo pregunta. En `/admin/leaders` el admin ve «Pidió: GP 042» y al **Autorizar** se le asignan esos campus y sus mensajes retenidos se procesan. Un líder puede tener varios campus; si reporta a uno que no es suyo, el reporte va a revisión.
+
 ## Puesta en marcha (admin)
 
 1. `/admin/onboarding`: asistente de 6 pasos (cuenta, Claude, WhatsApp/WAHA, Church Metrics, webhook, listo). Cada paso se guarda al avanzar; las llaves son write-only. `/admin/organization` y `/admin/settings` son los ajustes avanzados.

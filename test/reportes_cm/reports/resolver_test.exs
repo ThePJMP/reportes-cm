@@ -164,7 +164,7 @@ defmodule ReportesCm.Reports.ResolverTest do
                  extraction([group(%{"group" => nil, "roles" => %{"joven" => 3}})]),
                  mapping,
                  @received_at,
-                 default
+                 [default]
                )
     end
 
@@ -180,12 +180,12 @@ defmodule ReportesCm.Reports.ResolverTest do
     test "naming a different campus than the leader's goes to review", %{mapping: mapping} do
       own = Enum.find(mapping.campuses, &(&1.cm_id == 221))
 
-      assert [{:needs_review, %{reasons: [:other_campus], own_campus: ^own}}] =
+      assert [{:needs_review, %{reasons: [:other_campus], own_campuses: [^own]}}] =
                Resolver.resolve(
                  extraction([group(%{"group" => "SG 518", "roles" => %{"joven" => 3}})]),
                  mapping,
                  @received_at,
-                 own
+                 [own]
                )
     end
 
@@ -195,6 +195,29 @@ defmodule ReportesCm.Reports.ResolverTest do
       assert [{:ok, %{campus: ^own}}] =
                Resolver.resolve(
                  extraction([group(%{"group" => "SG 518", "roles" => %{"joven" => 3}})]),
+                 mapping,
+                 @received_at,
+                 [own]
+               )
+    end
+
+    test "with several campuses, an unnamed group is not guessed; a named own one is fine", %{
+      mapping: mapping
+    } do
+      own = Enum.filter(mapping.campuses, &(&1.cm_id in [518, 221]))
+      roles = %{"joven" => 3}
+
+      assert [{:needs_review, %{reasons: [:unknown_group]}}] =
+               Resolver.resolve(
+                 extraction([group(%{"group" => nil, "roles" => roles})]),
+                 mapping,
+                 @received_at,
+                 own
+               )
+
+      assert [{:ok, %{campus: %{cm_id: 518}}}] =
+               Resolver.resolve(
+                 extraction([group(%{"group" => "SG 518", "roles" => roles})]),
                  mapping,
                  @received_at,
                  own
@@ -211,7 +234,7 @@ defmodule ReportesCm.Reports.ResolverTest do
                  extraction([group(%{"group" => "HdC", "roles" => %{"joven" => 3}})]),
                  mapping,
                  @received_at,
-                 default
+                 [default]
                )
     end
   end

@@ -36,7 +36,7 @@ defmodule ReportesCm.Setup.Leader do
     end
 
     update :edit do
-      accept [:name, :notes, :campus_id]
+      accept [:name, :notes, :campus_ids]
     end
 
     update :revoke do
@@ -51,7 +51,7 @@ defmodule ReportesCm.Setup.Leader do
     attribute :notes, :string, public?: true
     attribute :phones, {:array, :string}, allow_nil?: false, default: [], public?: true
 
-    # Campus (ids de `campuses`) con los que puede reportar. Reemplaza a `campus_id`.
+    # Campus (ids de `campuses`) con los que puede reportar. Reemplaza a `campus_id`, que ya no se usa.
     attribute :campus_ids, {:array, :uuid}, allow_nil?: false, default: [], public?: true
 
     # Lo que el líder dijo al escribir por primera vez; el admin lo confirma al autorizar.
@@ -71,7 +71,7 @@ defmodule ReportesCm.Setup.Leader do
 
   relationships do
     belongs_to :organization, ReportesCm.Setup.Organization, allow_nil?: false
-    # Campus por defecto: se usa cuando el mensaje no nombra grupo.
+    # En desuso: ver `campus_ids`. Se quita en una migración posterior.
     belongs_to :campus, ReportesCm.Setup.Campus
   end
 end
