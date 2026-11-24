@@ -17,7 +17,7 @@ defmodule ReportesCmWeb.WahaWebhookControllerTest do
   alias ReportesCm.Setup
   alias ReportesCm.Setup.Leader
   alias ReportesCm.Reports.Workers.ParseReport
-  alias ReportesCm.WhatsApp.WebhookTest, as: Events
+  alias ReportesCm.WebhookEvents, as: Events
 
   setup do
     org = organization!()
