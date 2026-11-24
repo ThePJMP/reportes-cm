@@ -26,11 +26,6 @@ defmodule ReportesCm.Setup do
       define :edit_campus, action: :details
     end
 
-    resource ReportesCm.Setup.RoleMapping do
-      define :create_role_mapping, action: :create
-      define :add_role_synonym, action: :add_synonym
-    end
-
     resource ReportesCm.Setup.SynonymSuggestion
 
     resource ReportesCm.Setup.Leader do
