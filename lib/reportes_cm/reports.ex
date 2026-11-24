@@ -45,7 +45,8 @@ defmodule ReportesCm.Reports do
     since = DateTime.add(at, -@confirm_window_hours * 3600)
 
     with true <-
-           length(words) <= 3 and ReportesCm.Reports.Resolver.normalize(hd(words ++ [""])) == "si",
+           length(words) <= 3 and
+             ReportesCm.Reports.Resolver.normalize(hd(words ++ [""])) in ["si", "yes"],
          [report | _] <-
            Report
            |> Ash.Query.filter(

@@ -10,6 +10,11 @@ defmodule ReportesCm.Reports.ReplyTest do
 
   @received_at ~U[2026-11-21 03:30:00Z]
 
+  setup do
+    Gettext.put_locale(ReportesCmWeb.Gettext, "es")
+    :ok
+  end
+
   defp resolve(n) do
     [result] = Resolver.resolve(report(n).extraction, demo_mapping(), @received_at)
     result

@@ -27,7 +27,7 @@ defmodule ReportesCm.Reports.WeeklySummaryTest do
   end
 
   setup do
-    org = organization!()
+    org = organization!(%{language: "es"})
 
     for {id, name} <- [{518, "SG 518"}, {94, "SG 94"}] do
       Setup.upsert_campus!(%{organization_id: org.id, cm_id: id, name: name}, authorize?: false)
