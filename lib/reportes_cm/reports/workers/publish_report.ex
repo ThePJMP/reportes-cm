@@ -8,7 +8,7 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
   require Logger
 
   alias ReportesCm.ChurchMetrics.Client
-  alias ReportesCm.Reports.{Checks, Mapping, Reply, Report}
+  alias ReportesCm.Reports.{Checks, Mapping, Notes, Reply, Report}
   alias ReportesCm.Setup.Leaders
   alias ReportesCm.WhatsApp.Waha
 
@@ -104,6 +104,7 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
     )
 
     correction? = report.extraction["is_correction"] == true
+    publish_notes(report, mapping)
 
     report.records
     |> Enum.group_by(&{&1.campus_cm_id, &1.date})
@@ -124,6 +125,26 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
       announce(report, resolution, mapping)
     end)
   end
+
+  # Opcional por organización; un fallo solo se registra (el reporte ya está publicado).
+  defp publish_notes(%{organization: %{publish_notes: true} = org} = report, mapping) do
+    creds = %{email: org.cm_email, api_key: org.cm_api_key}
+
+    for %{"campus_cm_id" => cm_id, "date" => date, "text" => text} <-
+          get_in(report.review || %{}, ["notes"]) || [],
+        %{time_of_day: tod} = campus when not is_nil(tod) <-
+          [Enum.find(mapping.campuses, &(&1.cm_id == cm_id))] do
+      case Notes.publish(creds, campus, Date.from_iso8601!(date), text) do
+        :ok ->
+          :ok
+
+        {:error, reason} ->
+          Logger.warning("No se pudo publicar la nota (#{cm_id}): #{inspect(reason)}")
+      end
+    end
+  end
+
+  defp publish_notes(_report, _mapping), do: :ok
 
   # Si el líder reportó por privado, el resumen también se publica en el grupo.
   defp announce(%{organization: org, chat_id: chat_id} = report, resolution, mapping) do

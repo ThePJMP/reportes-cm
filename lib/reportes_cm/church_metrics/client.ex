@@ -33,6 +33,21 @@ defmodule ReportesCm.ChurchMetrics.Client do
     creds |> request(method: :post, url: @base <> "records.json", json: record) |> handle()
   end
 
+  @doc "Una nota por campus y horario: un segundo POST da 422 con el id de la existente."
+  def create_note(creds, note) when is_map(note) do
+    creds |> request(method: :post, url: @base <> "notes.json", json: note) |> handle()
+  end
+
+  def get_note(creds, id) when is_integer(id) do
+    creds |> request(method: :get, url: @base <> "notes/#{id}.json") |> handle()
+  end
+
+  def update_note(creds, id, text) when is_integer(id) and is_binary(text) do
+    creds
+    |> request(method: :put, url: @base <> "notes/#{id}.json", json: %{text: text})
+    |> handle()
+  end
+
   @doc "Crea un campus o un service time (`POST /campuses.json`, `/service_times.json`)."
   def create(creds, resource, body)
       when resource in [:campuses, :service_times] and is_map(body) do

@@ -63,7 +63,8 @@ defmodule ReportesCm.Reports.Resolver do
          date: date,
          values: values(mapping, by_category, correction?),
          total: total,
-         correction?: correction?
+         correction?: correction?,
+         notes: group["notes"]
        }}
     else
       {:needs_review,
