@@ -150,10 +150,12 @@ defmodule ReportesCm.Demo do
   @doc """
   Da de alta los 100 grupos en la cuenta de Church Metrics de `creds` (un campus y un
   service time de los jueves 20:00 por grupo). Los que ya existen (por slug «GP001»)
-  se saltan; si un campus quedó sin service time por un error a medias, se corrige a mano.
+  se saltan; si uno quedó sin service time por un error a medias, se le agrega.
   """
   def create_in_cm(creds) do
-    with {:ok, existing} <- Client.list(creds, :campuses) do
+    with {:ok, existing} <- Client.list(creds, :campuses),
+         {:ok, times} <- Client.list(creds, :service_times),
+         :ok <- complete_service_times(creds, existing, times) do
       slugs = MapSet.new(existing, & &1["slug"])
       pending = for n <- 1..@groups, g = group(n), not MapSet.member?(slugs, "GP#{g.code}"), do: g
 
@@ -165,6 +167,31 @@ defmodule ReportesCm.Demo do
           end
       end)
     end
+  end
+
+  defp complete_service_times(creds, existing, times) do
+    with_time = MapSet.new(times, &(get_in(&1, ["campus", "id"]) || &1["campus_id"]))
+
+    existing
+    |> Enum.filter(
+      &(String.match?(&1["slug"] || "", ~r/^GP\d{3}$/) and &1["id"] not in with_time)
+    )
+    |> Enum.reduce_while(:ok, fn campus, :ok ->
+      case create_service_time(creds, campus["id"]) do
+        {:ok, _} -> {:cont, :ok}
+        {:error, _} = error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp create_service_time(creds, campus_id) do
+    Client.create(creds, :service_times, %{
+      campus_id: campus_id,
+      day_of_week: 4,
+      time_of_day: "2000-01-01T20:00:00Z",
+      timezone: @cm_timezone,
+      relation_to_sunday: ReportesCm.ChurchMetrics.Campuses.relation_to_sunday(4)
+    })
   end
 
   defp create_group_in_cm(creds, g) do
@@ -181,7 +208,7 @@ defmodule ReportesCm.Demo do
              day_of_week: 4,
              time_of_day: "2000-01-01T20:00:00Z",
              timezone: @cm_timezone,
-             relation_to_sunday: "Current"
+             relation_to_sunday: ReportesCm.ChurchMetrics.Campuses.relation_to_sunday(4)
            }) do
       :ok
     end
