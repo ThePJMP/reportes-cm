@@ -22,7 +22,7 @@ defmodule ReportesCm.Accounts.CharacterizationTest do
     |> AshAuthentication.Plug.Helpers.store_in_session(user)
   end
 
-  test "admin: true has Scope.campus_cm_ids == :all" do
+  test "role :admin has Scope.campus_cm_ids == :all" do
     %{admin: admin} = AssistantFixtures.seed!()
     assert ReportesCm.Accounts.admin?(admin)
     assert Scope.campus_cm_ids(admin) == :all
