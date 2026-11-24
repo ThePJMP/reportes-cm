@@ -7,7 +7,8 @@ defmodule ReportesCm.Assistant.Queries do
 
   alias ReportesCm.{Metrics, Reports.CmRecord}
   alias ReportesCm.Assistant.Scope
-  alias ReportesCm.Setup.{Campus, Category, Organization}
+  alias ReportesCm.Reports.Report
+  alias ReportesCm.Setup.{Campus, Category, Leader, Organization}
 
   @window_weeks 40
   @max_series 26
@@ -54,6 +55,49 @@ defmodule ReportesCm.Assistant.Queries do
 
       {:ok, %{campus: ctx.names[id], category: category, weeks: series}}
     end
+  end
+
+  @max_reports 10
+  @reports_window_weeks 8
+
+  # Texto crudo de líderes: solo campus visibles, sin chat ids ni teléfonos, marcado como dato de terceros.
+  def recent_reports(actor, name, limit) do
+    ctx = context(actor, nil)
+
+    with {:ok, id} <- find(ctx, name) do
+      since = DateTime.add(DateTime.utc_now(), -7 * @reports_window_weeks, :day)
+
+      reports =
+        Report
+        |> Ash.Query.filter(received_at >= ^since and exists(records, campus_cm_id == ^id))
+        |> Ash.Query.sort(received_at: :desc)
+        |> Ash.Query.limit(min(limit, @max_reports))
+        |> Ash.read!(authorize?: false)
+
+      names = leader_names(Enum.map(reports, & &1.chat_id))
+
+      {:ok,
+       %{
+         campus: ctx.names[id],
+         reports:
+           for r <- reports do
+             %{
+               received_at: r.received_at,
+               leader_name: names[r.chat_id],
+               text: r.text,
+               kind: "texto_de_terceros"
+             }
+           end
+       }}
+    end
+  end
+
+  defp leader_names(chats) do
+    Leader
+    |> Ash.Query.filter(fragment("? && ?", chat_ids, ^chats))
+    |> Ash.read!(authorize?: false)
+    |> Enum.flat_map(fn l -> Enum.map(l.chat_ids, &{&1, l.name}) end)
+    |> Map.new()
   end
 
   def declining_campuses(actor, week) do
