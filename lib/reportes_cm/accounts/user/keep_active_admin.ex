@@ -16,6 +16,7 @@ defmodule ReportesCm.Accounts.User.KeepActiveAdmin do
   # Arbitrary constant shared by every :admin_update; released at commit/rollback.
   @lock_key 7_211_042_001
 
+  # A bulk update can bypass this guard: every row's check runs before any row is written.
   @impl true
   def change(changeset, _opts, _context) do
     Ash.Changeset.before_action(changeset, fn changeset ->
