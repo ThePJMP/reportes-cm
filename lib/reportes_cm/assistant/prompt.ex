@@ -5,7 +5,7 @@ defmodule ReportesCm.Assistant.Prompt do
 
   def system(actor, today \\ Date.utc_today()) do
     quien =
-      if actor.admin,
+      if ReportesCm.Accounts.admin?(actor),
         do: "administrador (ve toda la red)",
         else: "pastor (ve solo sus campus: #{campus_names(actor)})"
 

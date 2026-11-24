@@ -24,7 +24,7 @@ defmodule ReportesCm.Accounts.CharacterizationTest do
 
   test "admin: true has Scope.campus_cm_ids == :all" do
     %{admin: admin} = AssistantFixtures.seed!()
-    assert admin.admin
+    assert ReportesCm.Accounts.admin?(admin)
     assert Scope.campus_cm_ids(admin) == :all
   end
 
@@ -35,7 +35,7 @@ defmodule ReportesCm.Accounts.CharacterizationTest do
 
   test "a pastor with campus_ids sees only those cm_ids" do
     %{pastor: pastor} = AssistantFixtures.seed!()
-    refute pastor.admin
+    refute ReportesCm.Accounts.admin?(pastor)
     assert Scope.campus_cm_ids(pastor) == [1]
   end
 
@@ -52,7 +52,7 @@ defmodule ReportesCm.Accounts.CharacterizationTest do
 
     promoted = Accounts.ensure_admin!(email, "nueva-clave-9")
     assert promoted.id == pastor.id
-    assert promoted.admin
+    assert ReportesCm.Accounts.admin?(promoted)
 
     strategy = AshAuthentication.Info.strategy!(User, :password)
 
