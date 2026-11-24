@@ -28,29 +28,32 @@ defmodule ReportesCm.SetupFixtures do
 
   @doc """
   Organización con el mapeo completo de la Red Neftalí ya guardado
-  (campuses, categorías, service times y roles), como si el admin hubiera
+  (campuses, categorías con sinónimos y service times), como si el admin hubiera
   sincronizado y mapeado.
   """
   def red_neftali!(attrs \\ %{}) do
     org = organization!(attrs)
     mapping = ReportFixtures.red_neftali_mapping()
 
-    categories =
-      Map.new(mapping.categories, fn c ->
-        category =
-          Setup.upsert_category!(
-            %{
-              organization_id: org.id,
-              cm_id: c.cm_id,
-              name: c.name,
-              kind: "Attendance",
-              format: "number"
-            },
-            authorize?: false
-          )
-
-        {c.cm_id, category}
-      end)
+    for c <- mapping.categories do
+      Setup.upsert_category!(
+        %{
+          organization_id: org.id,
+          cm_id: c.cm_id,
+          name: c.name,
+          kind: "Attendance",
+          format: "number",
+          synonyms:
+            for(
+              r <- mapping.roles,
+              r.category_cm_id == c.cm_id,
+              n <- [r.key, r.label | r.synonyms],
+              do: n
+            )
+        },
+        authorize?: false
+      )
+    end
 
     for c <- mapping.campuses do
       Setup.upsert_service_time!(
@@ -72,19 +75,6 @@ defmodule ReportesCm.SetupFixtures do
         )
 
       Setup.map_campus!(campus, %{aliases: c.aliases, service_time_cm_id: c.service_time_cm_id},
-        authorize?: false
-      )
-    end
-
-    for r <- mapping.roles do
-      Setup.create_role_mapping!(
-        %{
-          organization_id: org.id,
-          key: r.key,
-          label: r.label,
-          synonyms: r.synonyms,
-          category_id: Map.fetch!(categories, r.category_cm_id).id
-        },
         authorize?: false
       )
     end

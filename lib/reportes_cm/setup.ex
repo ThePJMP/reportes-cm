@@ -12,6 +12,8 @@ defmodule ReportesCm.Setup do
     resource ReportesCm.Setup.Category do
       define :upsert_category, action: :upsert
       define :classify_category, action: :classify
+      define :set_category_synonyms, action: :set_synonyms
+      define :add_category_synonym, action: :add_synonym
     end
 
     resource ReportesCm.Setup.ServiceTime do

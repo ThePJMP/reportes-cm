@@ -27,10 +27,10 @@ defmodule ReportesCm.Reports.LearningTest do
     org: org,
     mapping: mapping
   } do
-    ex = extraction([%{"written" => "liderer", "role" => "lider"}])
+    ex = extraction([%{"written" => "liderer", "role" => "c102"}])
 
     assert 1 = Learning.suggest(org, ex, mapping)
-    assert [%{text: "liderer", role_key: "lider", count: 1, status: :pending}] = all()
+    assert [%{text: "liderer", role_key: "c102", count: 1, status: :pending}] = all()
 
     Learning.suggest(org, ex, mapping)
     assert [%{count: 2}] = all()
@@ -39,11 +39,11 @@ defmodule ReportesCm.Reports.LearningTest do
   test "known names, unknown role keys and blanks are ignored", %{org: org, mapping: mapping} do
     ex =
       extraction([
-        %{"written" => "Jóvenes", "role" => "joven"},
-        %{"written" => "joven", "role" => "joven"},
+        %{"written" => "Jóvenes", "role" => "c103"},
+        %{"written" => "joven", "role" => "c103"},
         %{"written" => "algo", "role" => "no_existe"},
-        %{"written" => "  ", "role" => "lider"},
-        %{"written" => String.duplicate("x", 41), "role" => "lider"}
+        %{"written" => "  ", "role" => "c102"},
+        %{"written" => String.duplicate("x", 41), "role" => "c102"}
       ])
 
     assert 0 = Learning.suggest(org, ex, mapping)
@@ -51,7 +51,7 @@ defmodule ReportesCm.Reports.LearningTest do
   end
 
   test "a dismissed suggestion is not reopened", %{org: org, mapping: mapping} do
-    ex = extraction([%{"written" => "liderer", "role" => "lider"}])
+    ex = extraction([%{"written" => "liderer", "role" => "c102"}])
     Learning.suggest(org, ex, mapping)
     [s] = all()
     Ash.update!(s, %{status: :dismissed}, action: :resolve, authorize?: false)
@@ -70,7 +70,7 @@ defmodule ReportesCm.Reports.LearningTest do
       update_in(
         base,
         ["groups", Access.at(0)],
-        &Map.put(&1, "role_labels", [%{"written" => "liderer", "role" => "lider"}])
+        &Map.put(&1, "role_labels", [%{"written" => "liderer", "role" => "c102"}])
       )
 
     Req.Test.stub(Anthropic, &Req.Test.json(&1, claude_tool_response(ex)))

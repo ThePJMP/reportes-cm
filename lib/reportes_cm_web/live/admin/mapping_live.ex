@@ -1,7 +1,7 @@
 defmodule ReportesCmWeb.Admin.MappingLive do
   @moduledoc """
-  Mapeo (solo admin): alias de cada campus (cómo lo nombran en los reportes) y roles
-  → categorías de Church Metrics. Sin esto el resolver marca todo como revisión.
+  Mapeo (solo admin): alias de cada campus (cómo lo nombran en los reportes) y, por
+  categoría de Church Metrics, sus sinónimos y cómo cuenta en las métricas.
   """
   use ReportesCmWeb, :live_view
 
@@ -9,7 +9,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
   on_mount {ReportesCmWeb.LiveUserAuth, :live_admin_required}
 
-  alias ReportesCm.Reports.Report
+  alias ReportesCm.Reports.{Mapping, Report}
   alias ReportesCm.Reports.Resolver
   alias ReportesCm.Reports.Workers.ParseReport
   alias ReportesCm.Setup
@@ -20,7 +20,6 @@ defmodule ReportesCmWeb.Admin.MappingLive do
     Leader,
     Leaders,
     Organization,
-    RoleMapping,
     SynonymSuggestion
   }
 
@@ -36,31 +35,6 @@ defmodule ReportesCmWeb.Admin.MappingLive do
       {:noreply, socket |> load() |> put_flash(:info, "Alias de #{campus.name} guardados")}
     else
       {:noreply, socket}
-    end
-  end
-
-  def handle_event("add_role", %{"role" => p}, %{assigns: %{org: org}} = socket) do
-    label = String.trim(p["label"])
-    key = slug(label)
-
-    result =
-      if key == "" or p["category_id"] in [nil, ""],
-        do: :invalid,
-        else:
-          Setup.create_role_mapping(
-            %{
-              organization_id: org.id,
-              key: key,
-              label: label,
-              synonyms: split(p["synonyms"]),
-              category_id: p["category_id"]
-            },
-            authorize?: false
-          )
-
-    case result do
-      {:ok, _} -> {:noreply, socket |> load() |> put_flash(:info, "Rol agregado")}
-      _ -> {:noreply, put_flash(socket, :error, "Indica un nombre y una categoría (sin repetir)")}
     end
   end
 
@@ -82,30 +56,16 @@ defmodule ReportesCmWeb.Admin.MappingLive do
     end
   end
 
-  # Bandeja: un rol desconocido se crea apuntando a la categoría elegida.
+  # Bandeja: un nombre desconocido pasa a ser sinónimo de la categoría elegida.
   def handle_event("assign_role", %{"label" => label, "category_id" => cat}, socket) do
-    result =
-      if cat == "",
-        do: :invalid,
-        else:
-          Setup.create_role_mapping(
-            %{
-              organization_id: socket.assigns.org.id,
-              key: slug(label),
-              label: label,
-              synonyms: [],
-              category_id: cat
-            },
-            authorize?: false
-          )
+    case Enum.find(socket.assigns.categories, &(&1.id == cat)) do
+      nil ->
+        {:noreply, put_flash(socket, :error, "Elige una categoría")}
 
-    case result do
-      {:ok, _} ->
+      category ->
+        Setup.add_category_synonym!(category, %{synonym: label}, authorize?: false)
         n = requeue(socket.assigns.pending, &mentions_role?(&1, label))
-        {:noreply, socket |> load() |> put_flash(:info, requeued_msg("Rol «#{label}»", n))}
-
-      _ ->
-        {:noreply, put_flash(socket, :error, "Elige una categoría (o el rol ya existe)")}
+        {:noreply, socket |> load() |> put_flash(:info, requeued_msg("«#{label}»", n))}
     end
   end
 
@@ -125,12 +85,13 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   # Bandeja: lo que Claude entendió y el parser no; al aprobar pasa a ser sinónimo del rol.
   def handle_event("approve_synonym", %{"id" => id}, socket) do
     with %{role_key: key, text: text} = s <- suggestion(socket, id),
-         %{} = role <- Enum.find(socket.assigns.roles, &(&1.key == key)) do
-      Setup.add_role_synonym!(role, %{synonym: text}, authorize?: false)
+         %{} = category <-
+           Enum.find(socket.assigns.categories, &(Mapping.role_key(&1.cm_id) == key)) do
+      Setup.add_category_synonym!(category, %{synonym: text}, authorize?: false)
       Ash.update!(s, %{status: :approved}, action: :resolve, authorize?: false)
 
       {:noreply,
-       socket |> load() |> put_flash(:info, "«#{text}» ahora cuenta como #{role.label}")}
+       socket |> load() |> put_flash(:info, "«#{text}» ahora cuenta como #{category.name}")}
     else
       _ -> {:noreply, load(socket)}
     end
@@ -187,11 +148,15 @@ defmodule ReportesCmWeb.Admin.MappingLive do
     {:noreply, load(socket)}
   end
 
-  def handle_event("delete_role", %{"id" => id}, socket) do
-    role = Enum.find(socket.assigns.roles, &(&1.id == id))
-    if role, do: Ash.destroy!(role, authorize?: false)
-    {:noreply, load(socket)}
+  def handle_event("save_synonyms", %{"category_id" => id, "synonyms" => text}, socket) do
+    if category = Enum.find(socket.assigns.categories, &(&1.id == id)),
+      do: Setup.set_category_synonyms!(category, %{synonyms: split(text)}, authorize?: false)
+
+    {:noreply, socket}
   end
+
+  defp category_name(categories, key),
+    do: Enum.find_value(categories, key, &(Mapping.role_key(&1.cm_id) == key && &1.name))
 
   defp set_leader(socket, id, fun) do
     if leader = Enum.find(socket.assigns.leaders, &(&1.id == id)),
@@ -255,22 +220,12 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   defp split(text),
     do: (text || "") |> String.split(",") |> Enum.map(&String.trim/1) |> Enum.reject(&(&1 == ""))
 
-  # Clave estable para el esquema de Claude: minúsculas, sin acentos, a-z0-9_.
-  defp slug(label) do
-    label
-    |> :unicode.characters_to_nfd_binary()
-    |> String.replace(~r/\p{Mn}/u, "")
-    |> String.downcase()
-    |> String.replace(~r/[^a-z0-9]+/, "_")
-    |> String.trim("_")
-  end
-
   defp suggestion(socket, id), do: Enum.find(socket.assigns.synonyms, &(&1.id == id))
 
   defp load(socket) do
     org = Ash.read!(Organization, authorize?: false) |> List.first()
 
-    {campuses, categories, roles} =
+    {campuses, categories} =
       if org do
         scoped = fn r -> r |> Ash.Query.filter(organization_id == ^org.id) end
 
@@ -283,15 +238,14 @@ defmodule ReportesCmWeb.Admin.MappingLive do
          |> scoped.()
          |> Ash.Query.filter(active == true)
          |> Ash.Query.sort(:name)
-         |> Ash.read!(authorize?: false),
-         RoleMapping
-         |> scoped.()
-         |> Ash.Query.sort(:label)
-         |> Ash.Query.load(:category)
          |> Ash.read!(authorize?: false)}
       else
-        {[], [], []}
+        {[], []}
       end
+
+    roles =
+      for c <- categories,
+          do: %{key: Mapping.role_key(c.cm_id), label: c.name, synonyms: c.synonyms}
 
     pending =
       if org,
@@ -360,7 +314,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
   defp subtitle(:leaders), do: "Quién puede reportar por WhatsApp y de qué campus."
   defp subtitle(:review), do: "Lo que el bot no pudo resolver solo."
-  defp subtitle(:config), do: "Cómo se nombran campus y roles en los reportes."
+  defp subtitle(:config), do: "Cómo se nombran campus y categorías en los reportes."
 
   @impl true
   def render(assigns) do
@@ -577,7 +531,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
             class="flex items-center gap-2 rounded-lg bg-base-100 p-3"
           >
             <span class="flex-1 text-sm">
-              «<strong>{s.text}</strong>» → {s.role_key}
+              «<strong>{s.text}</strong>» → {category_name(@categories, s.role_key)}
               <span class="text-base-content/50">({s.count}×)</span>
             </span>
             <button phx-click="approve_synonym" phx-value-id={s.id} class="btn btn-sm btn-primary">
@@ -630,9 +584,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         </section>
 
         <section :if={@live_action == :config and @org} id="metric-categories" class="space-y-3">
-          <h2 class="text-lg font-semibold">Categorías → métricas</h2>
+          <h2 class="text-lg font-semibold">Categorías</h2>
           <p class="text-sm text-base-content/70">
-            Qué categorías suman a la asistencia del mapa y del resumen semanal, y cuál mide la supervisión. Las de dinero no cuentan.
+            Cómo las llaman los líderes en sus reportes (separa con comas) y si suman a la asistencia del mapa y del resumen semanal. Las de dinero no cuentan.
           </p>
           <ul class="divide-y divide-base-300 rounded-lg border border-base-300">
             <li
@@ -641,6 +595,20 @@ defmodule ReportesCmWeb.Admin.MappingLive do
               class="flex items-center justify-between gap-3 p-3"
             >
               <span class="text-sm font-medium">{c.name}</span>
+              <form
+                id={"synonyms-form-#{c.id}"}
+                phx-change="save_synonyms"
+                class="flex-1"
+              >
+                <input type="hidden" name="category_id" value={c.id} />
+                <input
+                  name="synonyms"
+                  value={Enum.join(c.synonyms, ", ")}
+                  placeholder="Sinónimos: líderes, sublíder…"
+                  phx-debounce="600"
+                  class="input input-bordered input-sm w-full"
+                />
+              </form>
               <form
                 id={"metric-form-#{c.id}"}
                 phx-change="classify_category"
@@ -669,52 +637,6 @@ defmodule ReportesCmWeb.Admin.MappingLive do
               </form>
             </li>
           </ul>
-        </section>
-
-        <section :if={@live_action == :config} id="roles" class="space-y-3">
-          <h2 class="text-lg font-semibold">Roles → categorías</h2>
-          <ul id="role-list" class="divide-y divide-base-300 rounded-lg border border-base-300">
-            <li :if={@roles == []} class="p-3 text-sm text-base-content/60">Sin roles todavía.</li>
-            <li :for={r <- @roles} id={"role-#{r.id}"} class="flex items-center justify-between p-3">
-              <span class="text-sm">
-                <strong>{r.label}</strong>
-                → {r.category.name}
-                <span :if={r.synonyms != []} class="text-base-content/60">
-                  ({Enum.join(r.synonyms, ", ")})
-                </span>
-              </span>
-              <button
-                phx-click="delete_role"
-                phx-value-id={r.id}
-                data-confirm="¿Quitar este rol?"
-                class="btn btn-ghost btn-xs"
-              >
-                <.icon name="hero-trash" class="size-4" />
-              </button>
-            </li>
-          </ul>
-
-          <.form
-            for={%{}}
-            as={:role}
-            id="role-form"
-            phx-submit="add_role"
-            class="grid gap-2 sm:grid-cols-2"
-          >
-            <input name="role[label]" placeholder="Rol (ej. Líderes)" class="input input-bordered" />
-            <select name="role[category_id]" class="select select-bordered">
-              <option value="">Categoría de Church Metrics</option>
-              <option :for={k <- @categories} value={k.id}>{k.name}</option>
-            </select>
-            <input
-              name="role[synonyms]"
-              placeholder="Sinónimos, separados por coma"
-              class="input input-bordered sm:col-span-2"
-            />
-            <button type="submit" id="add-role" class="btn btn-primary sm:col-span-2">
-              Agregar rol
-            </button>
-          </.form>
         </section>
       </div>
     </Layouts.app>
