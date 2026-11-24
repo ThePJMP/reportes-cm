@@ -85,13 +85,24 @@ defmodule ReportesCm.Accounts do
 
   @doc "Admin only: creates a confirmed user from form params (email, password, role, campus_ids)."
   def create_user(actor, params) do
-    User |> Ash.Changeset.for_create(:admin_create, params, actor: actor) |> Ash.create()
+    User |> Ash.Changeset.for_create(:admin_create, params, actor: fresh(actor)) |> Ash.create()
   end
 
   @doc "Admin only: changes role, campus_ids and active; never leaves zero active admins."
   def update_user(actor, user, params) do
-    user |> Ash.Changeset.for_update(:admin_update, params, actor: actor) |> Ash.update()
+    user |> Ash.Changeset.for_update(:admin_update, params, actor: fresh(actor)) |> Ash.update()
   end
+
+  # The policies check the actor struct in memory; an open tab may hold one that was
+  # demoted or deactivated since. A user no longer in the DB becomes nil (forbidden).
+  defp fresh(%User{id: id}) do
+    case Ash.get(User, id, authorize?: false) do
+      {:ok, user} -> user
+      _ -> nil
+    end
+  end
+
+  defp fresh(_), do: nil
 
   @doc "Is this user an administrator?"
   def admin?(%{role: :admin}), do: true

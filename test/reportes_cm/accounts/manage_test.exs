@@ -65,6 +65,32 @@ defmodule ReportesCm.Accounts.ManageTest do
 
       assert Ash.reload!(target, authorize?: false).role == :viewer
     end
+
+    test "a stale admin struct is re-checked against the DB", %{admin: admin} do
+      other = seed("other@x.mx", %{role: :admin})
+      # a third admin keeps the last-admin guard out of the way
+      _third = seed("third@x.mx", %{role: :admin})
+      target = seed("t@x.mx")
+      {:ok, _} = Accounts.update_user(other, admin, %{"role" => "viewer"})
+
+      # `admin` still says role: :admin in memory (e.g. an open tab).
+      assert {:error, %Ash.Error.Forbidden{}} =
+               Accounts.update_user(admin, other, %{"role" => "viewer"})
+
+      assert {:error, %Ash.Error.Forbidden{}} =
+               Accounts.update_user(admin, admin, %{"role" => "admin"})
+
+      assert {:error, %Ash.Error.Forbidden{}} =
+               Accounts.create_user(admin, new_params("n@x.mx"))
+
+      {:ok, _} = Accounts.update_user(other, admin, %{"role" => "admin", "active" => false})
+
+      assert {:error, %Ash.Error.Forbidden{}} =
+               Accounts.update_user(admin, target, %{"role" => "admin"})
+
+      assert Ash.reload!(other, authorize?: false).role == :admin
+      assert Ash.reload!(target, authorize?: false).role == :viewer
+    end
   end
 
   describe "validation" do
@@ -136,7 +162,8 @@ defmodule ReportesCm.Accounts.ManageTest do
 
       sql = collect_sql([])
       lock = Enum.find_index(sql, &(&1 =~ "pg_advisory_xact_lock"))
-      read = Enum.find_index(sql, &(&1 =~ ~r/SELECT.*FROM "users"/s))
+      # the guard's admin re-read (an exists?), not the actor reload done before begin
+      read = Enum.find_index(sql, &(&1 =~ ~r/SELECT TRUE FROM "users"/))
       write = Enum.find_index(sql, &(&1 =~ ~r/^UPDATE "users"/))
       begin = Enum.find_index(sql, &(&1 =~ ~r/^(begin|SAVEPOINT)/i))
       commit = Enum.find_index(sql, &(&1 =~ ~r/^(commit|RELEASE SAVEPOINT)/i))
