@@ -174,8 +174,9 @@ defmodule ReportesCm.Demo do
   defp classified_categories(org) do
     all =
       Category
-      |> Ash.Query.filter(organization_id == ^org.id and active == true and is_nil(parent_cm_id))
+      |> Ash.Query.filter(organization_id == ^org.id and active == true)
       |> Ash.read!(authorize?: false)
+      |> Category.leaves()
 
     case Enum.filter(all, &ReportesCm.Metrics.bucket/1) do
       [] ->
