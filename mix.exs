@@ -48,6 +48,7 @@ defmodule ReportesCm.MixProject do
       {:oban, "~> 2.0"},
       {:tz, "~> 0.28"},
       {:ash_cloak, "~> 0.5"},
+      {:ash_ai, "~> 0.8"},
       {:ash_oban, "~> 0.10"},
       {:ash_authentication_phoenix, "~> 2.0"},
       {:ash_authentication, "~> 4.0"},
