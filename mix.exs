@@ -28,7 +28,7 @@ defmodule ReportesCm.MixProject do
 
   def cli do
     [
-      preferred_envs: [precommit: :test]
+      preferred_envs: [precommit: :test, "assistant.eval": :test]
     ]
   end
 
@@ -49,6 +49,7 @@ defmodule ReportesCm.MixProject do
       {:oban, "~> 2.0"},
       {:tz, "~> 0.28"},
       {:ash_cloak, "~> 0.5"},
+      {:ash_ai, "~> 0.8"},
       {:ash_oban, "~> 0.10"},
       {:ash_authentication_phoenix, "~> 2.0"},
       {:ash_authentication, "~> 4.0"},
@@ -104,6 +105,10 @@ defmodule ReportesCm.MixProject do
       "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ash.setup --quiet", "test"],
+      "assistant.eval": [
+        "ash.setup --quiet",
+        "test test/reportes_cm/assistant/eval_test.exs --include eval"
+      ],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
       "assets.build": ["compile", "tailwind reportes_cm", "esbuild reportes_cm"],
       "assets.deploy": [

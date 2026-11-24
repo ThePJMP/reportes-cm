@@ -9,6 +9,7 @@ defmodule ReportesCm.Reports.Extractor do
   alias ReportesCm.Reports.Resolver
 
   @tool "record_report"
+  @tags ~w(visita oracion crisis asistencia_atipica)
 
   @doc "→ `{:ok, extraction, %{input_tokens, output_tokens}}` | `{:error, reason}`."
   def extract(text, mapping, opts \\ []) do
@@ -96,6 +97,16 @@ defmodule ReportesCm.Reports.Extractor do
                   properties: %{written: %{type: "string"}, role: %{type: "string"}}
                 }
               },
+              notes: %{
+                type: ["string", "null"],
+                description:
+                  "Lo que el líder cuenta además de las cifras (visitas, oración, situaciones), con sus palabras. Sin saludos, firmas ni cifras de asistencia; null si no hay."
+              },
+              tags: %{
+                type: "array",
+                description: "Etiquetas de `notes`; vacío si no hay nota.",
+                items: %{type: "string", enum: @tags}
+              },
               total: %{
                 type: ["integer", "null"],
                 description: "El «Total» que escribió el líder; null si no lo puso."
@@ -137,6 +148,7 @@ defmodule ReportesCm.Reports.Extractor do
     - Copia el «Total» del mensaje en `total` sin recalcularlo. Si no hay total, null.
     - No inventes: si un rol no se menciona, no lo pongas. Si el mensaje no es un reporte, is_report=false.
     - Si el mensaje corrige un reporte anterior, is_correction=true y solo incluye lo que corrige.
+    - Lo que no son cifras (visitas, peticiones, situaciones) va en `notes` con las palabras del líder, sin nombres propios de personas; pon en `tags` las que apliquen.
     - Si el mensaje trae varios grupos, un elemento por grupo.
     """
   end
@@ -161,6 +173,8 @@ defmodule ReportesCm.Reports.Extractor do
     Enum.all?(roles, fn {k, n} -> MapSet.member?(keys, Resolver.normalize(k)) and count?(n) end) and
       valid_date?(g["date"]) and
       (is_nil(g["total"]) or count?(g["total"])) and
+      (is_nil(g["notes"]) or is_binary(g["notes"])) and
+      Enum.all?(g["tags"] || [], &(&1 in @tags)) and
       Enum.all?(g["unknown_roles"] || [], &valid_unknown?/1)
   end
 

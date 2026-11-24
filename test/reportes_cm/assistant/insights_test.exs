@@ -1,0 +1,130 @@
+defmodule ReportesCm.Assistant.InsightsTest do
+  use ReportesCm.DataCase, async: true
+
+  import ReportesCm.SetupFixtures
+
+  alias ReportesCm.{Accounts, Assistant}
+  alias ReportesCm.Reports.CmRecord
+  alias ReportesCm.Setup
+
+  @monday ~D[2026-11-16]
+
+  # `values` = asistencia por semana, la más reciente primero; la semana i cae i semanas antes de @monday.
+  defp seed!(org, campus_cm_id, values) do
+    for {v, i} <- Enum.with_index(values) do
+      CmRecord
+      |> Ash.Changeset.for_create(:upsert, %{
+        organization_id: org.id,
+        cm_id: campus_cm_id * 1000 + i,
+        campus_cm_id: campus_cm_id,
+        category_cm_id: 102,
+        service_at: DateTime.new!(Date.add(@monday, -7 * i + 3), ~T[15:00:00]),
+        value: v
+      })
+      |> Ash.create!(authorize?: false)
+    end
+  end
+
+  setup do
+    org = organization!()
+    norte = campus!(org, %{cm_id: 1, name: "Norte"})
+    Setup.map_campus!(norte, %{aliases: ["SG Norte"]}, authorize?: false)
+    sur = campus!(org, %{cm_id: 2, name: "Sur"})
+    _vacio = campus!(org, %{cm_id: 3, name: "Este"})
+
+    Setup.upsert_category!(
+      %{
+        organization_id: org.id,
+        cm_id: 102,
+        name: "Líderes",
+        metric: :suma,
+        kind: "Attendance",
+        format: "number"
+      },
+      authorize?: false
+    )
+
+    seed!(org, 1, [20, 19, 18, 17, 16, 15, 14, 13])
+    seed!(org, 2, [5, 6, 7, 8, 9, 10, 11, 12])
+
+    admin = Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    pastor = Accounts.ensure_pastor!("pastor@iglesia.mx", "supersecreta1", [norte.id])
+    sin = Accounts.ensure_pastor!("sin@iglesia.mx", "supersecreta1", [])
+    %{org: org, admin: admin, pastor: pastor, sin: sin, sur: sur}
+  end
+
+  test "no actor, no data" do
+    assert {:error, _} = Assistant.network_status(@monday, authorize?: true)
+  end
+
+  describe "network_status" do
+    test "admin sees every campus that reported", %{admin: admin} do
+      assert {:ok, r} = Assistant.network_status(@monday, actor: admin)
+      assert r.totals.asistencia == 25
+      assert Enum.sort(Enum.map(r.campuses, & &1.name)) == ["Norte", "Sur"]
+    end
+
+    test "pastor sees only their campus", %{pastor: pastor} do
+      assert {:ok, r} = Assistant.network_status(@monday, actor: pastor)
+      assert Enum.map(r.campuses, & &1.name) == ["Norte"]
+      assert r.totals.asistencia == 20
+    end
+
+    test "pastor without campuses sees nothing", %{sin: sin} do
+      assert {:ok, r} = Assistant.network_status(@monday, actor: sin)
+      assert r.campuses == []
+      assert r.totals.asistencia == 0
+    end
+
+    test "a week nobody reported says no data, not zeros", %{admin: admin} do
+      assert {:ok, r} = Assistant.network_status(~D[2025-01-06], actor: admin)
+      assert r.captured == []
+      assert r.sin_datos == true
+    end
+  end
+
+  describe "campus_health" do
+    test "finds by name or alias, case-insensitively", %{pastor: pastor} do
+      assert {:ok, %{campus: "Norte", current: 20.0}} =
+               Assistant.campus_health("sg norte", actor: pastor)
+    end
+
+    test "foreign and unknown campuses look the same", %{pastor: pastor} do
+      assert {:error, a} = Assistant.campus_health("Sur", actor: pastor)
+      assert {:error, b} = Assistant.campus_health("Inventado", actor: pastor)
+
+      # Tipo que `ash_ai` sabe explicarle al modelo (no el UnknownError genérico).
+      assert %Ash.Error.Invalid{errors: [%Ash.Error.Action.InvalidArgument{}]} = a
+      assert %Ash.Error.Invalid{errors: [%Ash.Error.Action.InvalidArgument{}]} = b
+
+      for e <- [a, b] do
+        assert Exception.message(e) =~ "Campus no encontrado o sin acceso"
+        refute Exception.message(e) =~ "Sur"
+      end
+    end
+  end
+
+  describe "weekly_series" do
+    test "returns the requested weeks, most recent first, capped at 26", %{pastor: pastor} do
+      assert {:ok, %{weeks: weeks}} = Assistant.weekly_series("Norte", 3, nil, actor: pastor)
+      assert Enum.map(weeks, & &1.asistencia) == [20, 19, 18]
+      assert {:ok, %{weeks: many}} = Assistant.weekly_series("Norte", 500, nil, actor: pastor)
+      assert length(many) <= 26
+    end
+  end
+
+  describe "declining_campuses and missing_reports" do
+    test "declining only lists visible campuses", %{admin: admin, pastor: pastor} do
+      assert {:ok, %{campuses: all}} = Assistant.declining_campuses(@monday, actor: admin)
+      assert {:ok, %{campuses: mine}} = Assistant.declining_campuses(@monday, actor: pastor)
+      assert Enum.all?(mine, &(&1.name == "Norte"))
+      assert length(mine) <= length(all)
+    end
+
+    test "missing lists active visible campuses without capture", %{admin: admin, pastor: pastor} do
+      assert {:ok, %{campuses: m}} = Assistant.missing_reports(@monday, actor: admin)
+      assert m == ["Este"]
+      assert {:ok, %{campuses: []}} = Assistant.missing_reports(@monday, actor: pastor)
+    end
+  end
+end

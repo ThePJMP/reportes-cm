@@ -100,6 +100,13 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium">{snippet(r.text)}</p>
               <p class="text-xs text-base-content/60">{name || r.chat_id} · {ago(r.received_at)}</p>
+              <p
+                :for={note <- notes(r)}
+                id={"note-#{r.id}"}
+                class="truncate text-xs italic text-base-content/70"
+              >
+                {note}
+              </p>
             </div>
             <span class={["badge badge-sm", elem(status(row), 1)]}>{elem(status(row), 0)}</span>
           </li>
@@ -108,4 +115,10 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
     </Layouts.app>
     """
   end
+
+  # Notas del líder (de la plantilla o de Claude), si las hay.
+  defp notes(%{extraction: %{"groups" => groups}}),
+    do: for(%{"notes" => n} when is_binary(n) <- groups, do: n)
+
+  defp notes(_), do: []
 end

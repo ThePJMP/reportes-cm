@@ -24,6 +24,11 @@ defmodule ReportesCm.AI.Anthropic do
       @default_model
   end
 
+  @doc "Llave configurada (entorno/config) o la que subió el admin; `nil` si no hay."
+  def api_key do
+    Application.get_env(:reportes_cm, __MODULE__, [])[:api_key] || db_setting(:anthropic_api_key)
+  end
+
   defp db_setting(field) do
     case ReportesCm.Setup.Settings.current() do
       nil -> nil
