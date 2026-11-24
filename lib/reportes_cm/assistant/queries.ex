@@ -67,9 +67,13 @@ defmodule ReportesCm.Assistant.Queries do
     with {:ok, id} <- find(ctx, name) do
       since = DateTime.add(DateTime.utc_now(), -7 * @reports_window_weeks, :day)
 
+      # Un reporte que también cubre un campus fuera del alcance no se muestra: su texto sería ajeno.
+      hidden = hidden_campus_ids(ctx)
+
       reports =
         Report
         |> Ash.Query.filter(received_at >= ^since and exists(records, campus_cm_id == ^id))
+        |> Ash.Query.filter(not exists(records, campus_cm_id in ^hidden))
         |> Ash.Query.sort(received_at: :desc)
         |> Ash.Query.limit(min(limit, @max_reports))
         |> Ash.read!(authorize?: false)
@@ -91,6 +95,8 @@ defmodule ReportesCm.Assistant.Queries do
        }}
     end
   end
+
+  defp hidden_campus_ids(ctx), do: ctx.all_ids -- Map.keys(ctx.names)
 
   defp leader_names(chats) do
     Leader
@@ -157,11 +163,10 @@ defmodule ReportesCm.Assistant.Queries do
     visible = Scope.campus_cm_ids(actor)
     monday = week || last_complete_week(org.timezone)
 
+    all = Campus |> Ash.Query.filter(organization_id == ^org.id) |> Ash.read!(authorize?: false)
+
     campuses =
-      Campus
-      |> Ash.Query.filter(organization_id == ^org.id and active == true)
-      |> Ash.read!(authorize?: false)
-      |> Enum.filter(&(visible == :all or &1.cm_id in visible))
+      Enum.filter(all, &(&1.active and (visible == :all or &1.cm_id in visible)))
 
     ids = Enum.map(campuses, & &1.cm_id)
 
@@ -182,6 +187,7 @@ defmodule ReportesCm.Assistant.Queries do
     %{
       monday: monday,
       campuses: campuses,
+      all_ids: Enum.map(all, & &1.cm_id),
       names: Map.new(campuses, &{&1.cm_id, &1.name}),
       cats: cats,
       weeks: records |> Metrics.weekly(cats, org.timezone) |> Map.take(ids)

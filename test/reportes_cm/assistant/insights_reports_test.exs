@@ -63,6 +63,26 @@ defmodule ReportesCm.Assistant.InsightsReportsTest do
     refute Enum.any?(reports, &(&1.text =~ "Sur"))
   end
 
+  test "pastor does not read a report that also covers a campus they cannot see", %{
+    pastor: pastor,
+    org: org
+  } do
+    shared = report!(org, 1, "Norte 12, Sur 30: reporte conjunto", 4)
+
+    ReportRecord
+    |> Ash.Changeset.for_create(:create, %{
+      report_id: shared.id,
+      campus_cm_id: 2,
+      category_cm_id: 102,
+      date: Date.utc_today(),
+      value: 30
+    })
+    |> Ash.create!(authorize?: false)
+
+    assert {:ok, %{reports: reports}} = Assistant.recent_reports("Norte", 10, actor: pastor)
+    refute Enum.any?(reports, &(&1.text =~ "conjunto"))
+  end
+
   test "a foreign campus is not found for a pastor", %{pastor: pastor} do
     assert {:error, e} = Assistant.recent_reports("Sur", 10, actor: pastor)
     assert Exception.message(e) =~ "no encontrado o sin acceso"
