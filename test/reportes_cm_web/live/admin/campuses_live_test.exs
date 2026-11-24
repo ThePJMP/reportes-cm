@@ -214,4 +214,45 @@ defmodule ReportesCmWeb.Admin.CampusesLiveTest do
     assert has_element?(view, "#campus-row-#{dead.id}")
     refute has_element?(view, "#campus-row-#{live_c.id}")
   end
+
+  describe "creating and deactivating" do
+    setup do
+      Req.Test.set_req_test_to_shared()
+      on_exit(&Req.Test.set_req_test_to_private/0)
+
+      Req.Test.stub(ReportesCm.ChurchMetrics.Client, fn conn ->
+        conn |> Plug.Conn.put_status(201) |> Req.Test.json(%{"id" => 777})
+      end)
+
+      Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+      %{org: ReportesCm.SetupFixtures.organization!()}
+    end
+
+    test "a new campus is created in CM and appears in the list", %{conn: conn} do
+      {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/campuses")
+
+      view
+      |> form("#new-campus-form",
+        campus: %{name: "GP 101 SM 22", day_of_week: "4", time_of_day: "20:00"}
+      )
+      |> render_submit()
+
+      campus = Ash.read_one!(Setup.Campus, authorize?: false)
+      assert campus.cm_id == 777
+      assert has_element?(view, "#campus-row-#{campus.id}", "GP 101 SM 22")
+    end
+
+    test "deactivating a campus hides it from the active list", %{conn: conn, org: org} do
+      campus =
+        Setup.upsert_campus!(%{organization_id: org.id, cm_id: 518, name: "SG 518"},
+          authorize?: false
+        )
+
+      {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/campuses")
+      view |> element("#deactivate-#{campus.id}") |> render_click()
+
+      refute has_element?(view, "#campus-row-#{campus.id}")
+      assert %{active: false} = Ash.get!(Setup.Campus, campus.id, authorize?: false)
+    end
+  end
 end

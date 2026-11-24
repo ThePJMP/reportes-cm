@@ -1,14 +1,15 @@
 defmodule ReportesCmWeb.Admin.CampusesLive do
   @moduledoc """
   Campus sincronizados desde Church Metrics: horario, zona horaria, alias y
-  qué líderes tienen cada uno por defecto. El alta se hace en Church Metrics.
+  qué líderes tienen cada uno por defecto. Los campus nuevos se crean aquí y se suben a
+  Church Metrics; lo que se cambie allá llega al sincronizar.
   """
   use ReportesCmWeb, :live_view
   require Ash.Query
 
   on_mount {ReportesCmWeb.LiveUserAuth, :live_admin_required}
 
-  alias ReportesCm.ChurchMetrics.Sync
+  alias ReportesCm.ChurchMetrics.{Campuses, Sync}
   alias ReportesCm.Metrics
   alias ReportesCm.Reports.CmRecord
   alias ReportesCm.Setup
@@ -50,6 +51,50 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
       {:error, _} ->
         # Sin detalle de la respuesta: podría traer datos de la cuenta.
         {:noreply, put_flash(socket, :error, "No se pudo sincronizar con Church Metrics")}
+    end
+  end
+
+  def handle_event("create_campus", %{"campus" => p}, %{assigns: %{org: org}} = socket)
+      when not is_nil(org) do
+    attrs = %{
+      name: p["name"],
+      day_of_week: parse_day(p["day_of_week"]),
+      time_of_day: p["time_of_day"],
+      timezone: default_timezone(socket.assigns.rows)
+    }
+
+    case Campuses.create(org, attrs) do
+      {:ok, campus} ->
+        {:noreply,
+         socket |> load() |> put_flash(:info, "#{campus.name} creado en Church Metrics")}
+
+      {:error, :invalid} ->
+        {:noreply, put_flash(socket, :error, "Escribe un nombre y una hora válida")}
+
+      {:error, {:service_time, campus, _}} ->
+        {:noreply,
+         socket
+         |> load()
+         |> put_flash(
+           :error,
+           "#{campus.name} se creó, pero no se pudo crear su horario: agrégalo en Church Metrics"
+         )}
+
+      {:error, _} ->
+        # Sin detalle de la respuesta: podría traer datos de la cuenta.
+        {:noreply, put_flash(socket, :error, "Church Metrics no aceptó el campus")}
+    end
+  end
+
+  def handle_event("deactivate_campus", %{"id" => id}, socket) do
+    row = Enum.find(socket.assigns.rows, &(&1.campus.id == id))
+
+    case row && Campuses.deactivate(socket.assigns.org, row.campus) do
+      {:ok, campus} ->
+        {:noreply, socket |> load() |> put_flash(:info, "#{campus.name} desactivado")}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "No se pudo desactivar en Church Metrics")}
     end
   end
 
@@ -95,6 +140,17 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
          )}
     end
   end
+
+  defp parse_day(day) do
+    case Integer.parse(day || "") do
+      {n, ""} -> n
+      _ -> nil
+    end
+  end
+
+  # Los campus nuevos usan la zona horaria de CM que ya usan los demás.
+  defp default_timezone(rows),
+    do: Enum.find_value(rows, "Central Time (US & Canada)", & &1.campus.cm_timezone)
 
   defp load(socket) do
     org = Ash.read!(Organization, authorize?: false) |> List.first()
@@ -233,6 +289,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
   end
 
   defp metrics, do: @metrics
+  defp days, do: @days
 
   defp legend,
     do: Enum.uniq(Map.values(@health) ++ [@no_report]) |> Enum.sort_by(&elem(&1, 1))
@@ -252,7 +309,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
       active={:campuses}
       counts={@nav_counts}
       title="Campus"
-      subtitle="Se crean en Church Metrics y aquí se sincronizan."
+      subtitle="Se crean aquí y se suben a Church Metrics; lo que cambie allá llega al sincronizar."
     >
       <div class="space-y-4">
         <div class="flex justify-end">
@@ -260,6 +317,46 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
             <.icon name="hero-arrow-path" class="size-4" /> Sincronizar ahora
           </button>
         </div>
+
+        <details :if={@org} id="new-campus" class="rounded-xl border border-base-300 p-3">
+          <summary class="cursor-pointer text-sm font-medium text-primary">Nuevo campus</summary>
+          <form
+            id="new-campus-form"
+            phx-submit="create_campus"
+            class="mt-3 grid gap-2 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end"
+          >
+            <label class="flex flex-col gap-1 text-sm">
+              Nombre
+              <input
+                type="text"
+                name="campus[name]"
+                required
+                maxlength="80"
+                placeholder="GP 101 SM 22"
+                class="input input-sm"
+              />
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+              Día de reunión
+              <select name="campus[day_of_week]" class="select select-sm">
+                <option :for={{d, i} <- Enum.with_index(days())} value={i} selected={i == 4}>
+                  {d}
+                </option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+              Hora
+              <input
+                type="time"
+                name="campus[time_of_day]"
+                value="20:00"
+                required
+                class="input input-sm"
+              />
+            </label>
+            <button class="btn btn-sm btn-primary">Crear en Church Metrics</button>
+          </form>
+        </details>
 
         <div :if={@markers != []} id="campus-map-wrap" class="space-y-2">
           <form id="map-controls" phx-change="map" class="flex flex-wrap items-center gap-2">
@@ -316,7 +413,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
         </p>
 
         <p :if={@rows == []} id="campuses-empty" class="rounded-lg bg-base-200 p-3 text-sm">
-          Aún no hay campus. Crea uno en Church Metrics y pulsa «Sincronizar ahora».
+          Aún no hay campus. Crea uno aquí o pulsa «Sincronizar ahora» para traer los de Church Metrics.
         </p>
 
         <form
@@ -362,6 +459,16 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
             <div class="flex items-center gap-2">
               <span class="font-medium">{r.campus.name}</span>
               <span :if={!r.campus.active} class="badge badge-ghost">Inactivo</span>
+              <button
+                :if={r.campus.active}
+                id={"deactivate-#{r.campus.id}"}
+                phx-click="deactivate_campus"
+                phx-value-id={r.campus.id}
+                data-confirm={"¿Desactivar #{r.campus.name} también en Church Metrics?"}
+                class="btn btn-xs btn-ghost ml-auto"
+              >
+                Desactivar
+              </button>
             </div>
             <p class="text-sm text-base-content/70">
               {time_label(r.time)} · {r.campus.cm_timezone || "sin zona horaria"}
