@@ -18,7 +18,7 @@ defmodule ReportesCm.Accounts.User do
         confirm_on_update? false
         require_interaction? true
         confirmed_at_field :confirmed_at
-        auto_confirm_actions [:sign_in_with_magic_link, :reset_password_with_token]
+        auto_confirm_actions [:sign_in_with_magic_link, :reset_password_with_token, :admin_create]
         sender ReportesCm.Accounts.User.Senders.SendNewUserConfirmationEmail
       end
     end
@@ -57,6 +57,24 @@ defmodule ReportesCm.Accounts.User do
 
   actions do
     defaults [:read]
+
+    # Admin-created users have no email flow, so they are confirmed on create (auto_confirm_actions).
+    create :admin_create do
+      accept [:email, :role, :campus_ids]
+
+      argument :password, :string,
+        sensitive?: true,
+        allow_nil?: false,
+        constraints: [min_length: 8]
+
+      change {AshAuthentication.Strategy.Password.HashPasswordChange, strategy_name: :password}
+    end
+
+    update :admin_update do
+      require_atomic? false
+      accept [:role, :campus_ids, :active]
+      change ReportesCm.Accounts.User.KeepActiveAdmin
+    end
 
     read :get_by_subject do
       description "Get a user by the subject claim in a JWT"
@@ -192,6 +210,16 @@ defmodule ReportesCm.Accounts.User do
     bypass AshAuthentication.Checks.AshAuthenticationInteraction do
       authorize_if always()
     end
+
+    policy action_type(:read) do
+      forbid_unless actor_attribute_equals(:active, true)
+      authorize_if actor_attribute_equals(:role, :admin)
+    end
+
+    policy action([:admin_create, :admin_update]) do
+      forbid_unless actor_attribute_equals(:active, true)
+      authorize_if actor_attribute_equals(:role, :admin)
+    end
   end
 
   attributes do
@@ -217,7 +245,8 @@ defmodule ReportesCm.Accounts.User do
 
     attribute :active, :boolean, allow_nil?: false, default: true, public?: false
 
-    # Campuses (ids from `campuses`) a pastor can see; empty = none. Like `admin`, trusted code only.
+    # Campuses (ids from `campuses`) a pastor can see; empty = none.
+    # role/active/campus_ids change only through the admin-only actions and trusted code.
     attribute :campus_ids, {:array, :uuid}, allow_nil?: false, default: []
   end
 
