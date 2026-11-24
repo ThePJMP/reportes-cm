@@ -35,7 +35,9 @@ corrige y se explica en el commit). Reportes reales: `test/fixtures/reportes_rea
 
 ### Dominio `ReportesCm.Setup` (Ash, agregar a `:ash_domains`)
 - `Organization`: name, timezone (IANA), cm_email, cm_api_key, waha_url,
-  waha_api_key, waha_session (único), waha_webhook_secret, report_chat_id.
+  waha_api_key, waha_session (único), waha_webhook_secret, report_chat_id
+  (grupo de SALIDA: el bot publica ahí el reporte formateado con fotos y el resumen
+  semanal; los líderes reportan al bot por privado).
   Llaves cifradas con AshCloak (falta crear `ReportesCm.Vault`).
 - `Campus`: organization_id, cm_id, name, cm_timezone, active, aliases
   `{:array, :string}`, service_time_cm_id. Identidad (organization_id, cm_id).

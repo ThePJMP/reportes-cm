@@ -510,7 +510,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           id="waha_report_chat_id"
           name="waha[report_chat_id]"
           value={@org.report_chat_id}
-          label="Grupo donde llegan los reportes"
+          label="Grupo donde el bot publica los reportes"
           prompt="Elige un grupo"
           options={opts(@groups, @org.report_chat_id)}
         />
@@ -523,8 +523,8 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           label="Chat del grupo (…@g.us)"
         />
         <p :if={@sessions != []} id="no-groups" class="-mt-2 text-xs text-warning">
-          Este número no está en ningún grupo ahora mismo. Agrégalo al grupo de reportes en
-          WhatsApp y pulsa «Reconectar y cargar listas», o pega el id del chat a mano.
+          Este número no está en ningún grupo ahora mismo. Agrégalo en WhatsApp al grupo donde
+          quieres que el bot publique y pulsa «Reconectar y cargar listas», o pega el id del chat a mano.
         </p>
         <.nav back={1} next="Guardar y continuar" />
       </.form>

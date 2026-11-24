@@ -1,6 +1,7 @@
 defmodule ReportesCm.Demo do
   @moduledoc """
-  Datos de prueba: 100 grupos pequeños repartidos por Cancún (campus con alias
+  Datos de prueba: grupos pequeños (5 para pruebas, 100 para el demo final; ver `size/1`)
+  repartidos por Cancún (campus con alias
   «GP 001», dirección, anfitrión y coordenadas aproximadas) y, si la organización
   aún no tiene, categorías y roles de ejemplo. Idempotente: se puede correr de nuevo.
 
@@ -15,6 +16,7 @@ defmodule ReportesCm.Demo do
   require Ash.Query
 
   @groups 100
+  @test_groups 5
   @first_campus 900_001
   @first_service_time 800_001
   @timezone "America/Cancun"
@@ -56,11 +58,15 @@ defmodule ReportesCm.Demo do
     {9004, "Invitados", ["invitado", "invitada", "visitas"]}
   ]
 
+  @doc "Cuántos grupos crear: `:test` (pruebas rápidas) o `:demo` (demo final)."
+  def size(:test), do: @test_groups
+  def size(:demo), do: @groups
+
   @doc "Crea los grupos (y, si faltan, categorías con sus sinónimos) de la organización."
-  def seed!(org) do
+  def seed!(org, groups \\ @groups) do
     categories? = seed_categories_and_roles!(org)
-    for n <- 1..@groups, do: seed_group!(org, n)
-    %{groups: @groups, categories_and_roles: categories?}
+    for n <- 1..groups, do: seed_group!(org, n)
+    %{groups: groups, categories_and_roles: categories?}
   end
 
   defp seed_group!(org, n) do
@@ -87,7 +93,7 @@ defmodule ReportesCm.Demo do
       )
 
     Setup.map_campus!(campus, %{service_time_cm_id: service_time}, authorize?: false)
-    decorate!(campus, group)
+    decorate_campus!(campus, group)
   end
 
   @doc """
@@ -95,22 +101,22 @@ defmodule ReportesCm.Demo do
   (por ejemplo, sincronizados de Church Metrics) y se llaman «GP 001 SM 22»… Devuelve
   cuántos encontró.
   """
-  def decorate!(org) do
+  def decorate!(org, groups \\ @groups) do
     by_name =
       Campus
       |> Ash.Query.filter(organization_id == ^org.id)
       |> Ash.read!(authorize?: false)
       |> Map.new(&{&1.name, &1})
 
-    for n <- 1..@groups,
+    for n <- 1..groups,
         group = group(n),
         campus = by_name[group.name],
         reduce: 0 do
-      count -> decorate!(campus, group) && count + 1
+      count -> decorate_campus!(campus, group) && count + 1
     end
   end
 
-  defp decorate!(campus, group) do
+  defp decorate_campus!(campus, group) do
     campus = Setup.map_campus!(campus, %{aliases: group.aliases}, authorize?: false)
     Setup.edit_campus!(campus, group.details, authorize?: false)
   end
@@ -142,14 +148,14 @@ defmodule ReportesCm.Demo do
   service time de los jueves 20:00 por grupo). Los que ya existen (por slug «GP001»)
   se saltan; si uno quedó sin service time por un error a medias, se le agrega.
   """
-  def create_in_cm(creds) do
+  def create_in_cm(creds, groups \\ @groups) do
     with {:ok, existing} <- Client.list(creds, :campuses),
          {:ok, times} <- Client.list(creds, :service_times),
          :ok <- complete_service_times(creds, existing, times) do
       slugs = MapSet.new(existing, & &1["slug"])
-      pending = for n <- 1..@groups, g = group(n), not MapSet.member?(slugs, "GP#{g.code}"), do: g
+      pending = for n <- 1..groups, g = group(n), not MapSet.member?(slugs, "GP#{g.code}"), do: g
 
-      Enum.reduce_while(pending, {:ok, %{created: 0, existing: @groups - length(pending)}}, fn
+      Enum.reduce_while(pending, {:ok, %{created: 0, existing: groups - length(pending)}}, fn
         g, {:ok, acc} ->
           case create_group_in_cm(creds, g) do
             :ok -> {:cont, {:ok, %{acc | created: acc.created + 1}}}

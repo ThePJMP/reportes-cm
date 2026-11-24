@@ -24,6 +24,10 @@ Ready to run in production? Please [check our deployment guides](https://phoenix
 * Llave y modelo de Anthropic: los sube el admin en `/admin/settings` (BD, cifrados). Opcional: `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` por entorno y tienen prioridad. Modelos soportados: `claude-sonnet-5`, `claude-opus-5` (los 5.5 rechazan `tool_choice` forzado).
 * Pruebas con la API real: `mix test --only live` (requiere `ANTHROPIC_API_KEY`).
 
+## Cómo reportan los líderes
+
+Los líderes **le escriben al bot por privado** (texto y, si quieren, fotos). El bot interpreta el reporte, lo publica en Church Metrics y manda el reporte ya formateado, con sus fotos, al **grupo de WhatsApp** que el admin elige en el asistente (`report_chat_id`). El grupo es solo de salida: ahí se lee, no se reporta. También recibe el resumen semanal.
+
 ## Puesta en marcha (admin)
 
 1. `/admin/onboarding`: asistente de 6 pasos (cuenta, Claude, WhatsApp/WAHA, Church Metrics, webhook, listo). Cada paso se guarda al avanzar; las llaves son write-only. `/admin/organization` y `/admin/settings` son los ajustes avanzados.
