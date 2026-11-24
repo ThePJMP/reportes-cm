@@ -80,6 +80,7 @@ defmodule ReportesCm.Accounts.User do
       description "Get a user by the subject claim in a JWT"
       argument :subject, :string, allow_nil?: false
       get? true
+      prepare build(filter: expr(active == true))
       prepare AshAuthentication.Preparations.FilterBySubject
     end
 
@@ -121,6 +122,8 @@ defmodule ReportesCm.Accounts.User do
         sensitive? true
       end
 
+      prepare build(filter: expr(active == true))
+
       # validates the provided email and password and generates a token
       prepare AshAuthentication.Strategy.Password.SignInPreparation
 
@@ -148,6 +151,8 @@ defmodule ReportesCm.Accounts.User do
         sensitive? true
       end
 
+      prepare build(filter: expr(active == true))
+
       # validates the provided sign in token and generates a token
       prepare AshAuthentication.Strategy.Password.SignInWithTokenPreparation
 
@@ -171,6 +176,7 @@ defmodule ReportesCm.Accounts.User do
     read :get_by_email do
       description "Looks up a user by their email"
       get_by :email
+      prepare build(filter: expr(active == true))
     end
 
     update :reset_password_with_token do
@@ -191,6 +197,9 @@ defmodule ReportesCm.Accounts.User do
         allow_nil? false
         sensitive? true
       end
+
+      # a deactivated user must not get back in through a reset
+      validate attribute_equals(:active, true)
 
       # validates the provided reset token
       validate AshAuthentication.Strategy.Password.ResetTokenValidation
