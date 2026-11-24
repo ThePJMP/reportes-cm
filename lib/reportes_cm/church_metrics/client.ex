@@ -26,7 +26,7 @@ defmodule ReportesCm.ChurchMetrics.Client do
   """
   def list_records(creds, week_reference) when is_integer(week_reference) do
     url = @base <> "records.json?per_page=200&week_reference=#{week_reference}"
-    fetch_pages(creds, url, [])
+    with {:ok, rows} <- fetch_pages(creds, url, []), do: {:ok, Enum.uniq_by(rows, & &1["id"])}
   end
 
   def create_record(creds, record) when is_map(record) do
