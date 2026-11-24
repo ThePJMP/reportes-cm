@@ -35,7 +35,8 @@ defmodule ReportesCm.Setup.Organization do
         :summary_day,
         :correction_window_days,
         :outlier_factor,
-        :outlier_min_weeks
+        :outlier_min_weeks,
+        :publish_notes
       ]
     end
 
@@ -56,7 +57,8 @@ defmodule ReportesCm.Setup.Organization do
         :summary_day,
         :correction_window_days,
         :outlier_factor,
-        :outlier_min_weeks
+        :outlier_min_weeks,
+        :publish_notes
       ]
     end
   end
@@ -84,6 +86,9 @@ defmodule ReportesCm.Setup.Organization do
       default: 7,
       public?: true,
       constraints: [min: 1, max: 60]
+
+    # Si las notas de los reportes (visitas, peticiones…) se publican en Church Metrics.
+    attribute :publish_notes, :boolean, allow_nil?: false, default: false, public?: true
 
     # Un valor mayor que `outlier_factor` veces la mediana reciente pide confirmación.
     attribute :outlier_factor, :integer,

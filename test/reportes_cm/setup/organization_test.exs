@@ -9,7 +9,7 @@ defmodule ReportesCm.Setup.OrganizationTest do
 
   # Las llaves van cifradas (AshCloak): no se aceptan directo, entran por argumentos.
   @base ~w(cm_email name report_chat_id summary_day timezone waha_session waha_url)a
-  @tuning ~w(correction_window_days outlier_factor outlier_min_weeks)a
+  @tuning ~w(correction_window_days outlier_factor outlier_min_weeks publish_notes)a
 
   test "accepted attributes per action" do
     assert accepted(:create) == Enum.sort(@base ++ @tuning)

@@ -13,7 +13,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
   alias ReportesCm.WhatsApp.Waha
 
   @plain ~w(name timezone cm_email waha_url waha_session report_chat_id summary_day
-    correction_window_days outlier_factor outlier_min_weeks)
+    correction_window_days outlier_factor outlier_min_weeks publish_notes)
   @days ~w(Domingo Lunes Martes Miércoles Jueves Viernes Sábado)
   @secret ~w(cm_api_key waha_api_key waha_webhook_secret)
   # Vacío = no tocar (la sesión se elige después; el nombre tiene valor por defecto).
@@ -212,6 +212,11 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
             min="1"
             max="52"
             label="Semanas de historial mínimas para esa comprobación"
+          />
+          <.input
+            field={@form[:publish_notes]}
+            type="checkbox"
+            label="Publicar en Church Metrics las notas de los reportes (sin teléfonos ni correos)"
           />
           <.input field={@form[:cm_email]} label="Correo de Church Metrics" />
           <.secret

@@ -170,11 +170,21 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
     # Todo o nada: un reintento nunca duplica registros ni deja el reporte sin publicar.
     ReportesCm.Repo.transaction(fn ->
       Enum.each(oks, &create_records(report, &1))
-      update(report, Map.merge(attrs, %{status: :parsed, review: review_map(reviews)}))
+      update(report, Map.merge(attrs, %{status: :parsed, review: parsed_review(reviews, oks)}))
       Oban.insert!(PublishReport.new(%{report_id: report.id}))
     end)
 
     :ok
+  end
+
+  # Las notas viajan en `review` hasta que PublishReport las manda a CM (si la organización lo pide).
+  defp parsed_review(reviews, oks) do
+    notes =
+      for %{notes: text, campus: campus, date: date} <- oks,
+          is_binary(text) and text != "",
+          do: %{"campus_cm_id" => campus.cm_id, "date" => Date.to_iso8601(date), "text" => text}
+
+    Map.put(review_map(reviews), "notes", notes)
   end
 
   defp create_records(report, %{campus: campus, date: date, values: values}) do

@@ -598,4 +598,63 @@ defmodule ReportesCm.Reports.PipelineTest do
       assert reload(report).status == :needs_confirmation
     end
   end
+
+  describe "notes" do
+    setup %{org: org} do
+      %{text: text, extraction: extraction} = report(5)
+      extraction = put_in(extraction, ["groups", Access.at(0), "notes"], "Vino una visita")
+      stub_claude(extraction)
+      stub_waha()
+      test_pid = self()
+
+      Req.Test.stub(Client, fn conn ->
+        {:ok, raw, conn} = Plug.Conn.read_body(conn)
+        body = Jason.decode!(raw)
+        send(test_pid, {:cm_path, conn.request_path, body})
+        conn |> Plug.Conn.put_status(201) |> Req.Test.json(%{"id" => 1})
+      end)
+
+      %{report: receive!(org, free_form(text))}
+    end
+
+    defp run!(report) do
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+      :ok = perform_job(PublishReport, %{"report_id" => report.id})
+    end
+
+    test "are not sent unless the organization turns them on", %{report: report} do
+      run!(report)
+      refute_received {:cm_path, "/api/v1/notes.json", _}
+    end
+
+    test "are sent once the report is published", %{org: org, report: report} do
+      org |> Ash.update!(%{publish_notes: true}, authorize?: false)
+      run!(report)
+
+      assert_received {:cm_path, "/api/v1/notes.json",
+                       %{"text" => "Vino una visita", "campus_id" => 518}}
+    end
+
+    test "are not sent for an unpublished report", %{org: org, report: report} do
+      org |> Ash.update!(%{publish_notes: true}, authorize?: false)
+
+      unknown = %{
+        "is_report" => true,
+        "groups" => [
+          %{
+            "group" => "Grupo inexistente",
+            "date" => nil,
+            "roles" => %{"joven" => 3},
+            "unknown_roles" => [],
+            "total" => nil,
+            "notes" => "Vino una visita"
+          }
+        ]
+      }
+
+      stub_claude(unknown)
+      :ok = perform_job(ParseReport, %{"report_id" => report.id})
+      refute_received {:cm_path, _, _}
+    end
+  end
 end
