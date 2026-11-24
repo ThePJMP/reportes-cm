@@ -37,11 +37,19 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
 
     attendance = cat.(1, "Attendance", "number")
     money = cat.(2, "Contributions", "currency")
+    parent = cat.(3, "Asistencia", "number")
+
+    Setup.upsert_category!(
+      %{organization_id: org.id, cm_id: 4, name: "Adultos", format: "number", parent_cm_id: 3},
+      authorize?: false
+    )
 
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/config")
 
     assert has_element?(view, "#metric-category-#{attendance.id}")
     refute has_element?(view, "#metric-category-#{money.id}")
+    # una categoría con hijas la calcula CM: no guarda valores
+    refute has_element?(view, "#metric-category-#{parent.id}")
 
     view
     |> element("#metric-form-#{attendance.id}")

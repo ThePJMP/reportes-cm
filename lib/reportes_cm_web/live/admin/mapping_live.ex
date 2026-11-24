@@ -636,7 +636,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           </p>
           <ul class="divide-y divide-base-300 rounded-lg border border-base-300">
             <li
-              :for={c <- Enum.filter(@categories, &(&1.format != "currency"))}
+              :for={c <- Enum.filter(Category.leaves(@categories), &(&1.format != "currency"))}
               id={"metric-category-#{c.id}"}
               class="flex items-center justify-between gap-3 p-3"
             >

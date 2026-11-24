@@ -54,4 +54,13 @@ defmodule ReportesCm.Setup.Category do
   identities do
     identity :unique_cm_id, [:organization_id, :cm_id]
   end
+
+  @doc """
+  Las categorías que guardan valores: se descartan las padre (las que otra tiene como
+  `parent_cm_id`), que Church Metrics calcula. Una "Attendance" sin hijas sí es hoja.
+  """
+  def leaves(categories) do
+    parents = MapSet.new(for c <- categories, c.parent_cm_id, do: c.parent_cm_id)
+    Enum.reject(categories, &MapSet.member?(parents, &1.cm_id))
+  end
 end
