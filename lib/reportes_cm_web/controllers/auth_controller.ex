@@ -4,7 +4,8 @@ defmodule ReportesCmWeb.AuthController do
 
   def success(conn, activity, user, _token) do
     # The wizard is only the landing page until the organization has been created.
-    setup_pending? = user.admin and Ash.read!(ReportesCm.Setup.Organization) == []
+    setup_pending? =
+      ReportesCm.Accounts.admin?(user) and Ash.read!(ReportesCm.Setup.Organization) == []
 
     return_to =
       get_session(conn, :return_to) ||

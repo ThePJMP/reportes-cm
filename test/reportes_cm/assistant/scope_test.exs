@@ -18,7 +18,7 @@ defmodule ReportesCm.Assistant.ScopeTest do
 
   test "pastor sees only their campuses", %{a: a} do
     pastor = Accounts.ensure_pastor!("pastor@iglesia.mx", "supersecreta1", [a.id])
-    refute pastor.admin
+    refute ReportesCm.Accounts.admin?(pastor)
     assert Scope.campus_cm_ids(pastor) == [1]
   end
 

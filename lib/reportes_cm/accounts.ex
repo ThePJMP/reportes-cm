@@ -13,7 +13,7 @@ defmodule ReportesCm.Accounts do
 
   @doc "Is there an administrator yet? Until there is, the setup wizard stays open."
   def admin_exists? do
-    User |> Ash.Query.filter(admin == true) |> Ash.exists?(authorize?: false)
+    User |> Ash.Query.filter(role == :admin and active == true) |> Ash.exists?(authorize?: false)
   end
 
   @doc "Creates the first admin from the wizard; fails if one already exists."
@@ -33,51 +33,55 @@ defmodule ReportesCm.Accounts do
   There is no public sign-up: this is how users are added.
   """
   def ensure_admin!(email, password) when is_binary(password) and byte_size(password) >= 8 do
-    hashed = Bcrypt.hash_pwd_salt(password)
-
-    case User |> Ash.Query.filter(email == ^email) |> Ash.read_one!(authorize?: false) do
-      nil ->
-        Ash.Seed.seed!(User, %{
-          email: email,
-          hashed_password: hashed,
-          confirmed_at: DateTime.utc_now(),
-          admin: true
-        })
-
-      user ->
-        Ash.Seed.update!(user, %{hashed_password: hashed, admin: true})
-    end
+    {:ok, user} = ensure_user(email, password, :admin, [])
+    user
   end
 
   @doc """
-  Creates or updates a pastor (non-admin) with the campuses (ids from `campuses`) they can see.
+  Creates or updates a user with `role` and the campuses (ids from `campuses`) they can see.
   Does not demote an existing admin: returns `{:error, :is_admin}`.
   """
-  def ensure_pastor(email, password, campus_ids)
-      when is_binary(password) and byte_size(password) >= 8 and is_list(campus_ids) do
+  def ensure_user(email, password, role, campus_ids)
+      when is_binary(password) and byte_size(password) >= 8 and is_list(campus_ids) and
+             role in [:admin, :coordinator, :viewer] do
     hashed = Bcrypt.hash_pwd_salt(password)
+    # `admin` column is still written until it is dropped.
+    flags = %{role: role, admin: role == :admin}
 
     case User |> Ash.Query.filter(email == ^email) |> Ash.read_one!(authorize?: false) do
       nil ->
         {:ok,
-         Ash.Seed.seed!(User, %{
-           email: email,
-           hashed_password: hashed,
-           confirmed_at: DateTime.utc_now(),
-           admin: false,
-           campus_ids: campus_ids
-         })}
+         Ash.Seed.seed!(
+           User,
+           Map.merge(flags, %{
+             email: email,
+             hashed_password: hashed,
+             confirmed_at: DateTime.utc_now(),
+             campus_ids: campus_ids
+           })
+         )}
 
-      %{admin: true} ->
+      %{role: :admin} when role != :admin ->
         {:error, :is_admin}
 
       user ->
-        {:ok, Ash.Seed.update!(user, %{hashed_password: hashed, campus_ids: campus_ids})}
+        attrs = %{hashed_password: hashed}
+        # An admin keeps full access, so campus_ids is only set for non-admins.
+        attrs = if role == :admin, do: attrs, else: Map.put(attrs, :campus_ids, campus_ids)
+        {:ok, Ash.Seed.update!(user, Map.merge(flags, attrs))}
     end
   end
+
+  @doc "Creates or updates a pastor (viewer); see `ensure_user/4`."
+  def ensure_pastor(email, password, campus_ids),
+    do: ensure_user(email, password, :viewer, campus_ids)
 
   def ensure_pastor!(email, password, campus_ids) do
     {:ok, user} = ensure_pastor(email, password, campus_ids)
     user
   end
+
+  @doc "Is this user an administrator?"
+  def admin?(%{role: :admin}), do: true
+  def admin?(_), do: false
 end
