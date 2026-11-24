@@ -3,6 +3,7 @@ defmodule ReportesCm.DemoTest do
 
   import ReportesCm.SetupFixtures
 
+  alias ReportesCm.ChurchMetrics.Client
   alias ReportesCm.Reports.{Mapping, Parser}
   alias ReportesCm.Setup.{Campus, Category}
 
@@ -29,5 +30,73 @@ defmodule ReportesCm.DemoTest do
 
     assert {:ok, %{"groups" => [%{"group" => "GP 7"}]}} =
              Parser.parse("GP 7\n1 líder\n3 jóvenes", mapping)
+  end
+
+  describe "in a Church Metrics demo account" do
+    @creds %{email: "demo@iglesia.mx", api_key: "k"}
+
+    defp stub_cm(existing) do
+      test_pid = self()
+
+      Req.Test.stub(Client, fn conn ->
+        if conn.method == "GET" do
+          Req.Test.json(conn, existing)
+        else
+          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Jason.decode!(body)
+          send(test_pid, {:post, conn.request_path, body})
+
+          conn
+          |> Plug.Conn.put_status(201)
+          |> Req.Test.json(%{"id" => System.unique_integer([:positive])})
+        end
+      end)
+    end
+
+    defp posts(acc \\ []) do
+      receive do
+        {:post, path, body} -> posts([{path, body} | acc])
+      after
+        0 -> Enum.reverse(acc)
+      end
+    end
+
+    test "creates a campus and a Thursday service time per group, skipping the ones that exist" do
+      stub_cm([%{"slug" => "GP001"}])
+
+      assert {:ok, %{created: 99, existing: 1}} = ReportesCm.Demo.create_in_cm(@creds)
+
+      posts = posts()
+      campuses = for {"/api/v1/campuses.json", b} <- posts, do: b
+      times = for {"/api/v1/service_times.json", b} <- posts, do: b
+
+      assert length(campuses) == 99
+      assert length(times) == 99
+      assert %{slug: _} = %{slug: hd(campuses)["slug"]}
+      assert "GP001" not in Enum.map(campuses, & &1["slug"])
+
+      assert %{"description" => "GP 002 SM 22", "active" => true} =
+               Enum.find(campuses, &(&1["slug"] == "GP002"))
+
+      assert Enum.all?(
+               times,
+               &(&1["day_of_week"] == 4 and &1["time_of_day"] == "2000-01-01T20:00:00Z")
+             )
+    end
+
+    test "decorates synced campuses by name" do
+      org = organization!()
+
+      campus =
+        ReportesCm.Setup.upsert_campus!(
+          %{organization_id: org.id, cm_id: 5, name: "GP 003 SM 23"},
+          authorize?: false
+        )
+
+      assert 1 = ReportesCm.Demo.decorate!(org)
+
+      assert %{aliases: ["GP 003", "GP 3"], city: "Cancún"} =
+               Ash.get!(Campus, campus.id, authorize?: false)
+    end
   end
 end

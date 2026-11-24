@@ -4,11 +4,13 @@ defmodule ReportesCm.Demo do
   «GP 001», dirección, anfitrión y coordenadas aproximadas) y, si la organización
   aún no tiene, categorías y roles de ejemplo. Idempotente: se puede correr de nuevo.
 
-  Los ids de Church Metrics son ficticios (rango 900 000+), así que publicar en la
-  cuenta real de CM fallará para estos grupos: sirve para probar el bot, no CM.
+  `seed!/1` usa ids de Church Metrics ficticios (rango 900 000+): sirve para probar el bot
+  sin tocar CM. Para publicar de verdad en una cuenta demo: `create_in_cm/1`, sincronizar y
+  `decorate!/1`.
   """
+  alias ReportesCm.ChurchMetrics.Client
   alias ReportesCm.Setup
-  alias ReportesCm.Setup.{Category, RoleMapping}
+  alias ReportesCm.Setup.{Campus, Category, RoleMapping}
 
   require Ash.Query
 
@@ -16,6 +18,8 @@ defmodule ReportesCm.Demo do
   @first_campus 900_001
   @first_service_time 800_001
   @timezone "America/Cancun"
+  # Zona de Church Metrics con la hora de Cancún (la que ya usan los campus reales).
+  @cm_timezone "Bogota"
 
   # {zona, latitud, longitud, código postal}: 20 zonas, 5 grupos en cada una.
   @zones [
@@ -70,8 +74,7 @@ defmodule ReportesCm.Demo do
   end
 
   defp seed_group!(org, n) do
-    {zone, lat, lon, postal} = Enum.at(@zones, rem(n - 1, length(@zones)))
-    code = n |> Integer.to_string() |> String.pad_leading(3, "0")
+    group = group(n)
     cm_id = @first_campus + n - 1
     service_time = @first_service_time + n - 1
 
@@ -89,25 +92,49 @@ defmodule ReportesCm.Demo do
 
     campus =
       Setup.upsert_campus!(
-        %{
-          organization_id: org.id,
-          cm_id: cm_id,
-          name: "GP #{code} #{zone}",
-          cm_timezone: @timezone
-        },
+        %{organization_id: org.id, cm_id: cm_id, name: group.name, cm_timezone: @timezone},
         authorize?: false
       )
 
-    campus =
-      Setup.map_campus!(
-        campus,
-        %{aliases: ["GP #{code}", "GP #{n}"], service_time_cm_id: service_time},
-        authorize?: false
-      )
+    Setup.map_campus!(campus, %{service_time_cm_id: service_time}, authorize?: false)
+    decorate!(campus, group)
+  end
 
-    Setup.edit_campus!(
-      campus,
-      %{
+  @doc """
+  Pone alias, dirección, anfitrión y coordenadas de prueba a los campus que ya existen
+  (por ejemplo, sincronizados de Church Metrics) y se llaman «GP 001 SM 22»… Devuelve
+  cuántos encontró.
+  """
+  def decorate!(org) do
+    by_name =
+      Campus
+      |> Ash.Query.filter(organization_id == ^org.id)
+      |> Ash.read!(authorize?: false)
+      |> Map.new(&{&1.name, &1})
+
+    for n <- 1..@groups,
+        group = group(n),
+        campus = by_name[group.name],
+        reduce: 0 do
+      count -> decorate!(campus, group) && count + 1
+    end
+  end
+
+  defp decorate!(campus, group) do
+    campus = Setup.map_campus!(campus, %{aliases: group.aliases}, authorize?: false)
+    Setup.edit_campus!(campus, group.details, authorize?: false)
+  end
+
+  defp group(n) do
+    {zone, lat, lon, postal} = Enum.at(@zones, rem(n - 1, length(@zones)))
+    code = n |> Integer.to_string() |> String.pad_leading(3, "0")
+
+    %{
+      n: n,
+      code: code,
+      name: "GP #{code} #{zone}",
+      aliases: ["GP #{code}", "GP #{n}"],
+      details: %{
         address: "#{zone}, Cancún, Q.R.",
         city: "Cancún",
         postal_code: postal,
@@ -116,9 +143,48 @@ defmodule ReportesCm.Demo do
         host_name: host(n),
         host_phone: "998" <> Integer.to_string(1_000_000 + :erlang.phash2({n, :tel}, 9_000_000)),
         notes: "Dato de prueba"
-      },
-      authorize?: false
-    )
+      }
+    }
+  end
+
+  @doc """
+  Da de alta los 100 grupos en la cuenta de Church Metrics de `creds` (un campus y un
+  service time de los jueves 20:00 por grupo). Los que ya existen (por slug «GP001»)
+  se saltan; si un campus quedó sin service time por un error a medias, se corrige a mano.
+  """
+  def create_in_cm(creds) do
+    with {:ok, existing} <- Client.list(creds, :campuses) do
+      slugs = MapSet.new(existing, & &1["slug"])
+      pending = for n <- 1..@groups, g = group(n), not MapSet.member?(slugs, "GP#{g.code}"), do: g
+
+      Enum.reduce_while(pending, {:ok, %{created: 0, existing: @groups - length(pending)}}, fn
+        g, {:ok, acc} ->
+          case create_group_in_cm(creds, g) do
+            :ok -> {:cont, {:ok, %{acc | created: acc.created + 1}}}
+            {:error, _} = error -> {:halt, error}
+          end
+      end)
+    end
+  end
+
+  defp create_group_in_cm(creds, g) do
+    with {:ok, %{"id" => campus_id}} <-
+           Client.create(creds, :campuses, %{
+             slug: "GP#{g.code}",
+             description: g.name,
+             timezone: @cm_timezone,
+             active: true
+           }),
+         {:ok, _} <-
+           Client.create(creds, :service_times, %{
+             campus_id: campus_id,
+             day_of_week: 4,
+             time_of_day: "2000-01-01T20:00:00Z",
+             timezone: @cm_timezone,
+             relation_to_sunday: "Current"
+           }) do
+      :ok
+    end
   end
 
   # ±0.004° (~450 m) fijo por grupo: los puntos no se encimen y no cambian entre corridas.
