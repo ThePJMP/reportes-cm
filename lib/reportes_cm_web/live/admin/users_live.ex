@@ -41,7 +41,7 @@ defmodule ReportesCmWeb.Admin.UsersLive do
     end
   end
 
-  def handle_event("set_role", %{"user_id" => id, "value" => role}, socket),
+  def handle_event("set_role", %{"user_id" => id, "role" => role}, socket),
     do: apply_update(socket, id, %{"role" => role})
 
   def handle_event("set_campuses", %{"user_id" => id} = params, socket),
@@ -166,18 +166,19 @@ defmodule ReportesCmWeb.Admin.UsersLive do
               <span class={["badge badge-sm", role_class(u.role)]}>{role_label(u.role)}</span>
               <span :if={!u.active} class="badge badge-sm badge-ghost">{gettext("Inactive")}</span>
               <div class="ml-auto flex items-center gap-2">
-                <select
-                  id={"user-#{u.id}-role"}
-                  name="role"
-                  phx-change="set_role"
-                  phx-value-user_id={u.id}
-                  aria-label={gettext("Role")}
-                  class="select select-xs"
-                >
-                  <option :for={{l, v} <- @role_options} value={v} selected={v == to_string(u.role)}>
-                    {l}
-                  </option>
-                </select>
+                <form id={"user-#{u.id}-role-form"} phx-change="set_role">
+                  <input type="hidden" name="user_id" value={u.id} />
+                  <select
+                    id={"user-#{u.id}-role"}
+                    name="role"
+                    aria-label={gettext("Role")}
+                    class="select select-xs"
+                  >
+                    <option :for={{l, v} <- @role_options} value={v} selected={v == to_string(u.role)}>
+                      {l}
+                    </option>
+                  </select>
+                </form>
                 <button
                   id={"user-#{u.id}-toggle-active"}
                   phx-click="toggle_active"

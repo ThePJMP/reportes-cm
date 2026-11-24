@@ -1475,12 +1475,12 @@ msgid "%{email} created"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/users_live.ex:187
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Activate"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/users_live.ex:11
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Administrator"
 msgstr ""
 
@@ -1495,7 +1495,7 @@ msgid "Assistant: questions per user per day"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/users_live.ex:133
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Campuses"
 msgstr ""
 
