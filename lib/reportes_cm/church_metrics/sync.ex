@@ -1,9 +1,9 @@
 defmodule ReportesCm.ChurchMetrics.Sync do
   @moduledoc """
-  Copia local de campuses, categorías y service times de una organización.
+  Local copy of an organization's campuses, categories and service times.
 
-  Primero se lee todo de la API; solo si las tres lecturas salen bien se escribe
-  (en una transacción). Lo que ya no viene queda `active: false`, no se borra.
+  Everything is read from the API first; only if all three reads succeed is anything written
+  (in one transaction). What no longer comes back becomes `active: false`, not deleted.
   """
   require Ash.Query
 
@@ -63,7 +63,7 @@ defmodule ReportesCm.ChurchMetrics.Sync do
     }
   end
 
-  # La API manda `description: ""` (no nil) en campus reales: el nombre útil es el slug.
+  # The API sends `description: ""` (not nil) for real campuses: the useful name is the slug.
   defp first_present(values), do: Enum.find(values, &(is_binary(&1) and String.trim(&1) != ""))
 
   defp service_time_attrs(st) do
@@ -76,7 +76,7 @@ defmodule ReportesCm.ChurchMetrics.Sync do
     }
   end
 
-  # La API manda la hora como un datetime con fecha de relleno: "2000-01-01T20:00:00Z".
+  # The API sends the time as a datetime with a filler date: "2000-01-01T20:00:00Z".
   defp time_of_day(nil), do: nil
 
   defp time_of_day(iso) do
@@ -84,7 +84,7 @@ defmodule ReportesCm.ChurchMetrics.Sync do
     dt |> DateTime.to_time() |> Time.to_iso8601()
   end
 
-  # Un campus con un solo service time lo toma como predeterminado (si aún no tiene uno).
+  # A campus with a single service time takes it as default (if it has none yet).
   defp default_service_times(org) do
     by_campus =
       ServiceTime

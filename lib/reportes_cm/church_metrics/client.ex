@@ -1,6 +1,6 @@
 defmodule ReportesCm.ChurchMetrics.Client do
   @moduledoc """
-  Cliente de la API de Church Metrics. Sin reintentos: los reintentos son de Oban.
+  Church Metrics API client. No retries: retries belong to Oban.
 
   `creds` = `%{email:, api_key:}`.
   """
@@ -12,17 +12,17 @@ defmodule ReportesCm.ChurchMetrics.Client do
     service_times: "service_times.json"
   }
 
-  @doc "Lista completa de un recurso, siguiendo `Link rel=\"next\"`."
+  @doc "Full list of a resource, following `Link rel=\"next\"`."
   def list(creds, resource) when is_map_key(@resources, resource) do
-    # per_page alto: con páginas de 31, CM repite filas entre páginas (103 de 100 en service_times).
+    # High per_page: with pages of 31, CM repeats rows across pages (103 of 100 in service_times).
     url = @base <> Map.fetch!(@resources, resource) <> "?per_page=200"
 
     with {:ok, rows} <- fetch_pages(creds, url, []), do: {:ok, Enum.uniq_by(rows, & &1["id"])}
   end
 
   @doc """
-  Registros de una `week_reference` de CM (semana de 7 días anclada en la época de CM).
-  Sin filtro la API devuelve todo desde 2021, por eso se pide semana por semana.
+  Records of a CM `week_reference` (7-day week anchored on CM's epoch).
+  Without a filter the API returns everything since 2021, hence one week at a time.
   """
   def list_records(creds, week_reference) when is_integer(week_reference) do
     url = @base <> "records.json?per_page=200&week_reference=#{week_reference}"
@@ -33,7 +33,7 @@ defmodule ReportesCm.ChurchMetrics.Client do
     creds |> request(method: :post, url: @base <> "records.json", json: record) |> handle()
   end
 
-  @doc "Una nota por campus y horario: un segundo POST da 422 con el id de la existente."
+  @doc "One note per campus and time: a second POST gives 422 with the id of the existing one."
   def create_note(creds, note) when is_map(note) do
     creds |> request(method: :post, url: @base <> "notes.json", json: note) |> handle()
   end
@@ -48,7 +48,7 @@ defmodule ReportesCm.ChurchMetrics.Client do
     |> handle()
   end
 
-  @doc "Crea un campus o un service time (`POST /campuses.json`, `/service_times.json`)."
+  @doc "Creates a campus or a service time (`POST /campuses.json`, `/service_times.json`)."
   def create(creds, resource, body)
       when resource in [:campuses, :service_times] and is_map(body) do
     creds
@@ -56,7 +56,7 @@ defmodule ReportesCm.ChurchMetrics.Client do
     |> handle()
   end
 
-  @doc "Edita un campus o service time (`PUT /campuses/ID.json`)."
+  @doc "Edits a campus or service time (`PUT /campuses/ID.json`)."
   def update(creds, resource, id, body)
       when resource in [:campuses, :service_times] and is_integer(id) and is_map(body) do
     path = String.replace_suffix(Map.fetch!(@resources, resource), ".json", "/#{id}.json")
@@ -80,7 +80,7 @@ defmodule ReportesCm.ChurchMetrics.Client do
     end
   end
 
-  # Solo se sigue un `next` del mismo host, para no mandar las credenciales a otro lado.
+  # Only a `next` on the same host is followed, so credentials are not sent elsewhere.
   defp next_url({:ok, resp}) do
     with [link | _] <- Req.Response.get_header(resp, "link"),
          [_, url] <- Regex.run(~r/<([^>]+)>\s*;\s*rel=["']next["']/, link),

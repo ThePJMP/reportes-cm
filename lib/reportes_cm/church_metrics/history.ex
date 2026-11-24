@@ -1,11 +1,11 @@
 defmodule ReportesCm.ChurchMetrics.History do
   @moduledoc """
-  Copia local del historial de registros de Church Metrics.
+  Local copy of the Church Metrics record history.
 
-  CM agrupa los registros en `week_reference`: semanas lunes–domingo (UTC) numeradas desde
-  su época (2696 = semana del lunes 2021-09-06; verificado contra los registros reales). Se pide semana por
-  semana porque sin filtro la API devuelve todo desde 2021. Es idempotente:
-  repetir el sync actualiza por `cm_id`.
+  CM groups records into `week_reference`: Monday–Sunday weeks (UTC) numbered from
+  its epoch (2696 = week of Monday 2021-09-06; verified against real records). Requested week by
+  week because without a filter the API returns everything since 2021. Idempotent:
+  repeating the sync updates by `cm_id`.
   """
   alias ReportesCm.ChurchMetrics.Client
   alias ReportesCm.Reports.CmRecord
@@ -13,16 +13,16 @@ defmodule ReportesCm.ChurchMetrics.History do
   @epoch_week 2696
   @epoch_date ~D[2021-09-06]
 
-  @doc "`week_reference` de CM que contiene `date`."
+  @doc "CM `week_reference` that contains `date`."
   def week_reference(%Date{} = date), do: @epoch_week + div(Date.diff(date, @epoch_date), 7)
 
   # El historial anterior no interesa: solo se importa desde esta fecha.
   @since ~D[2026-06-07]
 
-  @doc "Inicio para un sync corto: las últimas 4 semanas (lo que cambia tras un reporte)."
+  @doc "Start for a short sync: the last 4 weeks (what changes after a report)."
   def recent, do: Date.add(Date.utc_today(), -28)
 
-  @doc "Trae y guarda los registros desde `since` hasta hoy. `{:ok, n_registros}`."
+  @doc "Fetches and stores records from `since` until today. `{:ok, n_records}`."
   def sync(org, since \\ @since, today \\ Date.utc_today()) do
     org = Ash.load!(org, [:cm_api_key], authorize?: false)
     creds = %{email: org.cm_email, api_key: org.cm_api_key}
@@ -46,7 +46,7 @@ defmodule ReportesCm.ChurchMetrics.History do
     Ash.bulk_create(inputs, CmRecord, :upsert, authorize?: false, return_errors?: true)
   end
 
-  # Registros sin campus o categoría (no deberían existir) se omiten en vez de abortar el sync.
+  # Records without a campus or category (should not exist) are skipped instead of aborting the sync.
   defp attrs(
          %{"id" => id, "campus" => %{"id" => campus}, "category" => %{"id" => category}} = r,
          org

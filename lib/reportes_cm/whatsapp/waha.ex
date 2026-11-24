@@ -1,7 +1,7 @@
 defmodule ReportesCm.WhatsApp.Waha do
-  @moduledoc "Cliente de WAHA para contestar en el grupo. Sin reintentos: son de Oban."
+  @moduledoc "WAHA client for replying in the group. No retries: those belong to Oban."
 
-  @doc "Sesiones de WAHA (`GET /api/sessions`) → `{:ok, [nombre]}`. Pide permiso de sesiones en la clave."
+  @doc "WAHA sessions (`GET /api/sessions`) → `{:ok, [name]}`. Needs sessions permission on the key."
   def list_sessions(creds) do
     with {:ok, body} <- get(creds, "/api/sessions") do
       {:ok, for(%{"name" => name} <- List.wrap(body), do: name)}
@@ -9,10 +9,10 @@ defmodule ReportesCm.WhatsApp.Waha do
   end
 
   @doc """
-  Grupos **vigentes** de una sesión → `{:ok, [%{id, name}]}`. Los nombres salen de
-  `chats/overview` (en NOWEB `GET /groups` no trae nombres) y se cruzan con
-  `GET /groups`, la lista en vivo: el almacén de chats conserva grupos de los que ya
-  saliste o te sacaron.
+  **Current** groups of a session → `{:ok, [%{id, name}]}`. Names come from
+  `chats/overview` (in NOWEB `GET /groups` has no names) and are cross-checked with
+  `GET /groups`, the live list: the chat store keeps groups you have already
+  left or been removed from.
   """
   def list_groups(creds, session) do
     base = "/api/#{URI.encode_www_form(session)}"
@@ -47,8 +47,8 @@ defmodule ReportesCm.WhatsApp.Waha do
   defp group_id(_), do: nil
 
   @doc """
-  Teléfono (solo dígitos) de un chat privado. `@c.us` ya lo trae; `@lid` es un id
-  anónimo y WAHA lo resuelve en `GET /lids/{lid}`. → `{:ok, "5219981234567"}` | `:error`.
+  Phone (digits only) of a private chat. `@c.us` already carries it; `@lid` is an
+  anonymous id and WAHA resolves it at `GET /lids/{lid}`. → `{:ok, "5219981234567"}` | `:error`.
   """
   def phone(org, chat_id) when is_binary(chat_id) do
     case String.split(chat_id, "@") do
@@ -96,10 +96,10 @@ defmodule ReportesCm.WhatsApp.Waha do
   defp message(_), do: nil
 
   @doc """
-  Registra en la sesión el webhook hacia `url` (evento `message`, firma HMAC con
-  `secret`). Conserva el resto de la configuración y los demás webhooks.
-  **WAHA reinicia la sesión al cambiar su configuración.** Pide permiso de control
-  de sesión en la llave.
+  Registers the webhook to `url` on the session (`message` event, HMAC signature with
+  `secret`). Keeps the rest of the configuration and the other webhooks.
+  **WAHA restarts the session when its configuration changes.** Needs session-control
+  permission on the key.
   """
   def configure_webhook(%{waha_session: session} = org, url, secret) do
     path = "/api/sessions/#{URI.encode_www_form(session)}"
@@ -109,7 +109,7 @@ defmodule ReportesCm.WhatsApp.Waha do
       ours = %{"url" => url, "events" => ["message"], "hmac" => %{"key" => secret}}
       current = config["webhooks"] || []
 
-      # Ya está igual: no se toca (el PUT reinicia la sesión y pide más permisos).
+      # Already the same: left alone (the PUT restarts the session and needs more permissions).
       if Enum.any?(current, &same_webhook?(&1, url, secret)) do
         {:ok, :unchanged}
       else
@@ -144,8 +144,8 @@ defmodule ReportesCm.WhatsApp.Waha do
   end
 
   @doc """
-  Descarga un archivo que WAHA ya tiene (`media.url`). La URL trae el host que ve WAHA
-  por dentro; se usa solo su ruta contra `waha_url`. → `{:ok, binary}` | `{:error, reason}`.
+  Downloads a file WAHA already has (`media.url`). The URL carries the host WAHA sees
+  internally; only its path is used against `waha_url`. → `{:ok, binary}` | `{:error, reason}`.
   """
   def download(org, url) do
     path = URI.parse(url).path || ""
@@ -157,7 +157,7 @@ defmodule ReportesCm.WhatsApp.Waha do
     end
   end
 
-  @doc "Manda una imagen (con pie de foto) a `chat_id`. → `{:ok, body}` | `{:error, reason}`."
+  @doc "Sends an image (with caption) to `chat_id`. → `{:ok, body}` | `{:error, reason}`."
   def send_image(org, chat_id, data, mimetype, caption) do
     json = %{
       session: org.waha_session,

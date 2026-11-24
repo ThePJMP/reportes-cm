@@ -1,8 +1,8 @@
 defmodule ReportesCm.Setup.Settings do
   @moduledoc """
-  Ajustes de la instalación (una sola fila): llave y modelo de Anthropic.
-  La llave va cifrada (AshCloak) y solo un administrador puede leerla o cambiarla;
-  el código interno la lee con `authorize?: false` vía `current/0`.
+  Installation settings (a single row): Anthropic key and model.
+  The key is encrypted (AshCloak) and only an administrator can read or change it;
+  internal code reads it with `authorize?: false` via `current/0`.
   """
   use Ash.Resource,
     otp_app: :reportes_cm,
@@ -66,7 +66,7 @@ defmodule ReportesCm.Setup.Settings do
     end)
   end
 
-  @doc "Fila actual (uso interno, sin autorización) o `nil`."
+  @doc "Current row (internal use, unauthorized) or `nil`."
   def current do
     case Ash.read!(__MODULE__, authorize?: false) do
       [row | _] -> row
@@ -74,7 +74,7 @@ defmodule ReportesCm.Setup.Settings do
     end
   end
 
-  @doc "Guarda los ajustes (crea o actualiza la única fila). Una llave vacía conserva la actual."
+  @doc "Saves the settings (creates or updates the single row). A blank key keeps the current one."
   def save(params, actor) do
     params =
       Map.reject(params, fn {k, v} ->
