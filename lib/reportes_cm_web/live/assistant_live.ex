@@ -83,6 +83,30 @@ defmodule ReportesCmWeb.AssistantLive do
   defp error_text({:anthropic, :no_api_key}), do: gettext("The assistant isn't configured yet.")
   defp error_text(_), do: gettext("I couldn't answer right now. Please try again in a moment.")
 
+  # Minimal markdown (bold, `code`, "- " bullets). Built from escaped HEEx parts, never raw HTML,
+  # because the answer can echo third-party report text.
+  defp lines(content) do
+    for line <- String.split(content, "\n"), String.trim(line) != "" do
+      {bullet?, text} =
+        case Regex.run(~r/^\s*[-*]\s+(.*)$/, line) do
+          [_, rest] -> {true, rest}
+          nil -> {false, String.trim(line)}
+        end
+
+      parts =
+        for chunk <- Regex.split(~r/\*\*.+?\*\*|`.+?`/, text, include_captures: true),
+            chunk != "" do
+          cond do
+            String.match?(chunk, ~r/^\*\*.+\*\*$/) -> {:bold, String.slice(chunk, 2..-3//1)}
+            String.match?(chunk, ~r/^`.+`$/) -> {:code, String.slice(chunk, 1..-2//1)}
+            true -> {:text, chunk}
+          end
+        end
+
+      %{bullet?: bullet?, parts: parts}
+    end
+  end
+
   @impl true
   def render(assigns) do
     ~H"""
@@ -105,14 +129,30 @@ defmodule ReportesCmWeb.AssistantLive do
           :for={{id, m} <- @streams.messages}
           id={id}
           class={[
-            "max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm",
+            "max-w-[85%] rounded-2xl px-4 py-2.5 text-sm",
             if(m.role == :user,
-              do: "ml-auto bg-primary text-primary-content",
-              else: "border border-base-300 bg-base-100"
+              do: "ml-auto whitespace-pre-wrap bg-primary text-primary-content",
+              else: "space-y-1.5 border border-base-300 bg-base-100"
             )
           ]}
         >
-          {m.content}
+          <%= if m.role == :user do %>
+            {m.content}
+          <% else %>
+            <p :for={line <- lines(m.content)} class={line.bullet? && "pl-4 -indent-3"}>
+              <span :if={line.bullet?}>• </span>
+              <%= for part <- line.parts do %>
+                <%= case part do %>
+                  <% {:bold, t} -> %>
+                    <strong>{t}</strong>
+                  <% {:code, t} -> %>
+                    <code class="rounded bg-base-200 px-1 text-xs">{t}</code>
+                  <% {:text, t} -> %>
+                    {t}
+                <% end %>
+              <% end %>
+            </p>
+          <% end %>
         </div>
       </div>
 
