@@ -34,7 +34,7 @@ defmodule ReportesCm.Reports.Workers.WeeklySummary do
   end
 
   defp send_summary(org, at) do
-    with {:ok, _} <- History.sync(org),
+    with {:ok, _} <- History.sync(org, History.recent()),
          text when is_binary(text) <-
            WeeklySummary.build(org, DateTime.to_date(DateTime.shift_zone!(at, org.timezone))),
          {:ok, _} <- Waha.send_text(org, org.report_chat_id, text, nil) do

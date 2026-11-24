@@ -45,9 +45,13 @@ defmodule ReportesCm.Reports.Workers.ForwardPhotos do
   end
 
   defp report_for(org, photo) do
+    from = DateTime.add(photo.received_at, -@window)
+    to = DateTime.add(photo.received_at, @window)
+
     Report
     |> Ash.Query.filter(
-      organization_id == ^org.id and chat_id == ^photo.chat_id and status == :posted
+      organization_id == ^org.id and chat_id == ^photo.chat_id and status == :posted and
+        received_at >= ^from and received_at <= ^to
     )
     |> Ash.Query.load(:records)
     |> Ash.read!(authorize?: false)

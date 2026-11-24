@@ -19,6 +19,9 @@ defmodule ReportesCm.ChurchMetrics.History do
   # El historial anterior no interesa: solo se importa desde esta fecha.
   @since ~D[2026-06-07]
 
+  @doc "Inicio para un sync corto: las últimas 4 semanas (lo que cambia tras un reporte)."
+  def recent, do: Date.add(Date.utc_today(), -28)
+
   @doc "Trae y guarda los registros desde `since` hasta hoy. `{:ok, n_registros}`."
   def sync(org, since \\ @since, today \\ Date.utc_today()) do
     org = Ash.load!(org, [:cm_api_key], authorize?: false)
