@@ -8,7 +8,7 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
   require Logger
 
   alias ReportesCm.ChurchMetrics.Client
-  alias ReportesCm.Reports.{Mapping, Reply, Report}
+  alias ReportesCm.Reports.{Checks, Mapping, Reply, Report}
   alias ReportesCm.Setup.Leaders
   alias ReportesCm.WhatsApp.Waha
 
@@ -112,7 +112,12 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
         campus: Enum.find(mapping.campuses, &(&1.cm_id == campus_cm_id)),
         date: date,
         values: Map.new(records, &{&1.category_cm_id, &1.value}),
-        correction?: correction?
+        correction?: correction?,
+        previous:
+          if(correction?,
+            do: Checks.previous_values(report.organization, report.id, campus_cm_id, date),
+            else: %{}
+          )
       }
 
       send_text(report, report.chat_id, Reply.captured(resolution, mapping), report.message_id)

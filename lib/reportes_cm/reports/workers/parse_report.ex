@@ -10,6 +10,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
   require Logger
 
   alias ReportesCm.Reports.{
+    Checks,
     Extractor,
     Learning,
     Limits,
@@ -74,7 +75,8 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
              extraction,
              mapping,
              report.received_at,
-             own_campuses(report, mapping)
+             own_campuses(report, mapping),
+             &Checks.prior_date(org, report.chat_id, &1)
            ) do
         :ignore -> update(report, Map.put(attrs, :status, :ignored))
         results -> handle_results(report, org, attrs, results)

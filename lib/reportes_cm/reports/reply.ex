@@ -4,15 +4,35 @@ defmodule ReportesCm.Reports.Reply do
   @days ~w(lunes martes miércoles jueves viernes sábado domingo)
   @months ~w(enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre)
 
-  def captured(%{campus: campus, date: date, values: values, correction?: correction?}, mapping) do
+  # `previous`: lo ya publicado para ese campus y fecha; en una corrección se muestra «antes → ahora».
+  def captured(
+        %{campus: campus, date: date, values: values, correction?: correction?} = res,
+        mapping
+      ) do
+    previous = Map.get(res, :previous, %{})
+
     parts =
-      for c <- mapping.categories, n = values[c.cm_id], n not in [nil, 0], do: "#{c.name} #{n}"
+      for c <- mapping.categories,
+          n = values[c.cm_id],
+          show?(n, before(correction?, previous, c)) do
+        change(c.name, before(correction?, previous, c), n)
+      end
 
     total = if correction?, do: [], else: ["Total #{values |> Map.values() |> Enum.sum()}"]
     icon = if correction?, do: "✏️", else: "✅"
 
     "#{icon} #{campus.name}, #{long_date(date)}\n" <> Enum.join(parts ++ total, " · ")
   end
+
+  defp before(true, previous, category), do: previous[category.cm_id]
+  defp before(false, _previous, _category), do: nil
+
+  # Un cero solo se muestra si cambia algo que ya estaba publicado.
+  defp show?(0, before), do: before not in [nil, 0]
+  defp show?(_n, _before), do: true
+
+  defp change(name, before, n) when before not in [nil, n], do: "#{name} #{before} → #{n}"
+  defp change(name, _before, n), do: "#{name} #{n}"
 
   @doc "Mensaje para el grupo: lo mismo que la confirmación, más quién reportó (solo nombre)."
   def group(resolution, mapping, reporter) do
@@ -43,6 +63,9 @@ defmodule ReportesCm.Reports.Reply do
     do:
       "Tu cuenta está asignada a #{Enum.map_join(own, ", ", &safe(&1.name))}. " <>
         "Un admin revisará si puedes reportar a otro campus."
+
+  defp reason(:no_prior_report, _),
+    do: "No encuentro un reporte tuyo reciente de ese grupo para corregir. Envíalo completo."
 
   defp reason(:total_mismatch, %{sum: sum, total: total}),
     do: "Los números no cuadran: sumé #{sum} pero el total dice #{total}. Corrígelo y reenvía."

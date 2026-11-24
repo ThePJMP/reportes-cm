@@ -341,10 +341,34 @@ defmodule ReportesCm.Reports.ResolverTest do
                Resolver.resolve(
                  extraction([group(%{"roles" => %{"joven" => 7}})], %{"is_correction" => true}),
                  mapping,
-                 @received_at
+                 @received_at,
+                 [],
+                 fn _ -> ~D[2026-11-20] end
                )
 
       assert values == %{ids.jovenes => 7}
+    end
+
+    test "a correction without a date takes the date of the last published report", %{
+      mapping: mapping
+    } do
+      assert [{:ok, %{date: ~D[2026-11-18]}}] =
+               Resolver.resolve(
+                 extraction([group(%{"roles" => %{"joven" => 7}})], %{"is_correction" => true}),
+                 mapping,
+                 @received_at,
+                 [],
+                 fn 518 -> ~D[2026-11-18] end
+               )
+    end
+
+    test "a correction with no previous report goes to review", %{mapping: mapping} do
+      assert [{:needs_review, %{reasons: [:no_prior_report]}}] =
+               Resolver.resolve(
+                 extraction([group(%{"roles" => %{"joven" => 7}})], %{"is_correction" => true}),
+                 mapping,
+                 @received_at
+               )
     end
   end
 end

@@ -13,24 +13,29 @@ defmodule ReportesCm.Reports.Resolver do
   # `own_campuses`: los campus del líder. Si el mensaje no nombra grupo, se usa el suyo
   # cuando tiene uno solo (con varios no se adivina: revisión). Si nombra un campus que
   # no es de los suyos, el reporte va a revisión (`:other_campus`).
-  @spec resolve(map(), %Mapping{}, DateTime.t(), [map()]) :: :ignore | [result()]
-  def resolve(extraction, mapping, at, own_campuses \\ [])
+  # `prior`: `fn campus_cm_id -> Date | nil` con la fecha del último reporte publicado; una
+  # corrección sin fecha se ata a él (sin reporte previo → revisión `:no_prior_report`).
+  @spec resolve(map(), %Mapping{}, DateTime.t(), [map()], (integer() -> Date.t() | nil)) ::
+          :ignore | [result()]
+  def resolve(extraction, mapping, at, own_campuses \\ [], prior \\ fn _ -> nil end)
 
   def resolve(
         %{"is_report" => true, "groups" => [_ | _] = groups} = extraction,
         mapping,
         at,
-        own_campuses
+        own_campuses,
+        prior
       ) do
     correction? = extraction["is_correction"] == true
-    Enum.map(groups, &resolve_group(&1, correction?, mapping, at, own_campuses))
+    Enum.map(groups, &resolve_group(&1, correction?, mapping, at, own_campuses, prior))
   end
 
-  def resolve(_extraction, _mapping, _at, _own_campuses), do: :ignore
+  def resolve(_extraction, _mapping, _at, _own_campuses, _prior), do: :ignore
 
-  defp resolve_group(group, correction?, mapping, received_at, own_campuses) do
+  defp resolve_group(group, correction?, mapping, received_at, own_campuses, prior) do
     campus = find_campus(group["group"], mapping, own_campuses)
     {date, date_ok?} = resolve_date(group["date"], mapping.timezone, received_at)
+    {date, no_prior?} = tie_to_prior(correction? and is_nil(group["date"]), campus, date, prior)
     {counts, unknown} = split_roles(group, mapping)
 
     by_category =
@@ -45,6 +50,7 @@ defmodule ReportesCm.Reports.Resolver do
         if(is_nil(campus), do: :unknown_group),
         if(other_campus?(campus, own_campuses), do: :other_campus),
         if(not date_ok?, do: :invalid_date),
+        if(no_prior?, do: :no_prior_report),
         if(unknown != [], do: :unknown_role),
         total_reason(total, sum)
       ]
@@ -72,6 +78,11 @@ defmodule ReportesCm.Reports.Resolver do
        }}
     end
   end
+
+  defp tie_to_prior(true, %{cm_id: cm_id}, date, prior),
+    do: if(prior_date = prior.(cm_id), do: {prior_date, false}, else: {date, true})
+
+  defp tie_to_prior(_, _campus, date, _prior), do: {date, false}
 
   defp other_campus?(nil, _own), do: false
   defp other_campus?(_campus, []), do: false
