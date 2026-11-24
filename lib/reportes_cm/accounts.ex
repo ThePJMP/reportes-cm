@@ -45,8 +45,7 @@ defmodule ReportesCm.Accounts do
       when is_binary(password) and byte_size(password) >= 8 and is_list(campus_ids) and
              role in [:admin, :coordinator, :viewer] do
     hashed = Bcrypt.hash_pwd_salt(password)
-    # `admin` column is still written until it is dropped.
-    flags = %{role: role, admin: role == :admin}
+    flags = %{role: role}
 
     case User |> Ash.Query.filter(email == ^email) |> Ash.read_one!(authorize?: false) do
       nil ->
