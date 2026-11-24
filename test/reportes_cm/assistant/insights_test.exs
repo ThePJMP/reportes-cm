@@ -93,6 +93,10 @@ defmodule ReportesCm.Assistant.InsightsTest do
       assert {:error, a} = Assistant.campus_health("Sur", actor: pastor)
       assert {:error, b} = Assistant.campus_health("Inventado", actor: pastor)
 
+      # Tipo que `ash_ai` sabe explicarle al modelo (no el UnknownError genérico).
+      assert %Ash.Error.Invalid{errors: [%Ash.Error.Action.InvalidArgument{}]} = a
+      assert %Ash.Error.Invalid{errors: [%Ash.Error.Action.InvalidArgument{}]} = b
+
       for e <- [a, b] do
         assert Exception.message(e) =~ "Campus no encontrado o sin acceso"
         refute Exception.message(e) =~ "Sur"

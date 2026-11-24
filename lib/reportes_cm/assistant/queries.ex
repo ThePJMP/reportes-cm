@@ -120,12 +120,16 @@ defmodule ReportesCm.Assistant.Queries do
      %{monday: ctx.monday, campuses: for({id, n} <- ctx.names, id not in net.captured, do: n)}}
   end
 
+  # Error que `ash_ai` serializa para el modelo (un string suelto llega como UnknownError genérico).
+  defp invalid(field, message),
+    do: Ash.Error.Action.InvalidArgument.exception(field: field, message: message)
+
   defp series_key(_ctx, nil), do: {:ok, :asistencia}
   defp series_key(_ctx, ""), do: {:ok, :asistencia}
 
   defp series_key(ctx, name) do
     case Enum.find(ctx.cats, &(String.downcase(&1.name) == String.downcase(name))) do
-      nil -> {:error, "Categoría no encontrada"}
+      nil -> {:error, invalid(:category, "Categoría no encontrada")}
       cat -> {:ok, cat.cm_id}
     end
   end
@@ -138,7 +142,7 @@ defmodule ReportesCm.Assistant.Queries do
         Enum.any?([c.name | c.aliases], &(String.downcase(&1) == wanted))
       end)
 
-    if match, do: {:ok, match.cm_id}, else: {:error, @not_found}
+    if match, do: {:ok, match.cm_id}, else: {:error, invalid(:campus, @not_found)}
   end
 
   defp summary(name, m) do
