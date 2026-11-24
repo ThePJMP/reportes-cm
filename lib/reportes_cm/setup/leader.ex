@@ -51,7 +51,7 @@ defmodule ReportesCm.Setup.Leader do
     attribute :notes, :string, public?: true
     attribute :phones, {:array, :string}, allow_nil?: false, default: [], public?: true
 
-    # Campus (ids de `campuses`) con los que puede reportar. Reemplaza a `campus_id`, que ya no se usa.
+    # Campus (ids de `campuses`) con los que puede reportar.
     attribute :campus_ids, {:array, :uuid}, allow_nil?: false, default: [], public?: true
 
     # Lo que el líder dijo al escribir por primera vez; el admin lo confirma al autorizar.
@@ -71,7 +71,5 @@ defmodule ReportesCm.Setup.Leader do
 
   relationships do
     belongs_to :organization, ReportesCm.Setup.Organization, allow_nil?: false
-    # En desuso: ver `campus_ids`. Se quita en una migración posterior.
-    belongs_to :campus, ReportesCm.Setup.Campus
   end
 end
