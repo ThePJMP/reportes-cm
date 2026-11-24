@@ -7,6 +7,7 @@ defmodule ReportesCm.Accounts.User.KeepActiveAdmin do
   so concurrent admin updates are serialized and the check sees committed state.
   """
   use Ash.Resource.Change
+  use Gettext, backend: ReportesCmWeb.Gettext
 
   require Ash.Query
 
@@ -30,7 +31,7 @@ defmodule ReportesCm.Accounts.User.KeepActiveAdmin do
       else
         Ash.Changeset.add_error(changeset,
           field: :role,
-          message: "debe quedar al menos un administrador activo"
+          message: gettext("At least one active admin must remain")
         )
       end
     end)
