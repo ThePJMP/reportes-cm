@@ -56,6 +56,22 @@ defmodule ReportesCm.Reports.ExtractorTest do
       assert roles_schema["additionalProperties"] == false
     end
 
+    test "notes and tags are accepted; a tag outside the list is rejected", %{mapping: mapping} do
+      %{text: text, extraction: extraction} = report(5)
+
+      group = fn extra ->
+        update_in(extraction, ["groups", Access.at(0)], &Map.merge(&1, extra))
+      end
+
+      stub_extraction(group.(%{"notes" => "Vino una visita", "tags" => ["visita"]}))
+
+      assert {:ok, %{"groups" => [%{"notes" => "Vino una visita"}]}, _} =
+               Extractor.extract(text, mapping)
+
+      stub_extraction(group.(%{"notes" => "x", "tags" => ["otra"]}))
+      assert {:error, :invalid_output} = Extractor.extract(text, mapping)
+    end
+
     test "another organization gets another schema" do
       mapping = %{
         demo_mapping()

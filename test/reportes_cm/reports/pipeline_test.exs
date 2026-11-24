@@ -35,7 +35,7 @@ defmodule ReportesCm.Reports.PipelineTest do
   end
 
   # Un texto que el parser determinista no reconoce, para ejercitar el camino de Claude.
-  defp free_form(text), do: text <> "\nBendiciones hermanos"
+  defp free_form(text), do: text <> "\nBendiciones, 3 pendientes"
 
   defp receive!(org, text) do
     {:ok, report} =

@@ -64,10 +64,19 @@ defmodule ReportesCm.Reports.ParserTest do
     assert group("SG 221\n1 líder")["group"] == "SG 221"
   end
 
+  test "las líneas sin cifras se guardan como nota, sin IA" do
+    assert {:ok, %{"groups" => [%{"notes" => "Hoy llovió mucho\nVino visita de otra iglesia"}]}} =
+             Parser.parse(
+               "SG 518\n2 líderes\nHoy llovió mucho\nVino visita de otra iglesia",
+               @mapping
+             )
+
+    assert {:ok, %{"groups" => [%{"notes" => nil}]}} = Parser.parse("SG 518\n2 líderes", @mapping)
+  end
+
   test "cae a Claude ante lo que no reconoce" do
     for text <- [
           "SG 518\n2 líderes\n3 apoyos",
-          "SG 518\n2 líderes\nHoy llovió mucho",
           "SG 518\nCJ 221\n2 líderes",
           "SG 518\n2 líderes\n3 líderes",
           "SG 518\ndos líderes",
