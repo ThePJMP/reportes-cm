@@ -1,5 +1,5 @@
 defmodule ReportesCm.Assistant.Usage do
-  @moduledoc "Consumo del asistente por usuario y día (preguntas y tokens), base de los topes de `Budget`."
+  @moduledoc "Assistant usage per user and day (questions and tokens), the basis of `Budget` limits."
   use Ash.Resource,
     otp_app: :reportes_cm,
     domain: ReportesCm.Assistant,
@@ -13,7 +13,7 @@ defmodule ReportesCm.Assistant.Usage do
   actions do
     defaults [:read]
 
-    # Crea la fila del día si no existe; no toca los contadores de una existente.
+    # Creates the day's row if missing; leaves an existing row's counters alone.
     create :touch do
       primary? true
       accept [:user_id, :day]

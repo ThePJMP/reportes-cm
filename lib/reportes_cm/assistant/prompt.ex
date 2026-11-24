@@ -1,5 +1,5 @@
 defmodule ReportesCm.Assistant.Prompt do
-  @moduledoc "Prompt de sistema del asistente: un solo agente con dos modos (cifras y cuidado pastoral)."
+  @moduledoc "Assistant system prompt: a single agent with two modes (figures and pastoral care)."
 
   require Ash.Query
 

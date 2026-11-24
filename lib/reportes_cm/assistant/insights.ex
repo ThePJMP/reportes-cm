@@ -1,5 +1,5 @@
 defmodule ReportesCm.Assistant.Insights do
-  @moduledoc "Recurso sin datos propios: acciones genéricas de lectura que envuelven `Metrics`."
+  @moduledoc "Resource with no data of its own: generic read actions that wrap `Metrics`."
   use Ash.Resource, otp_app: :reportes_cm, domain: ReportesCm.Assistant
 
   alias ReportesCm.Assistant.Queries
@@ -61,7 +61,7 @@ defmodule ReportesCm.Assistant.Insights do
     end
   end
 
-  # Sin actor no hay datos: error, no una respuesta vacía.
+  # No actor means no data: an error, not an empty answer.
   defp call(nil, _fun), do: {:error, "Se requiere un usuario autenticado"}
   defp call(actor, fun), do: fun.(actor)
 end
