@@ -212,6 +212,14 @@ defmodule ReportesCm.Accounts.User do
     # Only changed from trusted code (mix reportes.admin), never from a form.
     attribute :admin, :boolean, allow_nil?: false, default: false
 
+    attribute :role, :atom,
+      allow_nil?: false,
+      default: :viewer,
+      public?: false,
+      constraints: [one_of: [:admin, :coordinator, :viewer]]
+
+    attribute :active, :boolean, allow_nil?: false, default: true, public?: false
+
     # Campuses (ids from `campuses`) a pastor can see; empty = none. Like `admin`, trusted code only.
     attribute :campus_ids, {:array, :uuid}, allow_nil?: false, default: []
   end
