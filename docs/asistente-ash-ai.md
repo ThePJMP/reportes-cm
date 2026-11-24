@@ -1,84 +1,84 @@
-# Asistente conversacional con ash_ai — análisis
+# Conversational assistant with ash_ai — analysis
 
-Estado: análisis, nada implementado. Lo marcado (*no verificado*) viene de mi conocimiento
-de ash_ai, no de leer su código ni probarlo aquí.
+Status: analysis, nothing implemented. Items marked (*unverified*) come from my knowledge
+of ash_ai, not from reading its code or testing it here.
 
-## Hallazgos del código que condicionan todo
+## Findings in the code that condition everything
 
-1. **Casi no hay políticas.** Solo `Settings`, `User` y `Token` tienen `Ash.Policy.Authorizer`.
-   `Campus`, `Leader`, `Report`, `CmRecord`, `Category`, etc. no tienen, y el código las lee
-   con `authorize?: false` (p. ej. `AdminSummary`). ash_ai ejecuta las herramientas con un
-   actor y respeta políticas; sin políticas, "exponer una acción" = darle al LLM lectura
-   total. Hay que escribir políticas antes de exponer nada.
-2. **Las métricas no son acciones Ash.** `Metrics` son funciones puras sobre `CmRecord`. Para
-   que sean herramientas hay que envolverlas en acciones genéricas (`action :x, :map`).
-   El modelo no debe calcular salud/tendencia: debe llamar a `Metrics`, que ya tiene los
-   umbrales del reporte de Church Metrics.
-3. **Hay datos personales sensibles.** `Report` trae texto libre de líderes y `chat_ids`
-   de WhatsApp; `Leader` trae nombres y chats. Lo que se exponga viaja a Anthropic.
-4. **Ya existe un patrón de privacidad**: el `Extractor` envía solo el texto y los nombres
-   del mapeo. El asistente debe conservar esa regla (solo agregados por defecto).
+1. **There are almost no policies.** Only `Settings`, `User` and `Token` have an
+   `Ash.Policy.Authorizer`. `Campus`, `Leader`, `Report`, `CmRecord`, `Category`, etc. do not,
+   and the code reads them with `authorize?: false` (e.g. `AdminSummary`). ash_ai runs tools
+   with an actor and respects policies; without policies, "exposing an action" = giving the
+   LLM full read access. Policies must be written before exposing anything.
+2. **Metrics are not Ash actions.** `Metrics` are pure functions over `CmRecord`. To make
+   them tools they must be wrapped in generic actions (`action :x, :map`).
+   The model must not compute health/trend: it must call `Metrics`, which already has the
+   thresholds from Church Metrics' report.
+3. **There is sensitive personal data.** `Report` holds leaders' free text and WhatsApp
+   `chat_ids`; `Leader` holds names and chats. Whatever is exposed travels to Anthropic.
+4. **A privacy pattern already exists**: the `Extractor` sends only the text and the
+   mapping names. The assistant must keep that rule (aggregates only by default).
 
-## Los dos agentes
+## The two agents
 
-| | Pastoral | Datos |
+| | Pastoral | Data |
 |---|---|---|
-| Pregunta típica | "¿Cómo va el campus Norte? ¿A quién debería llamar?" | "Asistencia de las últimas 12 semanas por campus", "¿cuál cae más?" |
-| Salida | Lenguaje cálido, prioridades de cuidado, sin cifras crudas innecesarias | Números exactos, tablas, ventanas y supuestos explícitos |
-| Herramientas | Salud por campus, campus con caída sostenida, semanas sin reporte, líderes sin reportar | Serie semanal por campus/categoría, red en una semana, comparación de periodos |
-| Datos personales | Nombre del líder sí (rol de cuidado), nunca el texto crudo de reportes | Nunca; solo agregados |
-| Modelo sugerido | Sonnet (conversación) | Sonnet o menor; el trabajo duro lo hace `Metrics` |
+| Typical question | "How is the Norte campus doing? Whom should I call?" | "Attendance for the last 12 weeks by campus", "which one is dropping most?" |
+| Output | Warm language, care priorities, no unnecessary raw figures | Exact numbers, tables, explicit windows and assumptions |
+| Tools | Health per campus, campuses with sustained decline, weeks without reports, leaders not reporting | Weekly series per campus/category, network in a week, period comparison |
+| Personal data | Leader name yes (care role), never the raw report text | Never; aggregates only |
+| Suggested model | Sonnet (conversation) | Sonnet or smaller; `Metrics` does the hard work |
 
-Diseño recomendado: **un solo punto de entrada (router) y dos conjuntos de herramientas**,
-no dos chats separados. El router decide si la pregunta es de cuidado o de cifras, y el
-agente pastoral puede pedir al de datos (como herramienta) las cifras que necesite. Así el
-agente de datos es la única fuente de números y el pastoral no los inventa.
+Recommended design: **a single entry point (router) and two tool sets**, not two separate
+chats. The router decides whether the question is about care or figures, and the pastoral
+agent can ask the data one (as a tool) for the figures it needs. That way the data agent
+is the only source of numbers and the pastoral one does not invent them.
 
-## Cómo encaja ash_ai (*no verificado*)
+## How ash_ai fits (*unverified*)
 
-- Herramientas: bloque `tools` en el dominio apuntando a acciones concretas; ash_ai las
-  expone al LLM con el esquema de la acción y pasa el actor.
-- Chat: se monta sobre LangChain; hay que persistir conversaciones (recurso `Conversation`
-  y `Message`) y mostrarlo en un LiveView.
-- Conflicto con el código actual: `AI.Anthropic` es un cliente propio con llave en BD,
-  modelos validados, caché de prompt y sin reintentos (los hace Oban). El asistente
-  interactivo necesita streaming y bucle de herramientas; la opción de menor riesgo es
-  **dejar el extractor como está** y usar ash_ai/LangChain solo para el asistente
-  (dos caminos de IA en el proyecto, a propósito).
-- Hay que verificar que LangChain permita usar la llave guardada en `Setup.Settings`
-  (hoy es write-only y viene de la BD).
+- Tools: a `tools` block in the domain pointing at specific actions; ash_ai exposes them
+  to the LLM with the action's schema and passes the actor.
+- Chat: built on LangChain; conversations must be persisted (`Conversation` and `Message`
+  resources) and shown in a LiveView.
+- Conflict with the current code: `AI.Anthropic` is a custom client with the key in the DB,
+  validated models, prompt caching and no retries (Oban does them). The interactive
+  assistant needs streaming and a tool loop; the lowest-risk option is to
+  **leave the extractor as is** and use ash_ai/LangChain only for the assistant
+  (two AI paths in the project, on purpose).
+- Verify that LangChain can use the key stored in `Setup.Settings`
+  (today it is write-only and comes from the DB).
 
-## Seguridad (lo más importante)
+## Security (the most important)
 
-- Solo lectura. Ninguna herramienta que cree, autorice, revoque o edite (`authorize_leader`,
-  `revoke_leader`, etc. quedan fuera).
-- Actor = usuario admin autenticado; políticas explícitas por recurso; no `authorize?: false`.
-- Límite de filas y de ventana por herramienta (como ya hace "Consultas acotadas").
-- Registrar cada llamada de herramienta (quién preguntó, qué herramienta, argumentos).
-- Control de costo: tope de iteraciones del bucle de herramientas y de tokens por mensaje.
-- Prompt injection: el texto de reportes es contenido de terceros; no se le entrega al
-  asistente (o se entrega marcado como dato, nunca como instrucción).
+- Read-only. No tool that creates, authorizes, revokes or edits (`authorize_leader`,
+  `revoke_leader`, etc. are out).
+- Actor = authenticated admin user; explicit policies per resource; no `authorize?: false`.
+- Row and window limits per tool (as "bounded queries" already does).
+- Log every tool call (who asked, which tool, arguments).
+- Cost control: cap on tool-loop iterations and on tokens per message.
+- Prompt injection: report text is third-party content; it is not given to the
+  assistant (or it is given marked as data, never as instruction).
 
-## Plan por fases
+## Phased plan
 
-1. **Políticas** en los recursos de lectura (`Campus`, `CmRecord`, `Category`, `Leader`).
-   Sin esto, no seguir. Pruebas de que un no-admin no lee nada.
-2. **Acciones genéricas de lectura** que envuelven `Metrics` (salud por campus, serie
-   semanal, red en una semana, campus en caída sostenida). Pruebas con datos del `Demo`.
-3. **Agente de datos** solo con esas herramientas, en `iex` (`AshAi.iex_chat`, *no
-   verificado*) para validar respuestas contra `Metrics` directamente.
-4. **Agente pastoral** como capa encima, con la regla de no ver texto de reportes.
-5. **LiveView** admin con conversaciones persistidas, streaming y tope de costo.
+1. **Policies** on the read resources (`Campus`, `CmRecord`, `Category`, `Leader`).
+   Without this, do not continue. Tests that a non-admin reads nothing.
+2. **Generic read actions** wrapping `Metrics` (health per campus, weekly series,
+   network in a week, campuses in sustained decline). Tests with `Demo` data.
+3. **Data agent** with only those tools, in `iex` (`AshAi.iex_chat`, *unverified*) to
+   validate answers against `Metrics` directly.
+4. **Pastoral agent** as a layer on top, with the rule of not seeing report text.
+5. Admin **LiveView** with persisted conversations, streaming and a cost cap.
 
-## Decisiones que necesito de ti
+## Decisions I need from you
 
-- ¿Quién usa el asistente: solo admin, o también pastores/líderes de campus? (Cambia todo
-  el modelo de políticas: un pastor de campus solo debe ver su campus.)
-- ¿Puede el agente pastoral ver el texto de los reportes o solo métricas?
-- ¿Aceptas dos caminos de IA (extractor propio + asistente con ash_ai)?
-- ¿Presupuesto mensual de tokens para el asistente?
+- Who uses the assistant: admin only, or also campus pastors/leaders? (It changes the
+  whole policy model: a campus pastor should only see their campus.)
+- Can the pastoral agent see report text or only metrics?
+- Do you accept two AI paths (own extractor + ash_ai assistant)?
+- Monthly token budget for the assistant?
 
-## Veredicto
+## Verdict
 
-Ahora sí tiene sentido adoptar ash_ai, pero el trabajo real no es ash_ai: es la fase 1
-(políticas) y la fase 2 (acciones sobre `Metrics`). ash_ai es la parte pequeña.
+Adopting ash_ai now makes sense, but the real work is not ash_ai: it is phase 1
+(policies) and phase 2 (actions over `Metrics`). ash_ai is the small part.

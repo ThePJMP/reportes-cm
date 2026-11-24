@@ -1,111 +1,112 @@
-# Handoff — implementar el núcleo (rama `feat/nucleo`)
+# Handoff — implementing the core (branch `feat/nucleo`)
 
-Contexto: `PLAN.md`. Los tests T1–T7 ya están escritos y en rojo; **el trabajo es
-hacerlos pasar sin cambiar lo que prueban** (si un test tiene un error real, se
-corrige y se explica en el commit). Reportes reales: `test/fixtures/reportes_reales.md`.
+Context: `PLAN.md`. Tests T1–T7 are already written and red; **the job is to make them
+pass without changing what they test** (if a test has a real error, fix it and explain
+it in the commit). Real reports: `test/fixtures/reportes_reales.md`.
 
-## Decisiones tomadas
-- Una llave y un modelo de Anthropic por instalación, no por organización. Viven en BD
-  (`Setup.Settings`, una fila; llave cifrada con AshCloak) y los sube un admin desde la UI.
-  `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` son un override opcional por entorno (tienen prioridad).
-- Admin = `User.admin`. El registro público está cerrado; el primero se crea en el
-  asistente `/admin/onboarding` (o con `ADMIN_PASSWORD=... mix reportes.admin EMAIL`).
-- La organización se identifica por `waha_session` (único).
-- Categorías en 0 se envían a Church Metrics; la respuesta del bot no las muestra.
-- «El modelo propone, el código decide»: Claude solo extrae conteos por rol;
-  `Resolver` (puro) mapea, suma, verifica el total y decide.
-- HTTP siempre con `Req`; cada cliente lee `req_options` de su config
-  (`config/test.exs` ya pone los stubs de `Req.Test`). Sin reintentos en los
-  clientes: los reintentos son de Oban.
+## Decisions made
+- One Anthropic key and model per installation, not per organization. They live in the DB
+  (`Setup.Settings`, a single row; key encrypted with AshCloak) and an admin sets them from the UI.
+  `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` are an optional per-environment override (they take priority).
+- Admin = `User.admin`. Public sign-up is closed; the first one is created in the
+  `/admin/onboarding` wizard (or with `ADMIN_PASSWORD=... mix reportes.admin EMAIL`).
+- The organization is identified by `waha_session` (unique).
+- Categories at 0 are sent to Church Metrics; the bot's reply does not show them.
+- "The model proposes, the code decides": Claude only extracts counts per role;
+  `Resolver` (pure) maps, sums, checks the total and decides.
+- HTTP always with `Req`; each client reads `req_options` from its config
+  (`config/test.exs` already sets the `Req.Test` stubs). No retries in the
+  clients: retries belong to Oban.
 
-## Estado posterior (UI de administración)
-- `/admin/onboarding` (asistente), `/admin/organization`, `/admin/settings`, `/admin` (resumen), `/admin/leaders`, `/admin/review`, `/admin/config` (un solo LiveView, `MappingLive`, por `live_action`)
-  (roles, alias de campus y bandeja «Por resolver» que reprocesa reportes `:needs_review`).
-- `Waha.configure_webhook/3` no hace PUT si el webhook ya coincide; el PUT reinicia la sesión.
-- Errores HTTP de WAHA: `{:http, status, message}`.
+## Later state (admin UI)
+- `/admin/onboarding` (wizard), `/admin/organization`, `/admin/settings`, `/admin` (overview), `/admin/leaders`, `/admin/review`, `/admin/config` (a single LiveView, `MappingLive`, by `live_action`)
+  (roles, campus aliases and a "To resolve" inbox that reprocesses `:needs_review` reports).
+- `Waha.configure_webhook/3` does not PUT if the webhook already matches; the PUT restarts the session.
+- WAHA HTTP errors: `{:http, status, message}`.
+- UI language (en/es) is a per-organization setting; code, tests and docs are in English. Leader-facing WhatsApp text, AI prompts and report parsing stay in Spanish.
 
-## Contratos que esperan los tests
+## Contracts the tests expect
 
 ### `ReportesCm.ChurchMetrics.Client` (T1)
 - `list(creds, :campuses | :categories | :service_times)` → `{:ok, [map]}`,
-  sigue `Link rel="next"`. Base `https://churchmetrics.com/api/v1/`, rutas `.json`.
-- `create_record(creds, map)` → `{:ok, map}`; errores: `{:error, {:http, status, body}}`,
+  follows `Link rel="next"`. Base `https://churchmetrics.com/api/v1/`, `.json` routes.
+- `create_record(creds, map)` → `{:ok, map}`; errors: `{:error, {:http, status, body}}`,
   `{:error, :rate_limited}` (403), `{:error, :unauthorized}` (401).
 - `creds = %{email:, api_key:}`.
 
-### Dominio `ReportesCm.Setup` (Ash, agregar a `:ash_domains`)
+### Domain `ReportesCm.Setup` (Ash, add to `:ash_domains`)
 - `Organization`: name, timezone (IANA), cm_email, cm_api_key, waha_url,
-  waha_api_key, waha_session (único), waha_webhook_secret, report_chat_id
-  (grupo de SALIDA: el bot publica ahí el reporte formateado con fotos y el resumen
-  semanal; los líderes reportan al bot por privado).
-  Llaves cifradas con AshCloak (falta crear `ReportesCm.Vault`).
+  waha_api_key, waha_session (unique), waha_webhook_secret, report_chat_id
+  (OUTPUT group: the bot posts the formatted report with photos and the weekly
+  summary there; leaders report to the bot privately).
+  Keys encrypted with AshCloak (`ReportesCm.Vault` is still to be created).
 - `Campus`: organization_id, cm_id, name, cm_timezone, active, aliases
-  `{:array, :string}`, service_time_cm_id. Identidad (organization_id, cm_id).
+  `{:array, :string}`, service_time_cm_id. Identity (organization_id, cm_id).
 - `Category`: organization_id, cm_id, name, kind, format, active.
 - `ServiceTime`: organization_id, cm_id, campus_cm_id, day_of_week,
   time_of_day (string `"HH:MM:SS"`), cm_timezone, active.
 - `RoleMapping`: organization_id, key, label, synonyms `{:array, :string}`, category_id.
-- Code interface usado en tests: `create_organization!`, `upsert_category!`,
+- Code interface used in tests: `create_organization!`, `upsert_category!`,
   `upsert_service_time!`, `upsert_campus!`, `map_campus!(campus, %{aliases:, service_time_cm_id:})`,
   `create_role_mapping!`.
 
 ### `ReportesCm.ChurchMetrics.Sync.run(org)` (T2)
-- `{:ok, %{campuses: n, categories: n, service_times: n}}`; upsert por `cm_id`;
-  lo que ya no viene → `active: false`; no pisa `aliases`; campus con un solo
-  service time lo toma como default. Ante error de API no toca nada.
+- `{:ok, %{campuses: n, categories: n, service_times: n}}`; upsert by `cm_id`;
+  what no longer comes back → `active: false`; does not overwrite `aliases`; a campus with a single
+  service time takes it as default. On API error it touches nothing.
 
 ### `ReportesCm.WhatsApp.Webhook` (T3)
 - `verify(raw_body, signature_hex | nil, secret)` → `:ok | {:error, :invalid_signature}` (HMAC sha512).
 - `parse(event)` → `{:ok, %Webhook.Message{session, message_id, chat_id, sender, text, received_at}} | :ignore`.
-- Ruta `POST /webhooks/waha` (pipeline `:api`), necesita el **cuerpo crudo** (body
-  reader que lo guarde en `conn.assigns`). Header `x-webhook-hmac`. 401 si la firma
-  falla; 200 en todo lo demás (también si se ignora).
+- Route `POST /webhooks/waha` (`:api` pipeline), needs the **raw body** (a body
+  reader that stores it in `conn.assigns`). Header `x-webhook-hmac`. 401 if the signature
+  fails; 200 for everything else (also when ignored).
 
-### Dominio `ReportesCm.Reports`
-- `Report`: organization_id, message_id (único por org), chat_id, sender, text,
+### Domain `ReportesCm.Reports`
+- `Report`: organization_id, message_id (unique per org), chat_id, sender, text,
   received_at, status (`:received | :parsed | :posted | :needs_review | :ignored | :failed`),
   extraction (map), review (map), input_tokens, output_tokens.
 - `ReportRecord`: report_id, campus_cm_id, category_cm_id, service_time_cm_id,
   date, value, status (`:pending | :posted`), cm_record_id.
-- `Reports.receive_message(org, %Message{})` → `{:ok, report}`, idempotente por
-  message_id; encola `Workers.ParseReport` solo la primera vez.
+- `Reports.receive_message(org, %Message{})` → `{:ok, report}`, idempotent by
+  message_id; enqueues `Workers.ParseReport` only the first time.
 
 ### `ReportesCm.Reports.Mapping` (struct)
 `%Mapping{timezone, categories: [%{cm_id, name}], roles: [%{key, label, synonyms, category_cm_id}],
 campuses: [%{cm_id, name, aliases, service_time_cm_id, time_of_day, cm_timezone}]}`
-— se arma desde la BD de cada organización.
+— built from each organization's DB.
 
 ### `ReportesCm.Reports.Extractor.extract(text, mapping, opts \\ [])` (T4)
 - `{:ok, extraction_map, %{input_tokens, output_tokens}}`. Tool `record_report`,
-  `tool_choice` forzado; `roles` con `properties` = claves del mapeo y
-  `additionalProperties: false`. Campos por grupo: group, date (`YYYY-MM-DD` o nil),
-  roles, unknown_roles `[%{label, count}]`, total. Raíz: is_report, is_correction, groups.
-- Validación en código → `{:error, :invalid_output}`; sin tool_use → `{:error, :no_tool_use}`.
+  forced `tool_choice`; `roles` with `properties` = mapping keys and
+  `additionalProperties: false`. Per-group fields: group, date (`YYYY-MM-DD` or nil),
+  roles, unknown_roles `[%{label, count}]`, total. Root: is_report, is_correction, groups.
+- Validation in code → `{:error, :invalid_output}`; no tool_use → `{:error, :no_tool_use}`.
 
 ### `ReportesCm.Reports.Resolver.resolve(extraction, mapping, received_at)` (T5)
-- `:ignore` o lista de `{:ok, %{campus, date, values: %{category_cm_id => n}, total, correction?}}`
+- `:ignore` or a list of `{:ok, %{campus, date, values: %{category_cm_id => n}, total, correction?}}`
   / `{:needs_review, %{reasons, group, campus, sum, total, unknown_roles}}`.
-- Alias: normalizar (minúsculas, sin acentos, sin espacios ni puntuación); igualdad exacta.
-- Categorías no mencionadas → 0 (salvo en correcciones, que solo tocan lo mencionado). Con total, debe cuadrar.
-- Fecha: la del mensaje en la zona de la org; si viene en el texto, solo últimos 14 días.
+- Aliases: normalize (lowercase, no accents, no spaces or punctuation); exact equality.
+- Unmentioned categories → 0 (except in corrections, which only touch what is mentioned). With a total, it must add up.
+- Date: the message's, in the org's zone; if given in the text, only the last 14 days.
 
 ### `ReportesCm.Reports.Reply` (T7)
-- `captured(resolution, mapping)` y `needs_review(review)` → texto en español, sin teléfonos.
+- `captured(resolution, mapping)` and `needs_review(review)` → Spanish text, no phones.
 
 ### Workers (T6)
-- `ParseReport` (`%{"report_id"}`): extrae + resuelve; crea `ReportRecord` pendientes
-  y encola `PublishReport`; o `:needs_review` + respuesta; o `:ignored`. Error de
-  Claude → `{:error, _}` y el status sigue `:received`.
-- `PublishReport`: publica solo los pendientes; si todos quedan `:posted` → reporte
-  `:posted` y responde con `Waha.send_text`. `service_date_time` = fecha + hora del
-  service time con `Z`; `service_timezone` = zona de Church Metrics; `replaces: true`.
+- `ParseReport` (`%{"report_id"}`): extracts + resolves; creates pending `ReportRecord`s
+  and enqueues `PublishReport`; or `:needs_review` + reply; or `:ignored`. Claude error
+  → `{:error, _}` and the status stays `:received`.
+- `PublishReport`: publishes only the pending ones; if all end up `:posted` → report
+  `:posted` and replies with `Waha.send_text`. `service_date_time` = date + the service
+  time's hour with `Z`; `service_timezone` = Church Metrics zone; `replaces: true`.
 - `ReportesCm.WhatsApp.Waha.send_text(org, chat_id, text, reply_to)` →
-  `POST {waha_url}/api/sendText` con `X-Api-Key`.
+  `POST {waha_url}/api/sendText` with `X-Api-Key`.
 
-## Orden sugerido
-1. `Setup` + Vault + migraciones → T2 necesita la BD.
-2. `ChurchMetrics.Client` (T1) y `Sync` (T2).
-3. `Resolver` y `Reply` (puros, T5 y T7).
-4. `AI.Anthropic` + `Extractor` (T4). Luego `mix test --only live` con la llave real.
+## Suggested order
+1. `Setup` + Vault + migrations → T2 needs the DB.
+2. `ChurchMetrics.Client` (T1) and `Sync` (T2).
+3. `Resolver` and `Reply` (pure, T5 and T7).
+4. `AI.Anthropic` + `Extractor` (T4). Then `mix test --only live` with the real key.
 5. `Reports` + webhook + workers (T3, T6).
 6. `mix precommit`.
