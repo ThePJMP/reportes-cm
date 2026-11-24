@@ -32,6 +32,18 @@ defmodule ReportesCm.Assistant.Insights do
       end
     end
 
+    action :recent_reports, :map do
+      argument :campus, :string, allow_nil?: false
+      argument :limit, :integer, allow_nil?: false, constraints: [min: 1]
+
+      run fn input, ctx ->
+        call(
+          ctx.actor,
+          &Queries.recent_reports(&1, input.arguments.campus, input.arguments.limit)
+        )
+      end
+    end
+
     action :declining_campuses, :map do
       argument :week, :date
 

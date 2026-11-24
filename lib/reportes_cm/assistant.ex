@@ -37,6 +37,7 @@ defmodule ReportesCm.Assistant do
         action: :weekly_series,
         args: [:campus, :weeks, {:optional, :category}]
 
+      define :recent_reports, action: :recent_reports, args: [:campus, :limit]
       define :declining_campuses, action: :declining_campuses, args: [{:optional, :week}]
       define :missing_reports, action: :missing_reports, args: [{:optional, :week}]
     end
