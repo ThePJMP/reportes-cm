@@ -1,7 +1,7 @@
 defmodule ReportesCm.Reports.Workers.SyncHistory do
   @moduledoc """
-  Refleja el historial de Church Metrics en local. Corre una vez al día (cron) y
-  tras cada publicación del bot; el sync es idempotente.
+  Refleja el historial de Church Metrics en local. El cron diario lo trae completo;
+  tras cada publicación (`recent: true`) solo las últimas semanas. Es idempotente.
   """
   use Oban.Worker, queue: :default, max_attempts: 3, unique: [period: 300]
 
@@ -9,11 +9,13 @@ defmodule ReportesCm.Reports.Workers.SyncHistory do
   alias ReportesCm.Setup.Organization
 
   @impl Oban.Worker
-  def perform(%Oban.Job{}) do
+  def perform(%Oban.Job{args: args}) do
+    since = if args["recent"], do: History.recent(), else: nil
+
     errors =
       for org <- Ash.read!(Organization, authorize?: false),
           org.cm_email,
-          {:error, reason} <- [History.sync(org)],
+          {:error, reason} <- [if(since, do: History.sync(org, since), else: History.sync(org))],
           do: reason
 
     if errors == [], do: :ok, else: {:error, hd(errors)}

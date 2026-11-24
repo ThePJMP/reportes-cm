@@ -209,7 +209,14 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
     end
 
     categories = read.(Category)
-    weeks = Metrics.weekly(read.(CmRecord), categories, org.timezone)
+    since = DateTime.add(DateTime.utc_now(), -16 * 7 * 86_400)
+
+    records =
+      CmRecord
+      |> Ash.Query.filter(organization_id == ^org.id and service_at >= ^since)
+      |> Ash.read!(authorize?: false)
+
+    weeks = Metrics.weekly(records, categories, org.timezone)
 
     mondays =
       weeks

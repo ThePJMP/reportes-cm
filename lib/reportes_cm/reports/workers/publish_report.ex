@@ -97,7 +97,7 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
 
   defp finish(report, mapping) do
     report = Ash.update!(report, %{status: :posted}, authorize?: false)
-    Oban.insert!(ReportesCm.Reports.Workers.SyncHistory.new(%{}))
+    Oban.insert!(ReportesCm.Reports.Workers.SyncHistory.new(%{recent: true}))
 
     Oban.insert!(
       ReportesCm.Reports.Workers.StorePhoto.forward_job(report.organization, report.chat_id)
