@@ -13,7 +13,23 @@ defmodule ReportesCm.Assistant.Budget do
   def config(key), do: Keyword.get(config(), key)
 
   defp config do
-    Keyword.merge(@defaults, Application.get_env(:reportes_cm, __MODULE__, []))
+    @defaults
+    |> Keyword.merge(Application.get_env(:reportes_cm, __MODULE__, []))
+    |> Keyword.merge(from_settings())
+  end
+
+  # Limits set by the admin in the UI win over config/env.
+  defp from_settings do
+    case ReportesCm.Setup.Settings.current() do
+      nil ->
+        []
+
+      row ->
+        Enum.reject(
+          Map.take(row, [:global_monthly_tokens, :user_daily_questions]),
+          &is_nil(elem(&1, 1))
+        )
+    end
   end
 
   @doc "`:ok` o `{:error, :user_daily | :global_monthly}`."

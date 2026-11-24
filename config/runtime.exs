@@ -50,6 +50,19 @@ if model = System.get_env("ANTHROPIC_MODEL") do
   config :reportes_cm, ReportesCm.AI.Anthropic, model: model
 end
 
+# Assistant limits. Without ASSISTANT_MONTHLY_TOKENS the assistant is off.
+budget =
+  for {env, key} <- [
+        {"ASSISTANT_MONTHLY_TOKENS", :global_monthly_tokens},
+        {"ASSISTANT_DAILY_QUESTIONS", :user_daily_questions},
+        {"ASSISTANT_ITERATION_CAP", :iteration_cap},
+        {"ASSISTANT_QUESTION_INPUT_TOKENS", :question_input_tokens}
+      ],
+      value = System.get_env(env),
+      do: {key, String.to_integer(value)}
+
+if budget != [], do: config(:reportes_cm, ReportesCm.Assistant.Budget, budget)
+
 # Optional fallback: the regular key is set by the admin from the UI (DB, encrypted).
 anthropic_key = System.get_env("ANTHROPIC_API_KEY")
 
