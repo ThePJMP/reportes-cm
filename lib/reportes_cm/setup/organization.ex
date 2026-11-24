@@ -32,7 +32,10 @@ defmodule ReportesCm.Setup.Organization do
         :waha_session,
         :waha_webhook_secret,
         :report_chat_id,
-        :summary_day
+        :summary_day,
+        :correction_window_days,
+        :outlier_factor,
+        :outlier_min_weeks
       ]
     end
 
@@ -50,7 +53,10 @@ defmodule ReportesCm.Setup.Organization do
         :waha_session,
         :waha_webhook_secret,
         :report_chat_id,
-        :summary_day
+        :summary_day,
+        :correction_window_days,
+        :outlier_factor,
+        :outlier_min_weeks
       ]
     end
   end
@@ -70,6 +76,29 @@ defmodule ReportesCm.Setup.Organization do
 
     # Día del resumen semanal al grupo: 0 = domingo … 6 = sábado (como `ServiceTime`). Nulo = desactivado.
     attribute :summary_day, :integer, public?: true, constraints: [min: 0, max: 6]
+
+    # Ajustes de los reportes del bot (ver `ReportesCm.Reports.Checks`).
+    # Días hacia atrás para ligar una corrección al último reporte publicado.
+    attribute :correction_window_days, :integer,
+      allow_nil?: false,
+      default: 7,
+      public?: true,
+      constraints: [min: 1, max: 60]
+
+    # Un valor mayor que `outlier_factor` veces la mediana reciente pide confirmación.
+    attribute :outlier_factor, :integer,
+      allow_nil?: false,
+      default: 3,
+      public?: true,
+      constraints: [min: 2, max: 20]
+
+    # Semanas de historial mínimas del campus para aplicar esa comprobación.
+    attribute :outlier_min_weeks, :integer,
+      allow_nil?: false,
+      default: 4,
+      public?: true,
+      constraints: [min: 1, max: 52]
+
     timestamps()
   end
 

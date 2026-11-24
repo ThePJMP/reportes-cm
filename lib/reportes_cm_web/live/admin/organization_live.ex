@@ -12,11 +12,12 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
   alias ReportesCm.Setup.Organization
   alias ReportesCm.WhatsApp.Waha
 
-  @plain ~w(name timezone cm_email waha_url waha_session report_chat_id summary_day)
+  @plain ~w(name timezone cm_email waha_url waha_session report_chat_id summary_day
+    correction_window_days outlier_factor outlier_min_weeks)
   @days ~w(Domingo Lunes Martes Miércoles Jueves Viernes Sábado)
   @secret ~w(cm_api_key waha_api_key waha_webhook_secret)
   # Vacío = no tocar (la sesión se elige después; el nombre tiene valor por defecto).
-  @blank_nil ~w(name waha_session)
+  @blank_nil ~w(name waha_session correction_window_days outlier_factor outlier_min_weeks)
 
   @impl true
   def mount(_params, _session, socket), do: {:ok, load(socket)}
@@ -190,6 +191,27 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
             type="select"
             label="Día del resumen semanal en el grupo (8:00)"
             options={[{"Desactivado", ""} | Enum.with_index(days(), fn d, i -> {d, i} end)]}
+          />
+          <.input
+            field={@form[:correction_window_days]}
+            type="number"
+            min="1"
+            max="60"
+            label="Días para corregir un reporte ya publicado"
+          />
+          <.input
+            field={@form[:outlier_factor]}
+            type="number"
+            min="2"
+            max="20"
+            label="Pedir confirmación si una cifra supera N veces lo habitual del campus"
+          />
+          <.input
+            field={@form[:outlier_min_weeks]}
+            type="number"
+            min="1"
+            max="52"
+            label="Semanas de historial mínimas para esa comprobación"
           />
           <.input field={@form[:cm_email]} label="Correo de Church Metrics" />
           <.secret
