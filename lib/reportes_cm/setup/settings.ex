@@ -29,14 +29,14 @@ defmodule ReportesCm.Setup.Settings do
 
     create :create do
       primary? true
-      accept [:anthropic_api_key, :anthropic_model]
+      accept [:anthropic_api_key, :anthropic_model, :global_monthly_tokens, :user_daily_questions]
       change &__MODULE__.validate/2
     end
 
     update :update do
       primary? true
       require_atomic? false
-      accept [:anthropic_api_key, :anthropic_model]
+      accept [:anthropic_api_key, :anthropic_model, :global_monthly_tokens, :user_daily_questions]
       change &__MODULE__.validate/2
     end
   end
@@ -51,6 +51,8 @@ defmodule ReportesCm.Setup.Settings do
     uuid_primary_key :id
     attribute :anthropic_api_key, :string, sensitive?: true
     attribute :anthropic_model, :string, public?: true
+    attribute :global_monthly_tokens, :integer, public?: true, constraints: [min: 1]
+    attribute :user_daily_questions, :integer, public?: true, constraints: [min: 1]
     timestamps()
   end
 
@@ -80,6 +82,7 @@ defmodule ReportesCm.Setup.Settings do
       Map.reject(params, fn {k, v} ->
         k in [:anthropic_api_key, "anthropic_api_key"] and v in [nil, ""]
       end)
+      |> Map.new(fn {k, v} -> {k, if(v == "", do: nil, else: v)} end)
 
     case Ash.read!(__MODULE__, actor: actor) do
       [row | _] -> row |> Ash.Changeset.for_update(:update, params, actor: actor) |> Ash.update()

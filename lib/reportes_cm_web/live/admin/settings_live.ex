@@ -5,6 +5,7 @@ defmodule ReportesCmWeb.Admin.SettingsLive do
   on_mount {ReportesCmWeb.LiveUserAuth, :live_admin_required}
 
   alias ReportesCm.AI.Anthropic
+  alias ReportesCm.Assistant.Budget
   alias ReportesCm.Setup.Settings
 
   @impl true
@@ -13,7 +14,12 @@ defmodule ReportesCmWeb.Admin.SettingsLive do
   @impl true
   def handle_event("save", %{"settings" => params}, socket) do
     case Settings.save(
-           Map.take(params, ["anthropic_api_key", "anthropic_model"]),
+           Map.take(params, [
+             "anthropic_api_key",
+             "anthropic_model",
+             "global_monthly_tokens",
+             "user_daily_questions"
+           ]),
            socket.assigns.current_user
          ) do
       {:ok, _} ->
@@ -33,7 +39,12 @@ defmodule ReportesCmWeb.Admin.SettingsLive do
     |> assign(:models, Anthropic.supported_models())
     |> assign(
       :form,
-      to_form(%{"anthropic_model" => (row && row.anthropic_model) || Anthropic.model()},
+      to_form(
+        %{
+          "anthropic_model" => (row && row.anthropic_model) || Anthropic.model(),
+          "global_monthly_tokens" => Budget.config(:global_monthly_tokens),
+          "user_daily_questions" => Budget.config(:user_daily_questions)
+        },
         as: :settings
       )
     )
@@ -70,6 +81,18 @@ defmodule ReportesCmWeb.Admin.SettingsLive do
             type="select"
             label={gettext("Model")}
             options={@models}
+          />
+          <.input
+            field={@form[:global_monthly_tokens]}
+            type="number"
+            min="1"
+            label={gettext("Assistant: monthly token limit (empty = assistant off)")}
+          />
+          <.input
+            field={@form[:user_daily_questions]}
+            type="number"
+            min="1"
+            label={gettext("Assistant: questions per user per day")}
           />
           <button id="save-settings" type="submit" class="btn btn-primary">{gettext("Save")}</button>
         </.form>
