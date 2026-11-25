@@ -36,6 +36,8 @@ defmodule ReportesCm.Setup do
 
     resource ReportesCm.Setup.SynonymSuggestion
 
+    resource ReportesCm.Setup.LeaderIdentifier
+
     resource ReportesCm.Setup.Leader do
       define :request_leader, action: :request
       define :attach_leader_ids, action: :attach_ids
