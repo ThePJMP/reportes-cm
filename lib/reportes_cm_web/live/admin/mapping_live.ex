@@ -120,7 +120,11 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   end
 
   def handle_event("authorize_leader", %{"id" => id}, socket),
-    do: {:noreply, socket |> set_leader(id, fn l, _opts -> Leaders.authorize(l) end) |> load()}
+    do:
+      {:noreply,
+       socket
+       |> set_leader(id, fn l, _opts -> Leaders.authorize(l, socket.assigns.current_user) end)
+       |> load()}
 
   # No `load/1`: reloading the list would overwrite what is still being typed.
   def handle_event("save_leader", %{"leader_id" => id} = p, socket) do
@@ -144,12 +148,16 @@ defmodule ReportesCmWeb.Admin.MappingLive do
     source = Enum.find(leaders, &(&1.id == id))
     target = Enum.find(leaders, &(&1.id == target_id))
 
-    if source && target, do: Leaders.merge(source, target)
+    if source && target, do: Leaders.merge(source, target, socket.assigns.current_user)
     {:noreply, load(socket)}
   end
 
   def handle_event("revoke_leader", %{"id" => id}, socket),
-    do: {:noreply, socket |> set_leader(id, &Setup.revoke_leader!/2) |> load()}
+    do:
+      {:noreply,
+       socket
+       |> set_leader(id, fn l, _opts -> Leaders.revoke(l, socket.assigns.current_user) end)
+       |> load()}
 
   def handle_event("classify_category", %{"category_id" => id} = params, socket) do
     category = Enum.find(socket.assigns.categories, &(&1.id == id))
@@ -172,6 +180,11 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
     {:noreply, socket}
   end
+
+  defp event_label(:authorized), do: gettext("Authorized by an admin")
+  defp event_label(:revoked), do: gettext("Revoked by an admin")
+  defp event_label(:merged), do: gettext("Merged with another chat")
+  defp event_label(:auto_attached), do: gettext("Joined by phone")
 
   defp category_name(categories, key),
     do: Enum.find_value(categories, key, &(Mapping.category_key(&1.cm_id) == key && &1.name))
@@ -459,6 +472,16 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                     {gettext("Authorized")}
                   </span>
                   <span :if={l.status == :revoked} class="badge badge-ghost">{gettext("Revoked")}</span>
+                  <span
+                    :if={l.last_event_action}
+                    id={"leader-last-event-#{l.id}"}
+                    class="text-xs text-base-content/50"
+                  >
+                    {event_label(l.last_event_action)} · {Calendar.strftime(
+                      l.last_event_at,
+                      "%Y-%m-%d %H:%M"
+                    )}
+                  </span>
                 </span>
                 <button
                   :if={l.status in [:pending, :revoked]}
