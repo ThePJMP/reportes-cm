@@ -2,7 +2,8 @@ defmodule ReportesCm.Setup.SynonymSuggestion do
   @moduledoc """
   A name the system did not know: how a leader wrote a role the parser missed and
   Claude resolved ("liderer" → líder), or a category someone asked the assistant
-  about and it could not match (`category_key` nil). It stays pending until the admin
+  about and it could not match (`category_key` nil), or a campus name it could not match
+  (`kind` `:campus`; approving makes it an alias of the campus the admin picks). It stays pending until the admin
   approves it (it becomes a synonym of a category) or discards it. `count` = times seen.
   """
   use Ash.Resource,
@@ -20,7 +21,7 @@ defmodule ReportesCm.Setup.SynonymSuggestion do
 
     create :suggest do
       primary? true
-      accept [:organization_id, :category_key, :text]
+      accept [:organization_id, :category_key, :text, :kind]
     end
 
     update :seen_again do
@@ -38,6 +39,13 @@ defmodule ReportesCm.Setup.SynonymSuggestion do
 
     # nil: the assistant heard a name it could not place; the admin picks the category when approving.
     attribute :category_key, :string, public?: true
+
+    attribute :kind, :atom,
+      allow_nil?: false,
+      default: :category,
+      public?: true,
+      constraints: [one_of: [:category, :campus]]
+
     attribute :text, :string, allow_nil?: false, public?: true
     attribute :count, :integer, allow_nil?: false, default: 1, public?: true
 
@@ -55,6 +63,7 @@ defmodule ReportesCm.Setup.SynonymSuggestion do
   end
 
   identities do
-    identity :unique_suggestion, [:organization_id, :category_key, :text], nils_distinct?: false
+    identity :unique_suggestion, [:organization_id, :kind, :category_key, :text],
+      nils_distinct?: false
   end
 end

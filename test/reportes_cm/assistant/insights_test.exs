@@ -128,6 +128,40 @@ defmodule ReportesCm.Assistant.InsightsTest do
     end
   end
 
+  describe "campus suggestions" do
+    test "a campus name it cannot match is kept for the admin; real campuses never are", %{
+      admin: admin,
+      pastor: pastor
+    } do
+      suggestions = fn -> Ash.read!(Setup.SynonymSuggestion, authorize?: false) end
+
+      # Found by alias, and a real campus outside the actor's scope: nothing to learn.
+      assert {:ok, _} = Assistant.campus_health("cj norte", actor: pastor)
+      assert {:error, _} = Assistant.campus_health("Sur", actor: pastor)
+      assert suggestions.() == []
+
+      for name <- ["Nortee", " NORTEE "] do
+        assert {:error, _} = Assistant.campus_health(name, actor: admin)
+      end
+
+      assert [%{text: "nortee", kind: :campus, category_key: nil, count: 2, status: :pending}] =
+               suggestions.()
+    end
+
+    test "a campus and a category suggestion with the same text do not collide", %{
+      admin: admin
+    } do
+      assert {:error, _} = Assistant.campus_health("Nope", actor: admin)
+      assert {:error, _} = Assistant.network_status(@monday, %{category: "Nope"}, actor: admin)
+
+      assert [:campus, :category] =
+               Setup.SynonymSuggestion
+               |> Ash.read!(authorize?: false)
+               |> Enum.map(& &1.kind)
+               |> Enum.sort()
+    end
+  end
+
   describe "weekly_series" do
     test "returns the requested weeks, most recent first, capped at 26", %{pastor: pastor} do
       assert {:ok, %{weeks: weeks}} = Assistant.weekly_series("Norte", 3, nil, actor: pastor)

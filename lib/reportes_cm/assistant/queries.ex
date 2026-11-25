@@ -186,7 +186,15 @@ defmodule ReportesCm.Assistant.Queries do
         Enum.any?([c.name | c.aliases], &(String.downcase(&1) == wanted))
       end)
 
-    if match, do: {:ok, match.cm_id}, else: {:error, invalid(:campus, @not_found)}
+    cond do
+      match ->
+        {:ok, match.cm_id}
+
+      true ->
+        # A real campus outside the actor's scope is not a missing alias: nothing to learn.
+        if ctx.org && wanted not in ctx.known, do: Learning.unrecognized_campus(ctx.org, name)
+        {:error, invalid(:campus, @not_found)}
+    end
   end
 
   defp summary(name, m) do
@@ -210,6 +218,7 @@ defmodule ReportesCm.Assistant.Queries do
       monday: week || last_complete_week("Etc/UTC"),
       campuses: [],
       all_ids: [],
+      known: [],
       names: %{},
       cats: [],
       weeks: %{}
@@ -246,6 +255,7 @@ defmodule ReportesCm.Assistant.Queries do
       monday: monday,
       campuses: campuses,
       all_ids: Enum.map(all, & &1.cm_id),
+      known: Enum.flat_map(all, fn c -> Enum.map([c.name | c.aliases], &String.downcase/1) end),
       names: Map.new(campuses, &{&1.cm_id, &1.name}),
       cats: cats,
       weeks: records |> Metrics.weekly(cats, org.timezone) |> Map.take(ids)

@@ -468,6 +468,33 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
       assert %{synonyms: ["lideres de célula"]} = Ash.get!(Category, cat.id, authorize?: false)
     end
 
+    test "a campus name the assistant could not place becomes an alias of the chosen campus", %{
+      conn: conn
+    } do
+      org = hd(Ash.read!(ReportesCm.Setup.Organization, authorize?: false))
+      campus = ReportesCm.SetupFixtures.campus!(org, %{cm_id: 1, name: "Norte"})
+      :ok = ReportesCm.Reports.Learning.unrecognized_campus(org, "CJ Norte")
+
+      [s] =
+        Enum.filter(
+          ReportesCm.Setup.SynonymSuggestion |> Ash.read!(authorize?: false),
+          &(&1.kind == :campus)
+        )
+
+      {:ok, view, _} = live(conn, "/admin/config")
+      refute has_element?(view, "#synonym-#{s.id}")
+
+      view |> form("#campus-suggestion-#{s.id}", %{campus_id: campus.id}) |> render_submit()
+
+      refute has_element?(view, "#campus-suggestion-#{s.id}")
+
+      assert %{aliases: ["cj norte"]} =
+               Ash.get!(ReportesCm.Setup.Campus, campus.id, authorize?: false)
+
+      assert %{status: :approved} =
+               Ash.get!(ReportesCm.Setup.SynonymSuggestion, s.id, authorize?: false)
+    end
+
     test "dismissing leaves the category untouched", %{conn: conn, cat: cat, s: s} do
       {:ok, view, _} = live(conn, "/admin/config")
       view |> element("#synonym-#{s.id} button", "Dismiss") |> render_click()
