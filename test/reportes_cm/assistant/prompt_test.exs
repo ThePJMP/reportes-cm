@@ -17,4 +17,13 @@ defmodule ReportesCm.Assistant.PromptTest do
     %{admin: admin} = AssistantFixtures.seed!()
     refute Prompt.system(admin) =~ "Norte"
   end
+
+  test "answers in the user's language, the organization language only as fallback" do
+    %{admin: admin} = AssistantFixtures.seed!()
+    prompt = Prompt.system(admin)
+
+    assert prompt =~ "en el idioma en que te escribe el usuario"
+    refute prompt =~ "Respondes siempre en"
+    assert prompt =~ "en el mismo idioma de tu respuesta"
+  end
 end

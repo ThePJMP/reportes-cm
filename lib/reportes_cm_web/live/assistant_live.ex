@@ -616,7 +616,8 @@ defmodule ReportesCmWeb.AssistantLive do
     """
   end
 
-  # Asked in the interface language: the assistant answers in the language of the question.
+  # Asked in the interface language. The assistant answers in the language the user writes in,
+  # falling back to the organization language (see `Prompt`).
   defp suggestions do
     [
       gettext("How are my campuses doing this week?"),
