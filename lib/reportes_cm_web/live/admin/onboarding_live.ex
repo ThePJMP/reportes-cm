@@ -505,23 +505,45 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
 
   defp step(%{step: 2} = assigns) do
     ~H"""
-    <div :if={!@wa_open and !(@org && @org.waha_url)} id="whatsapp-choice" class="space-y-3">
-      <.heading
-        title="WhatsApp"
-        hint={gettext("Optional. Lets leaders report by chat.")}
-      />
-      <button
-        id="skip-optional"
-        type="button"
-        phx-click="go"
-        phx-value-step="5"
-        class="btn btn-primary w-full"
-      >
-        {gettext("Continue without WhatsApp")}
-      </button>
-      <button id="open-waha" type="button" phx-click="open_waha" class="btn btn-outline w-full">
-        {gettext("Connect WhatsApp")}
-      </button>
+    <div :if={!@wa_open and !(@org && @org.waha_url)} id="whatsapp-choice">
+      <h2 class="mb-5 text-xl font-semibold tracking-tight">
+        {gettext("Do you want leaders to report by WhatsApp?")}
+      </h2>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <button
+          id="skip-optional"
+          type="button"
+          phx-click="go"
+          phx-value-step="5"
+          class="group flex flex-col items-start gap-3 rounded-xl border border-base-300 p-5 text-left transition hover:border-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <span class="flex size-10 items-center justify-center rounded-lg bg-base-200 text-base-content/70 transition group-hover:bg-primary/10 group-hover:text-primary">
+            <.icon name="hero-sparkles" class="size-5" />
+          </span>
+          <span>
+            <span class="block font-semibold">{gettext("Not now")}</span>
+            <span class="block text-sm text-base-content/60">
+              {gettext("Use the assistant with Church Metrics data.")}
+            </span>
+          </span>
+        </button>
+        <button
+          id="open-waha"
+          type="button"
+          phx-click="open_waha"
+          class="group flex flex-col items-start gap-3 rounded-xl border border-base-300 p-5 text-left transition hover:border-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <span class="flex size-10 items-center justify-center rounded-lg bg-base-200 text-base-content/70 transition group-hover:bg-primary/10 group-hover:text-primary">
+            <.icon name="hero-chat-bubble-left-right" class="size-5" />
+          </span>
+          <span>
+            <span class="block font-semibold">{gettext("Connect WhatsApp")}</span>
+            <span class="block text-sm text-base-content/60">
+              {gettext("Leaders send their reports by chat.")}
+            </span>
+          </span>
+        </button>
+      </div>
       <.nav back={3} />
     </div>
     <div :if={@wa_open or (@org && @org.waha_url)} id="whatsapp-setup">
