@@ -92,8 +92,8 @@ defmodule ReportesCm.Assistant.Queries do
     end
   end
 
-  @max_reports 10
-  @reports_window_weeks 8
+  @max_reports 20
+  @reports_window_weeks 14
 
   # Raw leader text: visible campuses only, no chat ids or phones, marked as third-party data.
   def recent_reports(actor, name, limit) do

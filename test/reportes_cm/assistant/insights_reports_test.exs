@@ -139,10 +139,10 @@ defmodule ReportesCm.Assistant.InsightsReportsTest do
     assert "Ana" in Enum.map(reports, & &1.leader_name)
   end
 
-  test "limit is capped at 10", %{admin: admin, org: org} do
+  test "limit is capped at 20", %{admin: admin, org: org} do
     for n <- 10..30, do: report!(org, 1, "r#{n}", n)
     {:ok, %{reports: reports}} = Assistant.recent_reports("Norte", 500, actor: admin)
-    assert length(reports) == 10
+    assert length(reports) == 20
   end
 
   test "instruction-like text is returned intact and marked as third-party", %{admin: admin} do
