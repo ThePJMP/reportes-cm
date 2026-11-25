@@ -15,11 +15,20 @@ defmodule ReportesCm.Demo.Stories do
   # {week, text}; {n1}/{n2} are two invented members of the group.
   @scripts %{
     growing: [
-      {6, "{n1} came for the first time, invited by a coworker. Stayed after to talk."},
+      {2,
+       "We started eating together first, 6:30, then the study at 7:30. People stay way longer now."},
+      {4,
+       "Assigned {n2} as greeter. Someone at the door every week, learns names, sits with newcomers."},
+      {6,
+       "{n1} came for the first time, invited by a coworker. I text every first-timer the next day and invite them to dinner at my place."},
       {8,
-       "Two new couples from the building came tonight. We're running out of couch space, might need to split soon."},
-      {11, "Honestly {n2} could lead a group of their own. Talking to them about it."},
-      {13, "18 people tonight! Had to borrow chairs from the neighbor."}
+       "Two new couples from the building came tonight. Each of us invites one neighbor a month. We're running out of couch space, might need to split soon."},
+      {9,
+       "Started a kids corner with {n1}'s teenager watching them, parents can finally focus on the study."},
+      {11,
+       "Honestly {n2} could lead a group of their own. I've been letting {n2} lead the discussion for a month, coaching after. Talking to them about it."},
+      {13,
+       "18 people tonight! Had to borrow chairs from the neighbor. Half came through personal invites, not flyers."}
     ],
     declining: [
       {6, "Some families are moving out of the neighborhood, rent keeps going up."},
@@ -39,7 +48,10 @@ defmodule ReportesCm.Demo.Stories do
       {12, "Almost cancelled this week, I was burnt out. The group carried me."}
     ],
     strong: [
-      {5, "Great night, 20 people. Kids upstairs, adults downstairs."},
+      {5,
+       "Great night, 20 people. Kids upstairs, adults downstairs. Dinner at 6:30 keeps everyone here."},
+      {8,
+       "{n2} and I are rotating who leads. I coach them after the study, so the group doesn't depend on me."},
       {10, "Offering was generous tonight, we're collecting for a family in need."},
       {12, "{n1} wants to start serving in the kids ministry."}
     ],

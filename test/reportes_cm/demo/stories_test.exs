@@ -43,6 +43,14 @@ defmodule ReportesCm.Demo.StoriesTest do
     assert group(15) |> texts() |> Enum.any?(fn {_, t} -> t =~ ~r/pace|tired|burn/i end)
   end
 
+  test "growing groups explain their growth with concrete practices" do
+    astoria = for g <- Zones.groups(), g.zone == "Astoria", {_, t} <- texts(g), do: t
+
+    for re <- [~r/dinner|eating/i, ~r/greeter/i, ~r/invite/i, ~r/lead/i] do
+      assert Enum.any?(astoria, &(&1 =~ re)), "missing #{inspect(re)}"
+    end
+  end
+
   test "a bilingual group writes in Spanish" do
     corona = for g <- Zones.groups(), g.zone == "Corona", {_, t} <- texts(g), do: t
     assert Enum.any?(corona, &(&1 =~ ~r/gracias|hermanos|oraci/i))
