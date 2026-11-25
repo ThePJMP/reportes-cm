@@ -30,15 +30,15 @@ defmodule ReportesCm.DemoTest do
              &(&1.city == "New York" and &1.latitude > 40.5 and &1.longitude < -73.7)
            )
 
-    assert length(Ash.read!(Category, authorize?: false)) == 4
+    assert length(Ash.read!(Category, authorize?: false)) == 7
 
     mapping = Mapping.load(org)
 
-    assert {:ok, %{"groups" => [%{"group" => "SG 040", "roles" => %{"c9002" => 2}}]}} =
-             Parser.parse("Reporte SG 040\n2 líderes\n5 jóvenes", mapping)
+    assert {:ok, %{"groups" => [%{"group" => "SG 040", "roles" => %{"c9003" => 3}}]}} =
+             Parser.parse("SG 040\n3 first timers\n12 adults", mapping)
 
     assert {:ok, %{"groups" => [%{"group" => "SG 7"}]}} =
-             Parser.parse("SG 7\n1 líder\n3 jóvenes", mapping)
+             Parser.parse("SG 7\n1 apprentice\n3 first timers", mapping)
   end
 
   describe "characterization (pre-NYC)" do
@@ -76,12 +76,21 @@ defmodule ReportesCm.DemoTest do
       org = organization!()
       assert %{categories_and_roles: true} = ReportesCm.Demo.seed!(org, 1)
 
-      assert Category
-             |> Ash.read!(authorize?: false)
-             |> Enum.all?(&(&1.kind == "Attendance" and &1.format == "number"))
+      names = Category |> Ash.read!(authorize?: false) |> Enum.map(& &1.name) |> Enum.sort()
+
+      assert names ==
+               Enum.sort([
+                 "Attendance",
+                 "Attendance - Kids",
+                 "First-Time Guests",
+                 "Salvations",
+                 "Rededications",
+                 "Contributions",
+                 "Emerging Leaders"
+               ])
 
       assert %{categories_and_roles: false} = ReportesCm.Demo.seed!(org, 1)
-      assert length(Ash.read!(Category, authorize?: false)) == 4
+      assert length(Ash.read!(Category, authorize?: false)) == 7
     end
   end
 
@@ -112,6 +121,23 @@ defmodule ReportesCm.DemoTest do
       after
         0 -> Enum.reverse(acc)
       end
+    end
+
+    test "creates in CM only the categories that are missing" do
+      stub_cm([%{"id" => 1, "name" => "Attendance"}, %{"id" => 2, "name" => "Contributions"}])
+
+      assert :ok = ReportesCm.Demo.ensure_categories_in_cm(@creds)
+
+      names = for {"/api/v1/categories.json", b} <- posts(), do: b["name"]
+
+      assert Enum.sort(names) ==
+               Enum.sort([
+                 "Attendance - Kids",
+                 "First-Time Guests",
+                 "Salvations",
+                 "Rededications",
+                 "Emerging Leaders"
+               ])
     end
 
     test "creates a campus and a Thursday service time per group, skipping the ones that exist" do

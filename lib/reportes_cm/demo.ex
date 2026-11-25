@@ -10,7 +10,7 @@ defmodule ReportesCm.Demo do
   `decorate!/1`.
   """
   alias ReportesCm.ChurchMetrics.Client
-  alias ReportesCm.Demo.Zones
+  alias ReportesCm.Demo.{Curves, Zones}
   alias ReportesCm.Setup
   alias ReportesCm.Setup.{Campus, Category}
 
@@ -24,12 +24,17 @@ defmodule ReportesCm.Demo do
   # Church Metrics (Rails) name for New York time.
   @cm_timezone "Eastern Time (US & Canada)"
 
-  # {cm_id, name, what leaders call them}
+  # {key, cm_id, CM kind, format, what leaders call them}
   @categories [
-    {9001, "Supervisores", ["supervisor", "supervisora", "sup", "pastor", "pastora"]},
-    {9002, "Líderes", ["líder", "lider", "lideres", "sublíder", "sublider", "sub líder"]},
-    {9003, "Jóvenes", ["joven", "jovenes", "chavos", "apoyo", "anfitrión", "anfitriona"]},
-    {9004, "Invitados", ["invitado", "invitada", "visitas"]}
+    {:attendance, 9001, "Attendance", "number", ["adults", "attendance", "people"]},
+    {:kids, 9002, "Other", "number", ["kids", "children"]},
+    {:guests, 9003, "Other", "number",
+     ["first timers", "first-time guests", "first time guests", "visitors", "new"]},
+    {:salvations, 9004, "Salvations", "number", ["salvations", "decisions", "saved"]},
+    {:rededications, 9005, "Other", "number", ["rededications", "recommitments"]},
+    {:contributions, 9006, "Contributions", "currency", ["offering", "giving", "contributions"]},
+    {:leaders, 9007, "Other", "number",
+     ["emerging leaders", "leaders in training", "apprentice", "apprentices"]}
   ]
 
   @doc "How many groups to create: `:test` (quick tests) or `:demo` (final demo)."
@@ -110,13 +115,35 @@ defmodule ReportesCm.Demo do
     })
   end
 
+  @doc "Creates in CM the demo categories that its account does not have yet (by name)."
+  def ensure_categories_in_cm(creds) do
+    with {:ok, existing} <- Client.list(creds, :categories) do
+      have = MapSet.new(existing, & &1["name"])
+
+      for {key, _id, kind, format, _} <- @categories,
+          name = Curves.category_name(key),
+          not MapSet.member?(have, name),
+          reduce: :ok do
+        :ok ->
+          case Client.create(creds, :categories, %{name: name, kind: kind, format: format}) do
+            {:ok, _} -> :ok
+            {:error, _} = error -> error
+          end
+
+        error ->
+          error
+      end
+    end
+  end
+
   @doc """
   Creates the 40 groups in the Church Metrics account of `creds` (one campus and one
   Thursday 20:00 service time per group). Those that already exist (by slug "SG001")
   are skipped; if one was left without a service time by a partial error, it gets one.
   """
   def create_in_cm(creds, groups \\ @groups) do
-    with {:ok, existing} <- Client.list(creds, :campuses),
+    with :ok <- ensure_categories_in_cm(creds),
+         {:ok, existing} <- Client.list(creds, :campuses),
          {:ok, times} <- Client.list(creds, :service_times),
          :ok <- complete_service_times(creds, existing, times) do
       slugs = MapSet.new(existing, & &1["slug"])
@@ -283,14 +310,14 @@ defmodule ReportesCm.Demo do
       |> Ash.read!(authorize?: false) == []
 
     if empty? do
-      for {cm_id, name, synonyms} <- @categories do
+      for {key, cm_id, kind, format, synonyms} <- @categories do
         Setup.upsert_category!(
           %{
             organization_id: org.id,
             cm_id: cm_id,
-            name: name,
-            kind: "Attendance",
-            format: "number",
+            name: Curves.category_name(key),
+            kind: kind,
+            format: format,
             synonyms: synonyms
           },
           authorize?: false
