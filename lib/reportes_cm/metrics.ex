@@ -33,7 +33,7 @@ defmodule ReportesCm.Metrics do
   @doc """
   Groups records into weeks per campus: `%{campus_cm_id => [week]}`, the most
   recent first. `categories` = `[%{cm_id:, metric:, supervision:, format:}]`.
-  Each week: `%{monday, asistencia, supervision, parts: %{category_cm_id => value}}`
+  Each week: `%{monday, asistencia, supervision, captured, parts: %{category_cm_id => value}}`
   (sums the week's services; `parts` carries the categories that count plus money ones, which never add to `asistencia`).
   """
   def weekly(records, categories, tz) do
@@ -63,7 +63,9 @@ defmodule ReportesCm.Metrics do
             # A "total" category already carries the full attendance: it overrides the sum.
             asistencia: if(totals?, do: sum.(:total), else: sum.(:suma)),
             supervision: for({id, v} <- parts, by_id[id].supervision, do: v) |> Enum.sum(),
-            parts: parts
+            parts: parts,
+            # Money alone is not a meeting's figure: such a week is not a week of attendance.
+            captured: Enum.any?(parts, fn {id, _} -> keys[id] end)
           }
         end)
         |> Enum.sort_by(& &1.monday, {:desc, Date})
@@ -84,10 +86,12 @@ defmodule ReportesCm.Metrics do
   def value(week, :asistencia), do: week.asistencia
   def value(week, category_cm_id), do: Map.get(week.parts, category_cm_id, 0)
 
-  @doc "A campus's metrics from its weeks (most recent first)."
-  def campus([]), do: %{health: :no_data, weeks: 0}
+  @doc "A campus's metrics from its weeks (most recent first); weeks without attendance are skipped."
+  def campus(weeks), do: weeks |> Enum.filter(& &1.captured) |> do_campus()
 
-  def campus([current | _] = weeks) do
+  defp do_campus([]), do: %{health: :no_data, weeks: 0}
+
+  defp do_campus([current | _] = weeks) do
     previous = previous(weeks)
     avg = avg(weeks)
     trend = trend(weeks)
@@ -107,6 +111,9 @@ defmodule ReportesCm.Metrics do
 
   @doc "Network status in week `monday`: totals and each campus's status."
   def network(weeks_by_campus, monday) do
+    weeks_by_campus =
+      Map.new(weeks_by_campus, fn {id, ws} -> {id, Enum.filter(ws, & &1.captured)} end)
+
     by_campus =
       Map.new(weeks_by_campus, fn {id, weeks} ->
         {id, weeks |> Enum.filter(&(Date.compare(&1.monday, monday) != :gt)) |> campus()}
