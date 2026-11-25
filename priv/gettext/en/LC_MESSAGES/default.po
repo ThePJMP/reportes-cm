@@ -383,7 +383,7 @@ msgstr ""
 msgid "Choose a group"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:612
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:618
 #: lib/reportes_cm_web/live/admin/organization_live.ex:264
 #, elixir-autogen, elixir-format
 msgid "Church Metrics API key"
@@ -395,7 +395,7 @@ msgstr ""
 msgid "Church Metrics credentials rejected"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:605
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:611
 #: lib/reportes_cm_web/live/admin/organization_live.ex:256
 #, elixir-autogen, elixir-format
 msgid "Church Metrics email"
@@ -652,7 +652,7 @@ msgstr ""
 msgid "Sync with Church Metrics"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:635
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:641
 #: lib/reportes_cm_web/live/admin/organization_live.ex:86
 #, elixir-autogen, elixir-format
 msgid "Synced: %{campuses} campuses, %{categories} categories, %{times} service times"
@@ -1082,24 +1082,24 @@ msgstr ""
 msgid "Account"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:760
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:766
 #, elixir-autogen, elixir-format
 msgid "Advanced settings"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:713
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:719
 #, elixir-autogen, elixir-format
 msgid "All set!"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:456
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:495
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:614
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:620
 #, elixir-autogen, elixir-format
 msgid "Already configured — leave blank to keep"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:784
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:790
 #, elixir-autogen, elixir-format
 msgid "Back"
 msgstr ""
@@ -1119,7 +1119,7 @@ msgstr ""
 msgid "Choose a session"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:589
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:595
 #, elixir-autogen, elixir-format
 msgid "Church name"
 msgstr ""
@@ -1129,12 +1129,12 @@ msgstr ""
 msgid "Claude reads the reports and extracts the numbers. Create a key at console.anthropic.com."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:682
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:688
 #, elixir-autogen, elixir-format
 msgid "Configure webhook in WAHA"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:670
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:676
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Configuring…"
 msgstr ""
@@ -1144,7 +1144,7 @@ msgstr ""
 msgid "Connect"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:575
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:581
 #, elixir-autogen, elixir-format
 msgid "Connect Church Metrics"
 msgstr ""
@@ -1159,17 +1159,17 @@ msgstr ""
 msgid "Connect WhatsApp"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:626
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:632
 #, elixir-autogen, elixir-format
 msgid "Connect the webhook"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:702
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:708
 #, elixir-autogen, elixir-format
 msgid "Continue"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:694
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:700
 #, elixir-autogen, elixir-format
 msgid "Copy it now; it won't be shown again."
 msgstr ""
@@ -1206,12 +1206,12 @@ msgid "Create your administrator account"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:26
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:752
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:758
 #, elixir-autogen, elixir-format
 msgid "Done"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:664
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:670
 #, elixir-autogen, elixir-format
 msgid "Done: WAHA will send messages to that URL."
 msgstr ""
@@ -1227,17 +1227,17 @@ msgstr ""
 msgid "Enter a valid email."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:688
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:694
 #, elixir-autogen, elixir-format
 msgid "Generate HMAC secret"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:685
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:691
 #, elixir-autogen, elixir-format
 msgid "I'd rather do it by hand"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:697
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:703
 #, elixir-autogen, elixir-format, fuzzy
 msgid "In WAHA → session"
 msgstr ""
@@ -1248,17 +1248,17 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:754
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:760
 #, elixir-autogen, elixir-format
 msgid "Pending — complete"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:647
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:653
 #, elixir-autogen, elixir-format
 msgid "Public URL of this app"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:681
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:687
 #, elixir-autogen, elixir-format
 msgid "Reconfigure the webhook"
 msgstr ""
@@ -1279,17 +1279,17 @@ msgstr ""
 msgid "Save and continue"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:618
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:624
 #, elixir-autogen, elixir-format
 msgid "Save and sync"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:791
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:797
 #, elixir-autogen, elixir-format
 msgid "Saving…"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:716
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:722
 #, elixir-autogen, elixir-format
 msgid "Send a report to the WhatsApp group to test the bot."
 msgstr ""
@@ -1314,7 +1314,7 @@ msgstr ""
 msgid "The passwords don't match."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:659
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:665
 #, elixir-autogen, elixir-format
 msgid "This is a local address: WAHA cannot reach it. Use a tunnel (ngrok, cloudflared) or your domain and paste it above."
 msgstr ""
@@ -1329,7 +1329,7 @@ msgstr ""
 msgid "This will be the only person who can configure the bot. Choose a password of at least 8 characters."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:596
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:602
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Time zone"
 msgstr ""
@@ -1339,12 +1339,12 @@ msgstr ""
 msgid "WAHA did not respond: check the URL, the key and that it has read permission."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:672
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:678
 #, elixir-autogen, elixir-format
 msgid "WAHA will restart the session for a few seconds when saving the webhook. Continue?"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:628
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:634
 #, elixir-autogen, elixir-format
 msgid "WAHA will send every new message to the app, signed. We configure it for you through the API."
 msgstr ""
@@ -1365,7 +1365,7 @@ msgstr ""
 msgid "WhatsApp session"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:577
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:583
 #, elixir-autogen, elixir-format
 msgid "With your credentials we bring in campuses, categories and schedules. Saving syncs automatically."
 msgstr ""
@@ -1375,7 +1375,7 @@ msgstr ""
 msgid "could not connect"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:698
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:704
 #, elixir-autogen, elixir-format
 msgid "the URL above, event"
 msgstr ""
@@ -1617,12 +1617,12 @@ msgstr ""
 msgid "Revoked by an admin"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:718
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:724
 #, elixir-autogen, elixir-format
 msgid "Ask the assistant about your campuses' numbers."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:753
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:759
 #, elixir-autogen, elixir-format
 msgid "Optional — connect"
 msgstr ""
@@ -1655,4 +1655,9 @@ msgstr ""
 #: lib/reportes_cm_web/live/admin/dashboard_live.ex:88
 #, elixir-autogen, elixir-format
 msgid "Network, last complete week"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:571
+#, elixir-autogen, elixir-format
+msgid "Skip"
 msgstr ""

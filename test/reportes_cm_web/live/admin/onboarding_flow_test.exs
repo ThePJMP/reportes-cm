@@ -50,6 +50,18 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
     # The webhook is unreachable without WhatsApp: it lands on the WhatsApp step.
     view |> element("#step-4") |> render_click()
     assert has_element?(view, "#panel-2")
+
+    # WhatsApp comes after Church Metrics, and can be skipped straight to Done.
+    ids =
+      view
+      |> render()
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query("[id^=step-]")
+      |> Enum.map(&LazyHTML.attribute(&1, "id"))
+
+    assert List.flatten(ids) == ["step-0", "step-1", "step-3", "step-2", "step-4", "step-5"]
+    view |> element("#panel-2 button", "Skip") |> render_click()
+    assert has_element?(view, "#panel-5")
   end
 
   test "everything configured: the wizard opens at Done and the summary lists 4 steps", %{

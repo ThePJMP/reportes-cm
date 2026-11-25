@@ -1,7 +1,7 @@
 defmodule ReportesCmWeb.Admin.OnboardingLive do
   @moduledoc """
-  Setup wizard (admin only) in 5 steps: Claude → WhatsApp (WAHA) →
-  Church Metrics → Webhook → Done. Each step is saved when advancing, so you can
+  Setup wizard (admin only) in 5 steps: Claude → Church Metrics →
+  WhatsApp (WAHA) → Webhook → Done. Each step is saved when advancing, so you can
   leave and come back: the initial step is the first incomplete one. Keys are write-only.
   """
   use ReportesCmWeb, :live_view
@@ -20,8 +20,8 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   @steps [
     {0, gettext_noop("Account"), "hero-user-circle"},
     {1, "Claude", "hero-sparkles"},
-    {2, "WhatsApp", "hero-chat-bubble-left-right"},
     {3, "Church Metrics", "hero-chart-bar"},
+    {2, "WhatsApp", "hero-chat-bubble-left-right"},
     {4, "Webhook", "hero-bolt"},
     {5, gettext_noop("Done"), "hero-check-badge"}
   ]
@@ -126,7 +126,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
 
     with {:ok, org} <- save_org(socket.assigns.org, attrs),
          {:ok, counts} <- sync(org) do
-      {:noreply, socket |> load() |> assign(sync: counts, step: 5)}
+      {:noreply, socket |> load() |> assign(sync: counts, step: 2)}
     else
       {:error, message} ->
         {:noreply, socket |> load() |> put_flash(:error, message)}
@@ -562,10 +562,16 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
             "This number is not in any group right now. Add it in WhatsApp to the group where you want the bot to post and press «Reconnect and load lists», or paste the chat id by hand."
           )}
         </p>
-        <.nav back={5} next={gettext("Save and continue")} />
+        <.nav back={3} next={gettext("Save and continue")} />
       </.form>
     </div>
-    <.nav :if={!(@org && @org.waha_session)} back={5} />
+    <.nav
+      :if={!(@org && @org.waha_session)}
+      back={3}
+      next={gettext("Skip")}
+      click="go"
+      value={5}
+    />
     """
   end
 
