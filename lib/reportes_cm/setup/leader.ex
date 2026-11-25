@@ -32,7 +32,9 @@ defmodule ReportesCm.Setup.Leader do
     end
 
     update :request_campuses do
+      require_atomic? false
       accept [:requested_campus_ids]
+      change __MODULE__.SyncCampuses
     end
 
     update :authorize do
@@ -40,7 +42,9 @@ defmodule ReportesCm.Setup.Leader do
     end
 
     update :edit do
+      require_atomic? false
       accept [:name, :notes, :campus_ids]
+      change __MODULE__.SyncCampuses
     end
 
     update :revoke do
@@ -48,7 +52,7 @@ defmodule ReportesCm.Setup.Leader do
     end
   end
 
-  # Admin sees everything; the rest only their `campus_ids`. Writes stay admin-only for now.
+  # Admin sees everything; the rest only leaders linked to their `campus_ids`. Writes stay admin-only for now.
   policies do
     bypass actor_attribute_equals(:role, :admin) do
       authorize_if actor_attribute_equals(:active, true)
@@ -56,7 +60,10 @@ defmodule ReportesCm.Setup.Leader do
 
     policy action_type(:read) do
       forbid_unless actor_attribute_equals(:active, true)
-      authorize_if expr(fragment("? && ?::uuid[]", campus_ids, ^actor(:campus_ids)))
+
+      authorize_if expr(
+                     exists(campus_links, requested == false and campus_id in ^actor(:campus_ids))
+                   )
     end
   end
 
@@ -88,5 +95,19 @@ defmodule ReportesCm.Setup.Leader do
   relationships do
     belongs_to :organization, ReportesCm.Setup.Organization, allow_nil?: false
     has_many :identifiers, ReportesCm.Setup.LeaderIdentifier
+    has_many :campus_links, ReportesCm.Setup.LeaderCampus
+  end
+
+  # Read from `leader_campuses` (FK-backed); the arrays above are only the write-side mirror.
+  aggregates do
+    list :linked_campus_ids, :campus_links, :campus_id do
+      filter expr(requested == false)
+      public? true
+    end
+
+    list :asked_campus_ids, :campus_links, :campus_id do
+      filter expr(requested == true)
+      public? true
+    end
   end
 end
