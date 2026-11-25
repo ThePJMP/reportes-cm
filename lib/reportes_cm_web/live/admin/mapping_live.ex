@@ -335,7 +335,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
   defp title(:leaders), do: gettext("Leaders")
   defp title(:review), do: gettext("Review")
-  defp title(:config), do: gettext("Configuration")
+  defp title(:config), do: gettext("Report names")
 
   defp subtitle(:leaders), do: gettext("Who can report via WhatsApp and for which campus.")
   defp subtitle(:review), do: gettext("What the bot couldn't resolve on its own.")

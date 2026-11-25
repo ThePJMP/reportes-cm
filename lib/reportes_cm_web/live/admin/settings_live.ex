@@ -58,7 +58,7 @@ defmodule ReportesCmWeb.Admin.SettingsLive do
     ~H"""
     <Layouts.app flash={@flash} active={:settings} counts={assigns[:nav_counts] || %{}}>
       <div class="">
-        <h1 class="text-2xl font-semibold mb-6">{gettext("Anthropic settings")}</h1>
+        <h1 class="text-2xl font-semibold mb-6">{gettext("AI and limits")}</h1>
 
         <p id="key-status" class="mb-4 text-sm">
           <%= if @key_hint do %>
