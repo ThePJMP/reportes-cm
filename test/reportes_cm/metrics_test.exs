@@ -155,4 +155,19 @@ defmodule ReportesCm.MetricsTest do
     assert net.captured == [10]
     assert net.previous_total == 16
   end
+
+  test "the network trend always sums the campuses captured in the last week" do
+    # 10 reported all three weeks; 11 skipped the middle one; 12 reported only before the last week.
+    wk = %{
+      10 => weeks([10, 20, 30]),
+      11 => weeks([1, 2, 3]) |> List.delete_at(1),
+      12 => weeks([99, 99, 99]) |> tl()
+    }
+
+    trend = Metrics.network_trend(wk, ~D[2026-11-16], 3)
+
+    assert trend.campuses == 2
+    assert Enum.map(trend.weeks, &{&1.total, &1.covered}) == [{11, 2}, {20, 1}, {33, 2}]
+    assert Enum.map(trend.weeks, & &1.monday) == [~D[2026-11-02], ~D[2026-11-09], ~D[2026-11-16]]
+  end
 end

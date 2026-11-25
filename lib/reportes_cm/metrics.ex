@@ -146,6 +146,29 @@ defmodule ReportesCm.Metrics do
     }
   end
 
+  @doc """
+  Network attendance for the `n` weeks ending at `monday`, oldest first, always summing the same
+  campuses (those captured in `monday`) so the line moves with people, not with who reported.
+  `covered` is how many of them have a captured week; below `campuses` the point is partial.
+  """
+  def network_trend(weeks_by_campus, monday, n \\ 12) do
+    captured =
+      Map.new(weeks_by_campus, fn {id, ws} ->
+        {id, Map.new(Enum.filter(ws, & &1.captured), &{&1.monday, &1})}
+      end)
+
+    ids = for {id, by_monday} <- captured, Map.has_key?(by_monday, monday), do: id
+
+    weeks =
+      for i <- (n - 1)..0//-1 do
+        m = Date.add(monday, -7 * i)
+        found = for id <- ids, w = captured[id][m], do: w
+        %{monday: m, total: Enum.sum_by(found, & &1.asistencia), covered: length(found)}
+      end
+
+    %{campuses: length(ids), weeks: weeks}
+  end
+
   defp previous([_]), do: nil
 
   defp previous([c, p | _]) do

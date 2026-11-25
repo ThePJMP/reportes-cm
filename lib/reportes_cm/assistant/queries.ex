@@ -33,6 +33,12 @@ defmodule ReportesCm.Assistant.Queries do
     end
   end
 
+  @doc "Last 12 weeks of network attendance over a fixed set of campuses (see `Metrics.network_trend/3`)."
+  def network_trend(actor) do
+    ctx = context(actor, nil)
+    Metrics.network_trend(ctx.weeks, ctx.monday)
+  end
+
   # With a category, each campus also carries that category's value for the week (`current` is attendance).
   defp put_value(summary, ctx, id, key) when key != :asistencia do
     week = ctx.weeks |> Map.get(id, []) |> Enum.find(&(&1.monday == ctx.monday))
