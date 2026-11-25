@@ -69,15 +69,20 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
     assert has_element?(view, "#waha-form")
   end
 
-  test "everything configured: the wizard opens at Done and the summary lists 3 steps", %{
-    conn: conn
-  } do
+  test "everything configured: the wizard opens at Done and the summary lists only what is missing",
+       %{
+         conn: conn
+       } do
     org = SetupFixtures.organization!()
     SetupFixtures.campus!(org, %{cm_id: 1, name: "Cancún"})
 
     {:ok, view, _} = live(conn, "/admin/onboarding")
 
     assert has_element?(view, "#panel-5")
-    assert has_element?(view, "#summary li", "WhatsApp")
+    # Church Metrics and WhatsApp are done, so only the missing Claude key is listed.
+    assert has_element?(view, "#summary li", "Claude")
+    refute has_element?(view, "#summary li", "WhatsApp")
+    refute has_element?(view, "#summary li", "Church Metrics")
+    assert has_element?(view, "#open-assistant")
   end
 end
