@@ -11,18 +11,16 @@ defmodule ReportesCm.Accounts.EnsureUserTest do
     refute Accounts.admin?(nil)
   end
 
-  test "stores viewer and coordinator roles" do
+  test "stores the viewer role" do
     {:ok, v} = Accounts.ensure_user("v@x.mx", @pw, :viewer, [])
-    {:ok, c} = Accounts.ensure_user("c@x.mx", @pw, :coordinator, [])
     assert v.role == :viewer
-    assert c.role == :coordinator
   end
 
   test "promotes a non-admin but never demotes an admin" do
     {:ok, _} = Accounts.ensure_user("p@x.mx", @pw, :viewer, [])
     {:ok, p} = Accounts.ensure_user("p@x.mx", @pw, :admin, [])
     assert p.role == :admin
-    assert {:error, :is_admin} = Accounts.ensure_user("p@x.mx", @pw, :coordinator, [])
+    assert {:error, :is_admin} = Accounts.ensure_user("p@x.mx", @pw, :viewer, [])
   end
 
   test "ensure_admin! reactivates a deactivated admin (mix reportes.admin recovery)" do

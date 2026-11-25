@@ -35,11 +35,11 @@ defmodule ReportesCm.Setup.CampusPolicyTest do
     assert names(Leader, admin) == ["LA", "LB", "LC"]
   end
 
-  test "coordinator with two campuses reads exactly those, and leaders that overlap them",
+  test "viewer with two campuses reads exactly those, and leaders that overlap them",
        %{campuses: [a, b, _]} do
-    coordinator = user(:coordinator, [a.id, b.id])
-    assert names(Campus, coordinator) == ["C1", "C2"]
-    assert names(Leader, coordinator) == ["LA", "LB"]
+    viewer = user(:viewer, [a.id, b.id])
+    assert names(Campus, viewer) == ["C1", "C2"]
+    assert names(Leader, viewer) == ["LA", "LB"]
   end
 
   test "viewer with campus_ids: [] reads nothing" do
@@ -49,7 +49,7 @@ defmodule ReportesCm.Setup.CampusPolicyTest do
   end
 
   test "an inactive user reads nothing, even as admin", %{campuses: [a | _]} do
-    for actor <- [user(:admin, [], false), user(:coordinator, [a.id], false)] do
+    for actor <- [user(:admin, [], false), user(:viewer, [a.id], false)] do
       assert {:ok, []} = Ash.read(Campus, actor: actor)
       assert {:ok, []} = Ash.read(Leader, actor: actor)
     end

@@ -53,12 +53,12 @@ defmodule ReportesCmWeb.Admin.UsersLiveTest do
 
     view
     |> form("#new-user-form",
-      user: %{email: "nuevo@iglesia.mx", password: "supersecreta1", role: "coordinator"}
+      user: %{email: "nuevo@iglesia.mx", password: "supersecreta1", role: "admin"}
     )
     |> render_submit()
 
     new = Enum.find(Accounts.list_users(admin), &(to_string(&1.email) == "nuevo@iglesia.mx"))
-    assert new.role == :coordinator
+    assert new.role == :admin
     assert has_element?(view, "#users-#{new.id}")
   end
 
@@ -77,9 +77,9 @@ defmodule ReportesCmWeb.Admin.UsersLiveTest do
     u = user("v@iglesia.mx", :viewer)
     {admin, view} = admin_view(conn)
 
-    view |> form("#user-#{u.id}-role-form", %{"role" => "coordinator"}) |> render_change()
+    view |> form("#user-#{u.id}-role-form", %{"role" => "admin"}) |> render_change()
 
-    assert reload(admin, u).role == :coordinator
+    assert reload(admin, u).role == :admin
   end
 
   test "admin deactivates and reactivates", %{conn: conn} do
@@ -108,10 +108,8 @@ defmodule ReportesCmWeb.Admin.UsersLiveTest do
   test "non-admins and anonymous visitors are redirected", %{conn: conn} do
     assert {:error, {:redirect, %{to: "/sign-in"}}} = live(conn, "/admin/users")
 
-    for role <- [:coordinator, :viewer] do
-      u = user("#{role}@iglesia.mx", role)
-      assert {:error, {:redirect, _}} = live(log_in(conn, u), "/admin/users")
-    end
+    u = user("viewer@iglesia.mx", :viewer)
+    assert {:error, {:redirect, _}} = live(log_in(conn, u), "/admin/users")
   end
 
   test "admin sets campuses through the campuses form", %{conn: conn} do
