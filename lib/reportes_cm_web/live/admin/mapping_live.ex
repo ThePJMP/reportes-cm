@@ -1,7 +1,7 @@
 defmodule ReportesCmWeb.Admin.MappingLive do
   @moduledoc """
-  Mapping (admin only): each campus's aliases (how reports name it) and, per
-  Church Metrics category, its synonyms and how it counts in the metrics.
+  Names (admin only): other names people use for each campus and Church Metrics
+  category (in assistant questions and reports) and how each category counts in the metrics.
   """
   use ReportesCmWeb, :live_view
 
@@ -392,13 +392,16 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
   defp title(:leaders), do: gettext("Leaders")
   defp title(:review), do: gettext("Review")
-  defp title(:config), do: gettext("Categories and aliases")
+  defp title(:config), do: gettext("Names")
 
   defp subtitle(:leaders), do: gettext("Who can report via WhatsApp and for which campus.")
   defp subtitle(:review), do: gettext("What the bot couldn't resolve on its own.")
 
   defp subtitle(:config),
-    do: gettext("Other names for your campuses and categories, so everyone is understood.")
+    do:
+      gettext(
+        "How people refer to each campus and category, when asking the assistant or in a report."
+      )
 
   @impl true
   def render(assigns) do
@@ -751,10 +754,10 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           id="campus-aliases"
           class="space-y-3"
         >
-          <h2 class="text-lg font-semibold">{gettext("Campus aliases")}</h2>
+          <h2 class="text-lg font-semibold">{gettext("Campus names")}</h2>
           <p class="text-sm text-base-content/60">
             {gettext(
-              "Comma-separated. The exact name is compared (ignoring accents, spaces and case)."
+              "Other names for each campus, comma-separated. Accents, spaces and case don't matter."
             )}
           </p>
           <.form
@@ -784,7 +787,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           <h2 class="text-lg font-semibold">{gettext("Categories")}</h2>
           <p class="text-sm text-base-content/70">
             {gettext(
-              "Other names for each one (comma-separated) and whether it adds to the attendance on the map and weekly summary. Money categories don't count."
+              "Other names for each category (comma-separated) and whether it adds to the attendance on the map and weekly summary. Money categories don't count."
             )}
           </p>
           <ul class="divide-y divide-base-300 rounded-lg border border-base-300">

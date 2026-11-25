@@ -54,7 +54,7 @@ defmodule ReportesCmWeb.Layouts do
 
   # Pages grouped under the single "Configuration" menu entry, shown as tabs.
   @config_tabs [
-    config: {gettext_noop("Categories and aliases"), "/admin/config"},
+    config: {gettext_noop("Names"), "/admin/config"},
     organization: {gettext_noop("Organization"), "/admin/organization"},
     settings: {gettext_noop("AI and limits"), "/admin/settings"}
   ]
