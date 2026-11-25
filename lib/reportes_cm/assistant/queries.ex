@@ -169,7 +169,7 @@ defmodule ReportesCm.Assistant.Queries do
            Enum.any?([c.name | c.synonyms || []], &(String.downcase(&1) == wanted))
          end) do
       nil ->
-        Learning.unrecognized(ctx.org, name)
+        if ctx.org, do: Learning.unrecognized(ctx.org, name)
         names = ctx.cats |> Enum.map_join(", ", & &1.name)
         {:error, invalid(:category, "Categoría no encontrada. Disponibles: " <> names)}
 
@@ -197,7 +197,26 @@ defmodule ReportesCm.Assistant.Queries do
 
   # Everything the actions read: visible campuses, categories and weeks (bounded window).
   defp context(actor, week) do
-    org = Organization |> Ash.read!(authorize?: false) |> List.first()
+    case Organization |> Ash.read!(authorize?: false) |> List.first() do
+      nil -> empty_context(week)
+      org -> context(actor, week, org)
+    end
+  end
+
+  # Fresh install: nothing to read yet.
+  defp empty_context(week) do
+    %{
+      org: nil,
+      monday: week || last_complete_week("Etc/UTC"),
+      campuses: [],
+      all_ids: [],
+      names: %{},
+      cats: [],
+      weeks: %{}
+    }
+  end
+
+  defp context(actor, week, org) do
     visible = Scope.campus_cm_ids(actor)
     monday = week || last_complete_week(org.timezone)
 
