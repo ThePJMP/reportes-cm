@@ -30,15 +30,15 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   def handle_event("save_aliases", %{"campus" => %{"id" => id, "aliases" => text}}, socket) do
     campus = Enum.find(socket.assigns.campuses, &(&1.id == id))
 
-    if campus do
-      Setup.map_campus!(campus, %{aliases: split(text)}, authorize?: false)
-
+    with %{} <- campus,
+         {:ok, _} <- Setup.map_campus(campus, %{aliases: split(text)}, authorize?: false) do
       {:noreply,
        socket
        |> load()
        |> put_flash(:info, gettext("Aliases for %{campus} saved", campus: campus.name))}
     else
-      {:noreply, socket}
+      {:error, error} -> {:noreply, put_flash(socket, :error, Exception.message(error))}
+      _ -> {:noreply, socket}
     end
   end
 
@@ -46,17 +46,18 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   def handle_event("assign_group", %{"name" => name, "campus_id" => id}, socket) do
     campus = Enum.find(socket.assigns.campuses, &(&1.id == id))
 
-    if campus do
-      Setup.map_campus!(campus, %{aliases: Enum.uniq(campus.aliases ++ [name])},
-        authorize?: false
-      )
-
+    with %{} <- campus,
+         {:ok, _} <-
+           Setup.map_campus(campus, %{aliases: Enum.uniq(campus.aliases ++ [name])},
+             authorize?: false
+           ) do
       n = requeue(socket.assigns.pending, &mentions?(&1, "unknown_group", "group", name))
 
       {:noreply,
        socket |> load() |> put_flash(:info, requeued_msg("«#{name}» → #{campus.name}", n))}
     else
-      {:noreply, put_flash(socket, :error, gettext("Choose a campus"))}
+      {:error, error} -> {:noreply, put_flash(socket, :error, Exception.message(error))}
+      _ -> {:noreply, put_flash(socket, :error, gettext("Choose a campus"))}
     end
   end
 

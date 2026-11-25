@@ -40,7 +40,10 @@ defmodule ReportesCm.Setup.Campus do
     end
 
     update :map do
+      # The alias uniqueness check reads the other campuses, so it can't be atomic.
+      require_atomic? false
       accept [:aliases, :service_time_cm_id]
+      validate ReportesCm.Setup.Campus.UniqueAliases
     end
   end
 
