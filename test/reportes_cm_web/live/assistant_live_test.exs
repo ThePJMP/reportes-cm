@@ -174,6 +174,21 @@ defmodule ReportesCmWeb.AssistantLiveTest do
     assert has_element?(view, "#messages", "¿Y por campus?")
   end
 
+  test "table rows longer than the header keep their extra cells", %{conn: conn} do
+    AssistantFixtures.seed!()
+    answer = "| A | B |\n|---|---|\n| uno | 2 | extra |"
+
+    stub_ask(fn _, _ ->
+      {:ok, %{answer: answer, tool_calls: [], usage: %{input: 1, output: 1}}}
+    end)
+
+    {:ok, view, _} = live(log_in(conn, "pastor@iglesia.mx"), "/assistant")
+    view |> form("#assistant-form", %{"question" => "tabla"}) |> render_submit()
+    render_async(view)
+
+    assert has_element?(view, "#messages td", "extra")
+  end
+
   test "stop cancels the question, restores the text and still counts it", %{conn: conn} do
     AssistantFixtures.seed!()
     stub_ask(fn _, _ -> Process.sleep(:infinity) end)
@@ -185,6 +200,7 @@ defmodule ReportesCmWeb.AssistantLiveTest do
     view |> element("#assistant-cancel") |> render_click()
 
     refute has_element?(view, "#assistant-pending")
+    refute has_element?(view, "#assistant-error")
     assert has_element?(view, "#assistant-send")
     refute has_element?(view, "#messages", "tarda mucho")
     assert has_element?(view, "#assistant-question[value='tarda mucho']")

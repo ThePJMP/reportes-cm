@@ -317,14 +317,14 @@ defmodule ReportesCmWeb.AssistantLive do
     ~H"""
     <tr class={@class}>
       <td
-        :for={{{c, k}, i} <- Enum.with_index(Enum.zip(@row, @kinds))}
+        :for={{c, i} <- Enum.with_index(@row)}
         class={[
           "px-3.5 py-2 tabular-nums",
-          k != :text && "text-right",
-          k != :text && negative?(c) && "font-semibold text-error"
+          kind(@kinds, i) != :text && "text-right",
+          kind(@kinds, i) != :text && negative?(c) && "font-semibold text-error"
         ]}
       >
-        <span :if={k == :pct} class="inline-flex items-center justify-end gap-2">
+        <span :if={kind(@kinds, i) == :pct} class="inline-flex items-center justify-end gap-2">
           <span class="inline-block h-1.5 w-16 overflow-hidden rounded-full bg-base-200">
             <span
               class="block h-full rounded-full bg-error/40"
@@ -333,11 +333,14 @@ defmodule ReportesCmWeb.AssistantLive do
           </span>
           <.inline_parts parts={c} />
         </span>
-        <.inline_parts :if={k != :pct} parts={c} />
+        <.inline_parts :if={kind(@kinds, i) != :pct} parts={c} />
       </td>
     </tr>
     """
   end
+
+  # Rows longer than the header still render their extra cells, as plain text.
+  defp kind(kinds, i), do: Enum.at(kinds, i, :text)
 
   defp text_of(parts), do: Enum.map_join(parts, fn {_, t} -> t end)
 

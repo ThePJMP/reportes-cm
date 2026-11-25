@@ -66,13 +66,15 @@ msgstr "Administración"
 msgid "All caught up."
 msgstr "Todo al día."
 
-#: lib/reportes_cm_web/live/assistant_live.ex:198
+#: lib/reportes_cm_web/live/assistant_live.ex:416
 #, elixir-autogen, elixir-format
 msgid "Ask about your campuses' metrics"
 msgstr "Pregunta por las métricas de tus campus"
 
 #: lib/reportes_cm_web/components/layouts.ex:63
-#: lib/reportes_cm_web/live/assistant_live.ex:197
+#: lib/reportes_cm_web/live/assistant_live.ex:415
+#: lib/reportes_cm_web/live/assistant_live.ex:456
+#: lib/reportes_cm_web/live/assistant_live.ex:553
 #, elixir-autogen, elixir-format
 msgid "Assistant"
 msgstr "Asistente"
@@ -104,7 +106,7 @@ msgstr "No se pudo guardar: revisa el modelo"
 msgid "Failed"
 msgstr "Falló"
 
-#: lib/reportes_cm_web/live/assistant_live.ex:94
+#: lib/reportes_cm_web/live/assistant_live.ex:133
 #, elixir-autogen, elixir-format
 msgid "I couldn't answer right now. Please try again in a moment."
 msgstr "No pude responder ahora. Intenta de nuevo en un momento."
@@ -152,7 +154,7 @@ msgstr "Por revisar"
 msgid "No key configured yet"
 msgstr "Aún no hay llave configurada"
 
-#: lib/reportes_cm_web/live/assistant_live.ex:206
+#: lib/reportes_cm_web/live/assistant_live.ex:424
 #, elixir-autogen, elixir-format
 msgid "No messages yet. Try: \"How are my campuses doing this week?\""
 msgstr "Aún no hay mensajes. Prueba: «¿Cómo van mis campus esta semana?»"
@@ -208,7 +210,7 @@ msgstr "Revisión"
 msgid "Save"
 msgstr "Guardar"
 
-#: lib/reportes_cm_web/live/assistant_live.ex:322
+#: lib/reportes_cm_web/live/assistant_live.ex:610
 #, elixir-autogen, elixir-format
 msgid "Send"
 msgstr "Enviar"
@@ -229,27 +231,27 @@ msgstr "Cerrar sesión"
 msgid "Something went wrong!"
 msgstr "¡Algo salió mal!"
 
-#: lib/reportes_cm_web/live/assistant_live.ex:88
+#: lib/reportes_cm_web/live/assistant_live.ex:127
 #, elixir-autogen, elixir-format
 msgid "The assistant has reached its monthly usage limit."
 msgstr "El asistente alcanzó su límite mensual de uso."
 
-#: lib/reportes_cm_web/live/assistant_live.ex:93
+#: lib/reportes_cm_web/live/assistant_live.ex:132
 #, elixir-autogen, elixir-format
 msgid "The assistant isn't configured yet."
 msgstr "El asistente no está configurado todavía."
 
-#: lib/reportes_cm_web/live/assistant_live.ex:91
+#: lib/reportes_cm_web/live/assistant_live.ex:130
 #, elixir-autogen, elixir-format
 msgid "The question needed too many steps. Try a more specific one."
 msgstr "La pregunta necesitó demasiados pasos. Prueba con una más concreta."
 
-#: lib/reportes_cm_web/live/assistant_live.ex:289
+#: lib/reportes_cm_web/live/assistant_live.ex:556
 #, elixir-autogen, elixir-format
 msgid "Thinking…"
 msgstr "Consultando…"
 
-#: lib/reportes_cm_web/live/assistant_live.ex:317
+#: lib/reportes_cm_web/live/assistant_live.ex:591
 #, elixir-autogen, elixir-format
 msgid "Type your question"
 msgstr "Escribe tu pregunta"
@@ -264,7 +266,7 @@ msgstr "Sin autorizar"
 msgid "We can't find the internet"
 msgstr "No hay conexión a internet"
 
-#: lib/reportes_cm_web/live/assistant_live.ex:85
+#: lib/reportes_cm_web/live/assistant_live.ex:124
 #, elixir-autogen, elixir-format
 msgid "You've reached today's question limit. Come back tomorrow."
 msgstr "Llegaste al límite de preguntas de hoy. Vuelve mañana."
@@ -1364,12 +1366,12 @@ msgstr "Asistente: preguntas por usuario al día"
 msgid "Currency (ISO code, e.g. MXN)"
 msgstr "Moneda (código ISO, p. ej. MXN)"
 
-#: lib/reportes_cm_web/live/assistant_live.ex:305
+#: lib/reportes_cm_web/live/assistant_live.ex:579
 #, elixir-autogen, elixir-format
 msgid "Delete this conversation and start a new one?"
 msgstr "¿Borrar esta conversación y empezar una nueva?"
 
-#: lib/reportes_cm_web/live/assistant_live.ex:308
+#: lib/reportes_cm_web/live/assistant_live.ex:582
 #, elixir-autogen, elixir-format
 msgid "New conversation"
 msgstr "Nueva conversación"
@@ -1718,17 +1720,17 @@ msgstr "Ese nombre ya lo usa otro campus"
 msgid "«%{text}» now counts as %{campus}"
 msgstr "«%{text}» ahora cuenta como %{campus}"
 
-#: lib/reportes_cm_web/live/assistant_live.ex:332
+#: lib/reportes_cm_web/live/assistant_live.ex:622
 #, elixir-autogen, elixir-format
 msgid "How are my campuses doing this week?"
 msgstr "¿Cómo van mis campus esta semana?"
 
-#: lib/reportes_cm_web/live/assistant_live.ex:333
+#: lib/reportes_cm_web/live/assistant_live.ex:623
 #, elixir-autogen, elixir-format
 msgid "Which campuses dropped the most this month?"
 msgstr "¿Qué campus bajaron más este mes?"
 
-#: lib/reportes_cm_web/live/assistant_live.ex:334
+#: lib/reportes_cm_web/live/assistant_live.ex:624
 #, elixir-autogen, elixir-format
 msgid "Which campuses have not reported this week?"
 msgstr "¿Qué campus no han reportado esta semana?"
@@ -1757,3 +1759,18 @@ msgstr "Semana del %{date}: %{total} personas, %{n} de %{all} campuses"
 #, elixir-autogen, elixir-format
 msgid "Day of the weekly summary (8:00). To the WhatsApp group, or by email to the admins if there is none"
 msgstr "Día del resumen semanal (8:00). Al grupo de WhatsApp o, si no hay, por correo a los administradores"
+
+#: lib/reportes_cm_web/live/assistant_live.ex:304
+#, elixir-autogen, elixir-format
+msgid "Show all %{count} rows"
+msgstr "Ver las %{count} filas"
+
+#: lib/reportes_cm_web/live/assistant_live.ex:305
+#, elixir-autogen, elixir-format
+msgid "Show fewer"
+msgstr "Ver menos"
+
+#: lib/reportes_cm_web/live/assistant_live.ex:601
+#, elixir-autogen, elixir-format
+msgid "Stop"
+msgstr "Detener"
