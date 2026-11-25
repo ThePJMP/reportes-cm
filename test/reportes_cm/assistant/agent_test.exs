@@ -75,18 +75,6 @@ defmodule ReportesCm.Assistant.AgentTest do
     assert {row.questions, row.input_tokens, row.output_tokens} == {1, 120, 30}
   end
 
-  test "a disabled assistant never calls the model", %{user: u} do
-    Application.put_env(:reportes_cm, Budget, [])
-
-    assert {:error, :disabled} =
-             Agent.ask(u, [%{role: :user, content: "hola"}],
-               runner: runner(self(), result()),
-               api_key: "k"
-             )
-
-    refute_received {:ran, _, _}
-  end
-
   test "iteration cap and provider failures become tagged errors", %{user: u} do
     q = [%{role: :user, content: "hola"}]
 

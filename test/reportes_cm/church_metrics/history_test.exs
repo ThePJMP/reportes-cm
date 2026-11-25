@@ -40,6 +40,7 @@ defmodule ReportesCm.ChurchMetrics.HistoryTest do
       ])
     end)
 
+    assert History.default_since(~D[2026-11-23]) == ~D[2026-05-25]
     assert {:ok, 3} = History.sync(org, ~D[2026-11-10], ~D[2026-11-23])
     assert_received {:week, "2966"}
     assert_received {:week, "2968"}

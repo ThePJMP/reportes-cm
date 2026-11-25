@@ -1,6 +1,7 @@
 defmodule ReportesCmWeb.Admin.OnboardingLiveTest do
   use ReportesCmWeb.ConnCase, async: false
 
+  use Oban.Testing, repo: ReportesCm.Repo
   import Phoenix.LiveViewTest
 
   alias ReportesCm.{Accounts, Setup.Organization}
@@ -176,5 +177,21 @@ defmodule ReportesCmWeb.Admin.OnboardingLiveTest do
 
     refute_received {:put, _, _}
     assert has_element?(view, "#panel-5")
+  end
+
+  test "saving Church Metrics queues the history import instead of running it inline", %{
+    conn: conn
+  } do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    Req.Test.stub(ReportesCm.ChurchMetrics.Client, &Req.Test.json(&1, []))
+
+    {:ok, view, _} = conn |> log_in("admin@iglesia.mx") |> live("/admin/onboarding")
+    view |> element("#step-3") |> render_click()
+
+    view
+    |> form("#cm-form", cm: %{cm_email: "a@iglesia.mx", cm_api_key: "k"})
+    |> render_submit()
+
+    assert_enqueued(worker: ReportesCm.Reports.Workers.SyncHistory)
   end
 end

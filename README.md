@@ -27,7 +27,7 @@ menu and assistant all follow that one rule.
   recent reports (only with WhatsApp: it reads the leaders' message texts), declining campuses
   and missing reports. Figures come from tools, never from the
   model; report texts are treated as data, not instructions (rules in the system prompt). It is
-  **off until a global monthly token limit is set** (`/admin/settings` or `ASSISTANT_MONTHLY_TOKENS`);
+  limited to **1,000,000 tokens per month** by default (change it in `/admin/settings` or with `ASSISTANT_MONTHLY_TOKENS`);
   a per-user daily question limit also applies. Chat history is kept per user. Pastors have no
   sign-up: create them with `PASTOR_PASSWORD=... mix reportes.pastor email CM_ID [CM_ID...]`.
 - **Not built yet:** follow-up tracking and long-term memory. See [`docs/ROADMAP.md`](docs/ROADMAP.md).

@@ -153,6 +153,8 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
 
     with {:ok, org} <- save_org(socket.assigns.org, attrs),
          {:ok, counts} <- sync(org) do
+      # The history is many requests: it runs in the background, not inside this step.
+      Oban.insert!(ReportesCm.Reports.Workers.SyncHistory.new(%{}))
       {:noreply, socket |> load() |> assign(sync: counts, step: 2)}
     else
       {:error, message} ->
@@ -694,6 +696,11 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         <% end %>
       </p>
     </div>
+    <p :if={@done[3]} id="history-note" class="mt-2 text-center text-xs text-base-content/50">
+      {gettext(
+        "Past reports are importing in the background; the assistant may need a few minutes to see them."
+      )}
+    </p>
     <.link
       id="open-assistant"
       navigate={~p"/assistant"}
