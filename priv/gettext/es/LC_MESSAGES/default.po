@@ -56,7 +56,7 @@ msgstr "Llave de API (déjala vacía para conservar la actual)"
 msgid "Actions"
 msgstr "Acciones"
 
-#: lib/reportes_cm_web/components/layouts.ex:106
+#: lib/reportes_cm_web/components/layouts.ex:108
 #, elixir-autogen, elixir-format
 msgid "Administration"
 msgstr "Administración"
@@ -71,14 +71,14 @@ msgstr "Todo al día."
 msgid "Ask about your campuses' metrics"
 msgstr "Pregunta por las métricas de tus campus"
 
-#: lib/reportes_cm_web/components/layouts.ex:62
+#: lib/reportes_cm_web/components/layouts.ex:63
 #: lib/reportes_cm_web/live/assistant_live.ex:200
 #, elixir-autogen, elixir-format
 msgid "Assistant"
 msgstr "Asistente"
 
-#: lib/reportes_cm_web/components/layouts.ex:207
-#: lib/reportes_cm_web/components/layouts.ex:222
+#: lib/reportes_cm_web/components/layouts.ex:216
+#: lib/reportes_cm_web/components/layouts.ex:231
 #, elixir-autogen, elixir-format
 msgid "Attempting to reconnect"
 msgstr "Intentando reconectar"
@@ -88,8 +88,8 @@ msgstr "Intentando reconectar"
 msgid "Awaiting confirmation"
 msgstr "Esperando confirmación"
 
-#: lib/reportes_cm_web/components/layouts.ex:47
-#: lib/reportes_cm_web/components/layouts.ex:153
+#: lib/reportes_cm_web/components/layouts.ex:48
+#: lib/reportes_cm_web/components/layouts.ex:162
 #, elixir-autogen, elixir-format
 msgid "Configuration"
 msgstr "Configuración"
@@ -124,7 +124,7 @@ msgstr "Llave configurada (%{hint})"
 msgid "Language"
 msgstr "Idioma"
 
-#: lib/reportes_cm_web/components/layouts.ex:44
+#: lib/reportes_cm_web/components/layouts.ex:45
 #: lib/reportes_cm_web/live/admin/campuses_live.ex:558
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:358
 #, elixir-autogen, elixir-format
@@ -162,13 +162,13 @@ msgstr "Aún no hay mensajes. Prueba: «¿Cómo van mis campus esta semana?»"
 msgid "No reports yet. When an authorized leader messages the bot, it will show up here."
 msgstr "Aún no llega ningún reporte. Cuando un líder autorizado le escriba al bot, aparecerá aquí."
 
-#: lib/reportes_cm_web/components/layouts.ex:57
+#: lib/reportes_cm_web/components/layouts.ex:58
 #: lib/reportes_cm_web/live/admin/organization_live.ex:169
 #, elixir-autogen, elixir-format
 msgid "Organization"
 msgstr "Organización"
 
-#: lib/reportes_cm_web/components/layouts.ex:43
+#: lib/reportes_cm_web/components/layouts.ex:44
 #: lib/reportes_cm_web/live/admin/dashboard_live.ex:79
 #, elixir-autogen, elixir-format
 msgid "Overview"
@@ -194,7 +194,7 @@ msgstr "Recibido"
 msgid "Recent reports"
 msgstr "Reportes recientes"
 
-#: lib/reportes_cm_web/components/layouts.ex:46
+#: lib/reportes_cm_web/components/layouts.ex:47
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:359
 #, elixir-autogen, elixir-format
 msgid "Review"
@@ -218,13 +218,13 @@ msgstr "Enviar"
 msgid "Settings saved"
 msgstr "Ajustes guardados"
 
-#: lib/reportes_cm_web/components/layouts.ex:98
-#: lib/reportes_cm_web/components/layouts.ex:140
+#: lib/reportes_cm_web/components/layouts.ex:100
+#: lib/reportes_cm_web/components/layouts.ex:142
 #, elixir-autogen, elixir-format
 msgid "Sign out"
 msgstr "Cerrar sesión"
 
-#: lib/reportes_cm_web/components/layouts.ex:214
+#: lib/reportes_cm_web/components/layouts.ex:223
 #, elixir-autogen, elixir-format
 msgid "Something went wrong!"
 msgstr "¡Algo salió mal!"
@@ -259,7 +259,7 @@ msgstr "Escribe tu pregunta"
 msgid "Unauthorized"
 msgstr "Sin autorizar"
 
-#: lib/reportes_cm_web/components/layouts.ex:199
+#: lib/reportes_cm_web/components/layouts.ex:208
 #, elixir-autogen, elixir-format
 msgid "We can't find the internet"
 msgstr "No hay conexión a internet"
@@ -1239,11 +1239,6 @@ msgstr "Guardando…"
 msgid "Send a report to the WhatsApp group to test the bot."
 msgstr "Manda un reporte al grupo de WhatsApp para probar el bot."
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:314
-#, elixir-autogen, elixir-format
-msgid "Set up your bot"
-msgstr "Configura tu bot"
-
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:116
 #, elixir-autogen, elixir-format
 msgid "That session is already in use"
@@ -1410,13 +1405,13 @@ msgstr "Nueva conversación"
 msgid "The assistant is turned off. An administrator can enable it in Settings."
 msgstr "El asistente está apagado. Un administrador puede activarlo en Ajustes."
 
-#: lib/reportes_cm_web/components/layouts.ex:58
+#: lib/reportes_cm_web/components/layouts.ex:59
 #: lib/reportes_cm_web/live/admin/settings_live.ex:61
 #, elixir-autogen, elixir-format
 msgid "AI and limits"
 msgstr "IA y límites"
 
-#: lib/reportes_cm_web/components/layouts.ex:56
+#: lib/reportes_cm_web/components/layouts.ex:57
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:360
 #, elixir-autogen, elixir-format
 msgid "Report names"
@@ -1462,7 +1457,7 @@ msgstr "Nuevo usuario"
 msgid "No email is sent: give the user their password yourself."
 msgstr "No se envía ningún correo: entrega tú mismo la contraseña al usuario."
 
-#: lib/reportes_cm_web/components/layouts.ex:48
+#: lib/reportes_cm_web/components/layouts.ex:49
 #: lib/reportes_cm_web/live/admin/campuses_live.ex:555
 #: lib/reportes_cm_web/live/admin/users_live.ex:175
 #, elixir-autogen, elixir-format
@@ -1596,3 +1591,8 @@ msgstr "Opcional. Para que los líderes reporten por chat."
 #, elixir-autogen, elixir-format
 msgid "This is a local address, so the webhook was not set up. Do it later in Advanced settings."
 msgstr "Esta es una dirección local, así que no se configuró el webhook. Hazlo después en Ajustes avanzados."
+
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:314
+#, elixir-autogen, elixir-format
+msgid "Set up your assistant"
+msgstr "Configura tu asistente"

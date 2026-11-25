@@ -311,7 +311,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     <Layouts.app flash={@flash} menu={false}>
       <div id="onboarding" class="">
         <header class="mb-8">
-          <h1 class="text-2xl font-semibold tracking-tight">{gettext("Set up your bot")}</h1>
+          <h1 class="text-2xl font-semibold tracking-tight">{gettext("Set up your assistant")}</h1>
           <p class="mt-1 text-sm text-base-content/60">
             {gettext(
               "A few steps, a few minutes. You can leave and come back: what you saved is kept."
