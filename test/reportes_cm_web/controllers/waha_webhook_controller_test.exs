@@ -280,6 +280,21 @@ defmodule ReportesCmWeb.WahaWebhookControllerTest do
       assert [_report] = reports(org)
     end
 
+    test "a revoked leader stays revoked when a new id arrives with their phone", %{
+      conn: conn,
+      org: org
+    } do
+      leader = authorize!(org)
+      leader = Setup.attach_leader_ids!(leader, %{phones: ["5219981234567"]}, authorize?: false)
+      Setup.revoke_leader!(leader, authorize?: false)
+
+      assert deliver(conn, event_for(org, chat: "99@lid")) |> response(200)
+
+      assert [%{chat_ids: ids, status: :revoked}] = leaders(org)
+      assert "99@lid" in ids
+      assert reports(org) == []
+    end
+
     test "a second id that is already known is not added twice", %{conn: conn, org: org} do
       authorize!(org, "99@lid")
       assert deliver(conn, event_for(org, chat: "99@lid")) |> response(200)
