@@ -24,6 +24,16 @@ defmodule ReportesCmWeb.AssistantLive do
   end
 
   @impl true
+  def handle_event("new_conversation", _params, socket) do
+    user = socket.assigns.current_user
+
+    user.id
+    |> Assistant.recent_messages!(100_000, authorize?: false)
+    |> Enum.each(&Assistant.delete_message!(&1, authorize?: false))
+
+    {:noreply, socket |> assign(history: [], error: nil) |> stream(:messages, [], reset: true)}
+  end
+
   def handle_event("ask", %{"question" => q}, socket) do
     q = String.trim(q)
 
@@ -83,28 +93,98 @@ defmodule ReportesCmWeb.AssistantLive do
   defp error_text({:anthropic, :no_api_key}), do: gettext("The assistant isn't configured yet.")
   defp error_text(_), do: gettext("I couldn't answer right now. Please try again in a moment.")
 
-  # Minimal markdown (bold, `code`, "- " bullets). Built from escaped HEEx parts, never raw HTML,
+  # Minimal markdown: paragraphs (bold, `code`, "- " bullets), pipe tables and ```chart blocks
+  # ("Label | number" per line, drawn as bars). Built from escaped HEEx parts, never raw HTML,
   # because the answer can echo third-party report text.
-  defp lines(content) do
-    for line <- String.split(content, "\n"), String.trim(line) != "" do
-      {bullet?, text} =
-        case Regex.run(~r/^\s*[-*]\s+(.*)$/, line) do
-          [_, rest] -> {true, rest}
-          nil -> {false, String.trim(line)}
-        end
+  defp blocks(content), do: content |> String.split("\n") |> parse([])
 
-      parts =
-        for chunk <- Regex.split(~r/\*\*.+?\*\*|`.+?`/, text, include_captures: true),
-            chunk != "" do
-          cond do
-            String.match?(chunk, ~r/^\*\*.+\*\*$/) -> {:bold, String.slice(chunk, 2..-3//1)}
-            String.match?(chunk, ~r/^`.+`$/) -> {:code, String.slice(chunk, 1..-2//1)}
-            true -> {:text, chunk}
-          end
-        end
+  defp parse([], acc), do: Enum.reverse(acc)
 
-      %{bullet?: bullet?, parts: parts}
+  defp parse(["```chart" <> _ | rest], acc) do
+    {body, rest} = Enum.split_while(rest, &(String.trim(&1) != "```"))
+    parse(Enum.drop(rest, 1), [{:chart, chart_rows(body)} | acc])
+  end
+
+  defp parse([line | rest] = all, acc) do
+    cond do
+      table_row?(line) ->
+        {rows, rest} = Enum.split_while(all, &table_row?/1)
+        {head, body} = rows |> Enum.reject(&separator?/1) |> Enum.map(&cells/1) |> split_head()
+        parse(rest, [{:table, head, body} | acc])
+
+      String.trim(line) == "" ->
+        parse(rest, acc)
+
+      true ->
+        parse(rest, [{:line, line_parts(line)} | acc])
     end
+  end
+
+  defp split_head([head | body]), do: {head, body}
+
+  defp table_row?(line), do: String.starts_with?(String.trim(line), "|")
+  defp separator?(line), do: String.match?(line, ~r/^[\s|:-]*-[\s|:-]*$/)
+
+  defp cells(line) do
+    line
+    |> String.trim()
+    |> String.trim("|")
+    |> String.split("|")
+    |> Enum.map(&inline(String.trim(&1)))
+  end
+
+  defp chart_rows(body) do
+    for line <- body,
+        [label, v] <- [String.split(line, "|", parts: 2)],
+        {n, _} <- [v |> String.replace(",", "") |> String.trim() |> Float.parse()] do
+      {String.trim(label), n}
+    end
+  end
+
+  defp bar_pct(n, rows) do
+    max = rows |> Enum.map(&elem(&1, 1)) |> Enum.max()
+    if max > 0, do: max(n, 0) / max * 100, else: 0
+  end
+
+  defp fmt(n) when n == trunc(n), do: Integer.to_string(trunc(n))
+  defp fmt(n), do: Float.to_string(n)
+
+  defp line_parts(line) do
+    {bullet?, text} =
+      case Regex.run(~r/^\s*[-*]\s+(.*)$/, line) do
+        [_, rest] -> {true, rest}
+        nil -> {false, String.trim(line)}
+      end
+
+    %{bullet?: bullet?, parts: inline(text)}
+  end
+
+  defp inline(text) do
+    for chunk <- Regex.split(~r/\*\*.+?\*\*|`.+?`/, text, include_captures: true),
+        chunk != "" do
+      cond do
+        String.match?(chunk, ~r/^\*\*.+\*\*$/) -> {:bold, String.slice(chunk, 2..-3//1)}
+        String.match?(chunk, ~r/^`.+`$/) -> {:code, String.slice(chunk, 1..-2//1)}
+        true -> {:text, chunk}
+      end
+    end
+  end
+
+  attr :parts, :list, required: true
+
+  defp inline_parts(assigns) do
+    ~H"""
+    <%= for part <- @parts do %>
+      <%= case part do %>
+        <% {:bold, t} -> %>
+          <strong>{t}</strong>
+        <% {:code, t} -> %>
+          <code class="rounded bg-base-200 px-1 text-xs">{t}</code>
+        <% {:text, t} -> %>
+          {t}
+      <% end %>
+    <% end %>
+    """
   end
 
   @impl true
@@ -139,26 +219,58 @@ defmodule ReportesCmWeb.AssistantLive do
           <%= if m.role == :user do %>
             {m.content}
           <% else %>
-            <p :for={line <- lines(m.content)} class={line.bullet? && "pl-4 -indent-3"}>
-              <span :if={line.bullet?}>• </span>
-              <%= for part <- line.parts do %>
-                <%= case part do %>
-                  <% {:bold, t} -> %>
-                    <strong>{t}</strong>
-                  <% {:code, t} -> %>
-                    <code class="rounded bg-base-200 px-1 text-xs">{t}</code>
-                  <% {:text, t} -> %>
-                    {t}
-                <% end %>
+            <%= for block <- blocks(m.content) do %>
+              <%= case block do %>
+                <% {:line, line} -> %>
+                  <p class={line.bullet? && "pl-4 -indent-3"}>
+                    <span :if={line.bullet?}>• </span>
+                    <.inline_parts parts={line.parts} />
+                  </p>
+                <% {:table, head, body} -> %>
+                  <div class="overflow-x-auto rounded-lg border border-base-300">
+                    <table class="w-full text-left text-xs">
+                      <thead class="bg-base-200 text-base-content/70">
+                        <tr>
+                          <th :for={h <- head} class="px-3 py-2 font-semibold">
+                            <.inline_parts parts={h} />
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-base-300">
+                        <tr :for={row <- body}>
+                          <td :for={c <- row} class="px-3 py-2 tabular-nums">
+                            <.inline_parts parts={c} />
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                <% {:chart, rows} when rows != [] -> %>
+                  <div class="space-y-1.5 rounded-lg border border-base-300 p-3">
+                    <div :for={{label, n} <- rows} class="flex items-center gap-2 text-xs">
+                      <span class="w-28 shrink-0 truncate" title={label}>{label}</span>
+                      <div class="h-3 flex-1 rounded bg-base-200">
+                        <div class="h-3 rounded bg-primary" style={"width: #{bar_pct(n, rows)}%"}>
+                        </div>
+                      </div>
+                      <span class="w-14 shrink-0 text-right tabular-nums">{fmt(n)}</span>
+                    </div>
+                  </div>
+                <% _ -> %>
               <% end %>
-            </p>
+            <% end %>
           <% end %>
         </div>
       </div>
 
-      <p :if={@pending?} id="assistant-pending" class="text-sm text-base-content/60">
-        {gettext("Thinking…")}
-      </p>
+      <div
+        :if={@pending?}
+        id="assistant-pending"
+        role="status"
+        class="max-w-[85%] rounded-2xl border border-base-300 bg-base-100 px-4 py-2.5 text-sm"
+      >
+        <span class="skeleton skeleton-text">{gettext("Thinking…")}</span>
+      </div>
       <p
         :if={@error}
         id="assistant-error"
@@ -167,6 +279,17 @@ defmodule ReportesCmWeb.AssistantLive do
       >
         {@error}
       </p>
+
+      <button
+        :if={@history != [] and not @pending?}
+        id="assistant-new"
+        type="button"
+        phx-click="new_conversation"
+        data-confirm={gettext("Delete this conversation and start a new one?")}
+        class="btn btn-ghost btn-sm"
+      >
+        <.icon name="hero-plus" class="size-4" /> {gettext("New conversation")}
+      </button>
 
       <.form for={@form} id="assistant-form" phx-submit="ask" class="flex gap-2">
         <input

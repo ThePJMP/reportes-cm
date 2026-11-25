@@ -73,4 +73,42 @@ defmodule ReportesCmWeb.AssistantLiveTest do
     {:ok, view, _} = live(log_in(conn, "pastor@iglesia.mx"), "/assistant")
     refute has_element?(view, "#nav-leaders")
   end
+
+  test "tables and charts in answers render as elements", %{conn: conn} do
+    AssistantFixtures.seed!()
+
+    answer =
+      "Resumen\n\n| Semana | Total |\n|---|---|\n| 16 nov | **704** |\n\n```chart\n9 nov | 847\n16 nov | 704\n```"
+
+    stub_ask(fn _, _ ->
+      {:ok, %{answer: answer, tool_calls: [], usage: %{input: 1, output: 1}}}
+    end)
+
+    {:ok, view, _} = live(log_in(conn, "pastor@iglesia.mx"), "/assistant")
+    view |> form("#assistant-form", %{"question" => "tabla"}) |> render_submit()
+    render_async(view)
+
+    assert has_element?(view, "#messages table th", "Semana")
+    assert has_element?(view, "#messages table td strong", "704")
+    assert has_element?(view, "#messages div[style='width: 100.0%']")
+    assert has_element?(view, "#messages div[style^='width: 83']")
+  end
+
+  test "new conversation clears the history", %{conn: conn} do
+    AssistantFixtures.seed!()
+
+    stub_ask(fn _, _ ->
+      {:ok, %{answer: "hola", tool_calls: [], usage: %{input: 1, output: 1}}}
+    end)
+
+    {:ok, view, _} = live(log_in(conn, "pastor@iglesia.mx"), "/assistant")
+    view |> form("#assistant-form", %{"question" => "hola"}) |> render_submit()
+    render_async(view)
+
+    view |> element("#assistant-new") |> render_click()
+    refute has_element?(view, "#assistant-new")
+
+    {:ok, view, _} = live(log_in(conn, "pastor@iglesia.mx"), "/assistant")
+    refute has_element?(view, "#assistant-new")
+  end
 end

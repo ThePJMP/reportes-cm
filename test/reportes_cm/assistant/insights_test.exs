@@ -64,6 +64,17 @@ defmodule ReportesCm.Assistant.InsightsTest do
       assert Enum.sort(Enum.map(r.campuses, & &1.name)) == ["Norte", "Sur"]
     end
 
+    test "category adds the network-wide total, scoped to the actor", %{admin: a, pastor: p} do
+      assert {:ok, r} = Assistant.network_status(@monday, %{category: "Líderes"}, actor: a)
+      assert r.category_total.total == 25
+      assert r.category_total.previous_total == 25
+      assert Enum.sum(Enum.map(r.campuses, & &1.category_value)) == 25
+      assert {:ok, r} = Assistant.network_status(@monday, %{category: "líderes"}, actor: p)
+      assert r.category_total.total == 20
+      assert {:error, e} = Assistant.network_status(@monday, %{category: "Nope"}, actor: a)
+      assert Exception.message(e) =~ "Líderes"
+    end
+
     test "pastor sees only their campus", %{pastor: pastor} do
       assert {:ok, r} = Assistant.network_status(@monday, actor: pastor)
       assert Enum.map(r.campuses, & &1.name) == ["Norte"]
