@@ -23,6 +23,23 @@ defmodule ReportesCm.Setup.Leaders do
   end
 
   @doc """
+  Registers a first-time sender as `:pending`. If a concurrent message from the same chat won
+  the race (the unique index rejects ours), returns the leader that won instead of failing.
+  """
+  def request(org_id, attrs) do
+    Setup.request_leader!(Map.put(attrs, :organization_id, org_id), authorize?: false)
+  rescue
+    e in Ash.Error.Invalid ->
+      case attrs
+           |> Map.get(:chat_ids)
+           |> List.wrap()
+           |> Enum.find_value(&find_by_chat(org_id, &1)) do
+        %Leader{} = leader -> leader
+        nil -> reraise e, __STACKTRACE__
+      end
+  end
+
+  @doc """
   Authorizes (or restores) the leader. If they have no campus yet, the ones requested on
   first contact are assigned, and their held messages enter the normal flow.
   """

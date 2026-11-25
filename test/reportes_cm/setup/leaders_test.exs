@@ -109,4 +109,26 @@ defmodule ReportesCm.Setup.LeadersTest do
       assert Leaders.authorize(revoked).status == :authorized
     end
   end
+
+  describe "request" do
+    test "creates a pending leader", %{org: org} do
+      leader = Leaders.request(org.id, %{chat_ids: ["1@c.us"], name: "Ana", phones: ["111"]})
+
+      assert %{status: :pending, name: "Ana"} = leader
+      assert Leaders.find_by_chat(org.id, "1@c.us").id == leader.id
+    end
+
+    test "when the chat was registered meanwhile, returns that leader instead of failing", %{
+      org: org
+    } do
+      winner = leader!(org, %{chat_ids: ["1@c.us"]})
+
+      assert Leaders.request(org.id, %{chat_ids: ["1@c.us"]}).id == winner.id
+      assert [_] = Ash.read!(Leader, authorize?: false)
+    end
+
+    test "a failure that is not a lost race is not hidden", %{org: org} do
+      assert_raise Ash.Error.Invalid, fn -> Leaders.request(org.id, %{chat_ids: nil}) end
+    end
+  end
 end
