@@ -56,7 +56,7 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:86
+#: lib/reportes_cm_web/components/layouts.ex:94
 #, elixir-autogen, elixir-format
 msgid "Administration"
 msgstr ""
@@ -66,24 +66,19 @@ msgstr ""
 msgid "All caught up."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/settings_live.ex:61
-#, elixir-autogen, elixir-format
-msgid "Anthropic settings"
-msgstr ""
-
 #: lib/reportes_cm_web/live/assistant_live.ex:121
 #, elixir-autogen, elixir-format
 msgid "Ask about your campuses' metrics"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:54
+#: lib/reportes_cm_web/components/layouts.ex:58
 #: lib/reportes_cm_web/live/assistant_live.ex:120
 #, elixir-autogen, elixir-format
 msgid "Assistant"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:169
-#: lib/reportes_cm_web/components/layouts.ex:184
+#: lib/reportes_cm_web/components/layouts.ex:195
+#: lib/reportes_cm_web/components/layouts.ex:210
 #, elixir-autogen, elixir-format
 msgid "Attempting to reconnect"
 msgstr ""
@@ -94,7 +89,7 @@ msgid "Awaiting confirmation"
 msgstr ""
 
 #: lib/reportes_cm_web/components/layouts.ex:47
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:338
+#: lib/reportes_cm_web/components/layouts.ex:141
 #, elixir-autogen, elixir-format
 msgid "Configuration"
 msgstr ""
@@ -167,7 +162,7 @@ msgstr ""
 msgid "No reports yet. When an authorized leader messages the bot, it will show up here."
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:49
+#: lib/reportes_cm_web/components/layouts.ex:53
 #: lib/reportes_cm_web/live/admin/organization_live.ex:169
 #, elixir-autogen, elixir-format
 msgid "Organization"
@@ -218,23 +213,18 @@ msgstr ""
 msgid "Send"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:50
-#, elixir-autogen, elixir-format
-msgid "Settings"
-msgstr ""
-
 #: lib/reportes_cm_web/live/admin/settings_live.ex:26
 #, elixir-autogen, elixir-format
 msgid "Settings saved"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:78
-#: lib/reportes_cm_web/components/layouts.ex:120
+#: lib/reportes_cm_web/components/layouts.ex:86
+#: lib/reportes_cm_web/components/layouts.ex:128
 #, elixir-autogen, elixir-format
 msgid "Sign out"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:176
+#: lib/reportes_cm_web/components/layouts.ex:202
 #, elixir-autogen, elixir-format
 msgid "Something went wrong!"
 msgstr ""
@@ -269,7 +259,7 @@ msgstr ""
 msgid "Unauthorized"
 msgstr ""
 
-#: lib/reportes_cm_web/components/layouts.ex:161
+#: lib/reportes_cm_web/components/layouts.ex:187
 #, elixir-autogen, elixir-format
 msgid "We can't find the internet"
 msgstr ""
@@ -1476,4 +1466,16 @@ msgstr ""
 #: lib/reportes_cm_web/live/assistant_live.ex:78
 #, elixir-autogen, elixir-format
 msgid "The assistant is turned off. An administrator can enable it in Settings."
+msgstr ""
+
+#: lib/reportes_cm_web/components/layouts.ex:54
+#: lib/reportes_cm_web/live/admin/settings_live.ex:61
+#, elixir-autogen, elixir-format
+msgid "AI and limits"
+msgstr ""
+
+#: lib/reportes_cm_web/components/layouts.ex:52
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:338
+#, elixir-autogen, elixir-format
+msgid "Report names"
 msgstr ""
