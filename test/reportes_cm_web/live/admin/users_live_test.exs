@@ -40,6 +40,14 @@ defmodule ReportesCmWeb.Admin.UsersLiveTest do
     assert has_element?(view, "#users-#{other.id}")
   end
 
+  test "campus picker is only offered to non-admin users", %{conn: conn} do
+    viewer = user("v@iglesia.mx", :viewer)
+    {admin, view} = admin_view(conn)
+    assert has_element?(view, "#user-#{viewer.id}-campuses-details")
+    assert has_element?(view, "#user-#{viewer.id}-campuses")
+    refute has_element?(view, "#user-#{admin.id}-campuses-details")
+  end
+
   test "admin creates a user", %{conn: conn} do
     {admin, view} = admin_view(conn)
 

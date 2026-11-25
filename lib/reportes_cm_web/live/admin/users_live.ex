@@ -75,6 +75,74 @@ defmodule ReportesCmWeb.Admin.UsersLive do
 
   defp message(error), do: error |> Ash.Error.to_ash_error() |> Exception.message()
 
+  attr :id, :string, required: true
+  attr :name, :string, required: true
+  attr :campuses, :list, required: true
+  attr :selected, :list, default: []
+  attr :user_id, :string, default: nil
+
+  # Searchable, scrollable campus checklist. With `user_id` it is its own phx-change
+  # form (the search box stays outside it so typing never fires a change event).
+  defp campus_picker(assigns) do
+    ~H"""
+    <div id={"#{@id}-picker"} phx-hook=".CampusFilter" class="rounded-lg border border-base-300 p-2">
+      <input
+        type="search"
+        placeholder={gettext("Search campus")}
+        aria-label={gettext("Search campus")}
+        class="input input-sm w-full"
+      />
+      <.campus_options {assigns} />
+    </div>
+    """
+  end
+
+  defp campus_options(%{user_id: nil} = assigns) do
+    ~H"""
+    <div class="mt-2 grid max-h-56 gap-x-2 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
+      <.campus_option :for={c <- @campuses} campus={c} name={@name} checked={c.id in @selected} />
+    </div>
+    """
+  end
+
+  defp campus_options(assigns) do
+    ~H"""
+    <form id={@id} phx-change="set_campuses" class="mt-2">
+      <input type="hidden" name="user_id" value={@user_id} />
+      <div class="grid max-h-56 gap-x-2 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
+        <.campus_option :for={c <- @campuses} campus={c} name={@name} checked={c.id in @selected} />
+      </div>
+    </form>
+    """
+  end
+
+  defp campus_option(assigns) do
+    ~H"""
+    <label
+      data-campus-name={String.downcase(@campus.name)}
+      class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-base-200"
+    >
+      <input
+        type="checkbox"
+        name={@name}
+        value={@campus.id}
+        checked={@checked}
+        class="checkbox checkbox-xs"
+      />
+      <span class="truncate">{@campus.name}</span>
+    </label>
+    """
+  end
+
+  defp selected_campuses(user, campuses), do: Enum.filter(campuses, &(&1.id in user.campus_ids))
+
+  defp campus_summary(user, campuses) do
+    case length(selected_campuses(user, campuses)) do
+      0 -> gettext("No campuses assigned")
+      n -> ngettext("%{count} campus", "%{count} campuses", n)
+    end
+  end
+
   defp role_options,
     do: Enum.map(@roles, fn {l, v} -> {Gettext.gettext(ReportesCmWeb.Gettext, l), v} end)
 
@@ -129,18 +197,14 @@ defmodule ReportesCmWeb.Admin.UsersLive do
                 options={@role_options}
               />
             </div>
-            <fieldset class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              <legend class="mb-1 text-sm">{gettext("Campuses")}</legend>
-              <label :for={c <- @campuses} class="flex items-center gap-1">
-                <input
-                  type="checkbox"
-                  name="user[campus_ids][]"
-                  value={c.id}
-                  checked={c.id in List.wrap(@form[:campus_ids].value)}
-                  class="checkbox checkbox-xs"
-                />
-                {c.name}
-              </label>
+            <fieldset>
+              <legend class="mb-1 text-sm font-medium">{gettext("Campuses")}</legend>
+              <.campus_picker
+                id="new-user-campuses"
+                name="user[campus_ids][]"
+                campuses={@campuses}
+                selected={List.wrap(@form[:campus_ids].value)}
+              />
             </fieldset>
             <p class="text-xs text-base-content/60">
               {gettext("No email is sent: give the user their password yourself.")}
@@ -154,25 +218,37 @@ defmodule ReportesCmWeb.Admin.UsersLive do
         <ul
           id="users-table"
           phx-update="stream"
-          class="divide-y divide-base-300 rounded-xl border border-base-300"
+          class="divide-y divide-base-300 overflow-hidden rounded-xl border border-base-300 bg-base-100"
         >
           <li
             :for={{id, u} <- @streams.users}
             id={id}
-            class={["space-y-2 p-3 transition-opacity", !u.active && "opacity-60"]}
+            class={["p-4 transition-opacity sm:px-5", !u.active && "opacity-60"]}
           >
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="font-medium">{to_string(u.email)}</span>
-              <span class={["badge badge-sm", role_class(u.role)]}>{role_label(u.role)}</span>
-              <span :if={!u.active} class="badge badge-sm badge-ghost">{gettext("Inactive")}</span>
-              <div class="ml-auto flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-3">
+              <span
+                aria-hidden="true"
+                class="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary uppercase"
+              >
+                {u.email |> to_string() |> String.first()}
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-medium">{to_string(u.email)}</p>
+                <div class="mt-0.5 flex items-center gap-1.5">
+                  <span class={["badge badge-sm", role_class(u.role)]}>{role_label(u.role)}</span>
+                  <span :if={!u.active} class="badge badge-sm badge-ghost">
+                    {gettext("Inactive")}
+                  </span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
                 <form id={"user-#{u.id}-role-form"} phx-change="set_role">
                   <input type="hidden" name="user_id" value={u.id} />
                   <select
                     id={"user-#{u.id}-role"}
                     name="role"
                     aria-label={gettext("Role")}
-                    class="select select-xs"
+                    class="select select-sm"
                   >
                     <option :for={{l, v} <- @role_options} value={v} selected={v == to_string(u.role)}>
                       {l}
@@ -183,31 +259,73 @@ defmodule ReportesCmWeb.Admin.UsersLive do
                   id={"user-#{u.id}-toggle-active"}
                   phx-click="toggle_active"
                   phx-value-user_id={u.id}
-                  class="btn btn-xs btn-ghost"
+                  class="btn btn-sm btn-ghost"
                 >
                   {if u.active, do: gettext("Deactivate"), else: gettext("Activate")}
                 </button>
               </div>
             </div>
-            <form
-              id={"user-#{u.id}-campuses"}
-              phx-change="set_campuses"
-              class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-base-content/70"
-            >
-              <input type="hidden" name="user_id" value={u.id} />
-              <label :for={c <- @campuses} class="flex items-center gap-1">
-                <input
-                  type="checkbox"
-                  name="campus_ids[]"
-                  value={c.id}
-                  checked={c.id in u.campus_ids}
-                  class="checkbox checkbox-xs"
-                />
-                {c.name}
-              </label>
-            </form>
+
+            <div class="mt-3 sm:pl-12">
+              <p :if={u.role == :admin} class="text-sm text-base-content/60">
+                {gettext("All campuses")}
+              </p>
+              <details
+                :if={u.role != :admin}
+                id={"user-#{u.id}-campuses-details"}
+                phx-mounted={JS.ignore_attributes(["open"])}
+                class="group"
+              >
+                <summary class="flex cursor-pointer list-none items-center gap-2 rounded-md text-sm text-base-content/70 hover:text-base-content [&::-webkit-details-marker]:hidden">
+                  <.icon
+                    name="hero-chevron-right"
+                    class="size-4 shrink-0 transition-transform group-open:rotate-90"
+                  />
+                  <span class="font-medium">{campus_summary(u, @campuses)}</span>
+                  <span class="flex flex-wrap gap-1 group-open:hidden">
+                    <span
+                      :for={c <- selected_campuses(u, @campuses) |> Enum.take(3)}
+                      class="rounded-full bg-base-200 px-2 py-0.5 text-xs"
+                    >
+                      {c.name}
+                    </span>
+                    <span
+                      :if={length(u.campus_ids) > 3}
+                      class="rounded-full bg-base-200 px-2 py-0.5 text-xs"
+                    >
+                      +{length(u.campus_ids) - 3}
+                    </span>
+                  </span>
+                </summary>
+                <div class="mt-2">
+                  <.campus_picker
+                    id={"user-#{u.id}-campuses"}
+                    name="campus_ids[]"
+                    campuses={@campuses}
+                    selected={u.campus_ids}
+                    user_id={u.id}
+                  />
+                </div>
+              </details>
+            </div>
           </li>
         </ul>
+
+        <script :type={Phoenix.LiveView.ColocatedHook} name=".CampusFilter">
+          export default {
+            mounted() {
+              this.input = this.el.querySelector("input[type=search]")
+              this.input.addEventListener("input", () => this.apply())
+            },
+            updated() { this.apply() },
+            apply() {
+              const q = this.input.value.trim().toLowerCase()
+              this.el.querySelectorAll("[data-campus-name]").forEach((l) => {
+                l.classList.toggle("hidden", !l.dataset.campusName.includes(q))
+              })
+            }
+          }
+        </script>
       </div>
     </Layouts.app>
     """
