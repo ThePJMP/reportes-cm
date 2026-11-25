@@ -20,4 +20,33 @@ defmodule ReportesCm.Reports.Workers.SyncHistory do
 
     if errors == [], do: :ok, else: {:error, hd(errors)}
   end
+
+  import Ecto.Query, only: [from: 2]
+
+  @doc """
+  State of the latest full import: `:importing`, `{:failed, reason}`, or `:idle`
+  (never queued, or finished). `recent: true` jobs are ignored.
+  """
+  def status do
+    job =
+      ReportesCm.Repo.one(
+        from j in Oban.Job,
+          where:
+            j.worker == ^Oban.Worker.to_string(__MODULE__) and
+              fragment("?->>'recent' IS DISTINCT FROM 'true'", j.args),
+          order_by: [desc: j.id],
+          limit: 1
+      )
+
+    case job do
+      %{state: s} when s in ~w(available scheduled executing retryable) -> :importing
+      %{state: "discarded", errors: errors} -> {:failed, last_error(errors)}
+      _ -> :idle
+    end
+  end
+
+  defp last_error([_ | _] = errors),
+    do: errors |> List.last() |> Map.get("error", "") |> String.slice(0, 160)
+
+  defp last_error(_), do: ""
 end

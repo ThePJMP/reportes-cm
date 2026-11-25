@@ -83,4 +83,49 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
     refute has_element?(view, "#summary")
     assert has_element?(view, "#open-assistant")
   end
+
+  describe "history import status on the Done step" do
+    alias ReportesCm.Reports.Workers.SyncHistory
+
+    setup %{conn: conn} do
+      org = SetupFixtures.organization!()
+      SetupFixtures.campus!(org, %{cm_id: 1, name: "Cancún"})
+      %{conn: conn}
+    end
+
+    defp set_state(job, state, errors \\ []) do
+      job
+      |> Ecto.Changeset.change(state: state, errors: errors)
+      |> ReportesCm.Repo.update!()
+    end
+
+    test "a running import shows the note", %{conn: conn} do
+      Oban.insert!(SyncHistory.new(%{}))
+      {:ok, view, _} = live(conn, "/admin/onboarding")
+      assert has_element?(view, "#history-note")
+      refute has_element?(view, "#history-failed")
+    end
+
+    test "a discarded import shows the reason and can be retried", %{conn: conn} do
+      Oban.insert!(SyncHistory.new(%{}))
+      |> set_state("discarded", [%{"error" => "unauthorized", "attempt" => 3}])
+
+      {:ok, view, _} = live(conn, "/admin/onboarding")
+      assert has_element?(view, "#history-failed", "unauthorized")
+      refute has_element?(view, "#history-note")
+
+      view |> element("#retry-history") |> render_click()
+      assert has_element?(view, "#history-note")
+      refute has_element?(view, "#history-failed")
+    end
+
+    test "a finished import, and the recent-only jobs, show nothing", %{conn: conn} do
+      Oban.insert!(SyncHistory.new(%{})) |> set_state("completed")
+      Oban.insert!(SyncHistory.new(%{recent: true}))
+
+      {:ok, view, _} = live(conn, "/admin/onboarding")
+      refute has_element?(view, "#history-note")
+      refute has_element?(view, "#history-failed")
+    end
+  end
 end
