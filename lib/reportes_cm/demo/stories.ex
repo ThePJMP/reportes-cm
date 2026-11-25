@@ -7,29 +7,13 @@ defmodule ReportesCm.Demo.Stories do
   Three layers: scripted lines per profile (the story each zone tells), multi-week
   storylines (a sick relative, a lost job…) and neutral filler. Deterministic.
   """
-  alias ReportesCm.Demo.Curves
+  alias ReportesCm.Demo.{Curves, Zones}
 
   @weeks 14
   @names ~w(James Maria David Sarah Michael Jessica Daniel Ashley Chris Priya Marcus Elena Tyler Grace Kevin Naomi Andre Hannah Luis Rachel)
 
   # {week, text}; {n1}/{n2} are two invented members of the group.
   @scripts %{
-    growing: [
-      {2,
-       "We started eating together first, 6:30, then the study at 7:30. People stay way longer now."},
-      {4,
-       "Assigned {n2} as greeter. Someone at the door every week, learns names, sits with newcomers."},
-      {6,
-       "{n1} came for the first time, invited by a coworker. I text every first-timer the next day and invite them to dinner at my place."},
-      {8,
-       "Two new couples from the building came tonight. Each of us invites one neighbor a month. We're running out of couch space, might need to split soon."},
-      {9,
-       "Started a kids corner with {n1}'s teenager watching them, parents can finally focus on the study."},
-      {11,
-       "Honestly {n2} could lead a group of their own. I've been letting {n2} lead the discussion for a month, coaching after. Talking to them about it."},
-      {13,
-       "18 people tonight! Had to borrow chairs from the neighbor. Half came through personal invites, not flyers."}
-    ],
     declining: [
       {6, "Some families are moving out of the neighborhood, rent keeps going up."},
       {9, "Pretty tired this month, work has been crazy. {n1} and {n2} couldn't make it again."},
@@ -47,14 +31,6 @@ defmodule ReportesCm.Demo.Stories do
       {9, "Full house tonight. I'm tired. I need someone to help me lead."},
       {12, "Almost cancelled this week, I was burnt out. The group carried me."}
     ],
-    strong: [
-      {5,
-       "Great night, 20 people. Kids upstairs, adults downstairs. Dinner at 6:30 keeps everyone here."},
-      {8,
-       "{n2} and I are rotating who leads. I coach them after the study, so the group doesn't depend on me."},
-      {10, "Offering was generous tonight, we're collecting for a family in need."},
-      {12, "{n1} wants to start serving in the kids ministry."}
-    ],
     ghost: [
       {5, "Host is traveling, small group tonight."},
       {10, "Holidays coming up, we might skip a week or two."}
@@ -70,6 +46,60 @@ defmodule ReportesCm.Demo.Stories do
       {13, "Nine people. We're finding a rhythm."}
     ],
     steady: []
+  }
+
+  # Growing and strong zones: each group gets its own telling, so two groups of one profile
+  # share a few practices (the real pattern) but never the same words. Picked by the group's
+  # rank among the groups of its profile.
+  @variants %{
+    growing: [
+      [
+        {2,
+         "We started eating together first, 6:30, then the study at 7:30. People stay way longer now."},
+        {4,
+         "Assigned {n2} as greeter. Someone at the door every week, learns names, sits with newcomers."},
+        {6,
+         "{n1} came for the first time, invited by a coworker. I text every first-timer the next day and invite them to dinner at my place."},
+        {8,
+         "Two new couples from the building came tonight. We're running out of couch space, might need to split soon."},
+        {11,
+         "Honestly {n2} could lead a group of their own. I've been letting them lead the discussion for a month, coaching after."},
+        {13, "27 people tonight, adults and kids! Had to borrow chairs from the neighbor."}
+      ],
+      [
+        {2,
+         "New goal for the group: everybody invites one neighbor or coworker a month. We keep the list on the fridge."},
+        {4,
+         "Parents with little kids kept leaving early, so {n1}'s teenager now runs a kids corner in the bedroom. Parents stayed until 10 tonight."},
+        {6,
+         "{n1} brought a friend from the gym. We call every visitor within a day and ask what they're looking for."},
+        {8,
+         "Three new faces tonight, all asked personally by members. The living room is packed, talking about splitting in the spring."},
+        {10,
+         "We rotate the host every month now so nobody burns out, and newcomers see different homes."},
+        {11,
+         "Asked {n2} to co-lead for a month. We prep on Tuesdays and I give feedback after. Ready to start a second group."},
+        {13,
+         "Biggest night yet, 26 people. Most of the new ones came because a member personally asked them."}
+      ]
+    ],
+    strong: [
+      [
+        {5,
+         "Great night, 20 people. Kids upstairs, adults downstairs. Dinner at 6:30 keeps everyone here."},
+        {8,
+         "{n2} and I are rotating who leads. I coach them after the study, so the group doesn't depend on me."},
+        {10, "Offering was generous tonight, we're collecting for a family in need."},
+        {12, "{n1} wants to start serving in the kids ministry."}
+      ],
+      [
+        {5, "Full house tonight. We cook in shifts so the host isn't stuck in the kitchen."},
+        {8, "Handed the study to {n2} tonight and just listened. Best discussion in weeks."},
+        {10,
+         "Collected for a family who lost their apartment. Everyone chipped in without being asked."},
+        {12, "{n1} asked about serving with the youth group."}
+      ]
+    ]
   }
 
   # Storylines: {offset from start week, text}; {name} is the person the story is about.
@@ -165,7 +195,20 @@ defmodule ReportesCm.Demo.Stories do
   end
 
   defp scripted(profile, n, week) do
-    for {w, text} <- Map.fetch!(@scripts, profile), w == week, do: fill(text, n)
+    for {w, text} <- script(profile, n), w == week, do: fill(text, n)
+  end
+
+  defp script(profile, n) do
+    case @variants do
+      %{^profile => versions} ->
+        rank =
+          Zones.groups() |> Enum.filter(&(&1.profile == profile and &1.n < n)) |> length()
+
+        Enum.at(versions, rem(rank, length(versions)))
+
+      _ ->
+        Map.fetch!(@scripts, profile)
+    end
   end
 
   defp story(n, week) do

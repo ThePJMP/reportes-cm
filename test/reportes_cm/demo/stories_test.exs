@@ -51,6 +51,20 @@ defmodule ReportesCm.Demo.StoriesTest do
     end
   end
 
+  test "two groups of the same profile never share a practice text, but share some practices" do
+    practice = ~r/invite|asked|dinner|greeter|lead|coach|kitchen|offering/i
+
+    shared = fn x, y ->
+      for {_, t} <- texts(group(x)), {_, ^t} <- texts(group(y)), t =~ practice, do: t
+    end
+
+    assert shared.(3, 23) == []
+    assert shared.(29, 35) == []
+
+    for n <- [3, 23],
+        do: assert(Enum.any?(texts(group(n)), fn {_, t} -> t =~ ~r/invite|asked/i end))
+  end
+
   test "a bilingual group writes in Spanish" do
     corona = for g <- Zones.groups(), g.zone == "Corona", {_, t} <- texts(g), do: t
     assert Enum.any?(corona, &(&1 =~ ~r/gracias|hermanos|oraci/i))
