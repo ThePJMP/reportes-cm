@@ -11,7 +11,7 @@ defmodule ReportesCm.Assistant.Message do
   end
 
   actions do
-    defaults [:read]
+    defaults [:read, :destroy]
 
     create :add do
       primary? true

@@ -44,11 +44,15 @@ defmodule ReportesCmWeb.Layouts do
     leaders: {gettext_noop("Leaders"), "/admin/leaders", "hero-user-group", :leaders},
     campuses: {"Campus", "/admin/campuses", "hero-map-pin", nil},
     review: {gettext_noop("Review"), "/admin/review", "hero-inbox", :review},
-    config: {gettext_noop("Configuration"), "/admin/config", "hero-adjustments-horizontal", nil},
-    organization:
-      {gettext_noop("Organization"), "/admin/organization", "hero-building-office", nil},
-    users: {gettext_noop("Users"), "/admin/users", "hero-users", nil},
-    settings: {gettext_noop("Settings"), "/admin/settings", "hero-cog-6-tooth", nil}
+    config: {gettext_noop("Configuration"), "/admin/config", "hero-cog-6-tooth", nil},
+    users: {gettext_noop("Users"), "/admin/users", "hero-users", nil}
+  ]
+
+  # Pages grouped under the single "Configuration" menu entry, shown as tabs.
+  @config_tabs [
+    config: {gettext_noop("Report names"), "/admin/config"},
+    organization: {gettext_noop("Organization"), "/admin/organization"},
+    settings: {gettext_noop("AI and limits"), "/admin/settings"}
   ]
 
   @assistant_nav [
@@ -56,6 +60,10 @@ defmodule ReportesCmWeb.Layouts do
   ]
 
   def app(assigns) do
+    assigns =
+      assign(assigns, :config_tabs, @config_tabs)
+      |> assign(:in_config?, Keyword.has_key?(@config_tabs, assigns.active))
+
     assigns =
       assign(assigns, :nav, if(assigns.admin, do: @nav ++ @assistant_nav, else: @assistant_nav))
 
@@ -90,11 +98,11 @@ defmodule ReportesCmWeb.Layouts do
             :for={{key, {label, path, icon, badge}} <- @nav}
             id={"nav-#{key}"}
             navigate={path}
-            aria-current={if(@active == key, do: "page")}
+            aria-current={if(@active == key or (key == :config and @in_config?), do: "page")}
             class={[
               "group flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm transition-colors",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A33D]",
-              if(@active == key,
+              if(@active == key or (key == :config and @in_config?),
                 do: "bg-white/12 font-medium text-white",
                 else: "hover:bg-white/8 hover:text-white"
               )
@@ -127,6 +135,24 @@ defmodule ReportesCmWeb.Layouts do
 
       <main class="min-w-0 bg-base-200/50 px-4 py-6 sm:px-8 lg:py-10">
         <div class="mx-auto max-w-3xl space-y-6">
+          <div
+            :if={@in_config?}
+            id="config-tabs"
+            role="tablist"
+            aria-label={gettext("Configuration")}
+            class="tabs tabs-box w-full overflow-x-auto"
+          >
+            <.link
+              :for={{key, {label, path}} <- @config_tabs}
+              id={"config-tab-#{key}"}
+              navigate={path}
+              role="tab"
+              aria-current={if(@active == key, do: "page")}
+              class={["tab flex-1 whitespace-nowrap", @active == key && "tab-active font-medium"]}
+            >
+              {Gettext.gettext(ReportesCmWeb.Gettext, label)}
+            </.link>
+          </div>
           <header :if={@title}>
             <h1 class="text-2xl font-semibold tracking-tight">{@title}</h1>
             <p :if={@subtitle} class="mt-1 text-sm text-base-content/60">{@subtitle}</p>

@@ -8,20 +8,35 @@ defmodule ReportesCm.Setup.Leaders do
   alias ReportesCm.Setup
   alias ReportesCm.Setup.Leader
 
-  def find_by_chat(org_id, chat_id) do
+  def find_by_chat(org_id, chat_id), do: find(org_id, :chat, chat_id)
+
+  def find_by_phone(_org_id, nil), do: nil
+  def find_by_phone(org_id, phone), do: find(org_id, :phone, phone)
+
+  # The unique index on (org, kind, value) guarantees at most one leader.
+  defp find(org_id, kind, value) do
     Leader
-    |> Ash.Query.filter(organization_id == ^org_id and fragment("? = ANY(?)", ^chat_id, chat_ids))
+    |> Ash.Query.filter(
+      organization_id == ^org_id and exists(identifiers, kind == ^kind and value == ^value)
+    )
     |> Ash.read_one!(authorize?: false)
   end
 
-  def find_by_phone(_org_id, nil), do: nil
-
-  def find_by_phone(org_id, phone) do
-    Leader
-    |> Ash.Query.filter(organization_id == ^org_id and fragment("? = ANY(?)", ^phone, phones))
-    |> Ash.Query.sort(inserted_at: :asc)
-    |> Ash.Query.limit(1)
-    |> Ash.read_one!(authorize?: false)
+  @doc """
+  Registers a first-time sender as `:pending`. If a concurrent message from the same chat won
+  the race (the unique index rejects ours), returns the leader that won instead of failing.
+  """
+  def request(org_id, attrs) do
+    Setup.request_leader!(Map.put(attrs, :organization_id, org_id), authorize?: false)
+  rescue
+    e in Ash.Error.Invalid ->
+      case attrs
+           |> Map.get(:chat_ids)
+           |> List.wrap()
+           |> Enum.find_value(&find_by_chat(org_id, &1)) do
+        %Leader{} = leader -> leader
+        nil -> reraise e, __STACKTRACE__
+      end
   end
 
   @doc """
@@ -59,17 +74,21 @@ defmodule ReportesCm.Setup.Leaders do
   def merge(%Leader{id: id}, %Leader{id: id} = target), do: target
 
   def merge(source, target) do
-    target =
-      Setup.attach_leader_ids!(
-        target,
-        %{
-          chat_ids: Enum.uniq(target.chat_ids ++ source.chat_ids),
-          phones: Enum.uniq(target.phones ++ source.phones)
-        },
-        authorize?: false
-      )
+    # The source goes first: its identifiers would collide with the target's new ones.
+    {:ok, target} =
+      ReportesCm.Repo.transaction(fn ->
+        Ash.destroy!(source, authorize?: false)
 
-    Ash.destroy!(source, authorize?: false)
+        Setup.attach_leader_ids!(
+          target,
+          %{
+            chat_ids: Enum.uniq(target.chat_ids ++ source.chat_ids),
+            phones: Enum.uniq(target.phones ++ source.phones)
+          },
+          authorize?: false
+        )
+      end)
+
     target
   end
 end

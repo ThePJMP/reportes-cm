@@ -14,19 +14,48 @@ defmodule ReportesCm.Assistant.Queries do
   @max_series 26
   @not_found "Campus no encontrado o sin acceso"
 
-  def network_status(actor, week) do
+  def network_status(actor, week, category \\ nil) do
     ctx = context(actor, week)
     net = Metrics.network(ctx.weeks, ctx.monday)
 
-    {:ok,
-     %{
-       monday: ctx.monday,
-       sin_datos: net.captured == [],
-       captured: Enum.map(net.captured, &ctx.names[&1]),
-       totals: Map.take(net.totals, [:asistencia, :supervision]),
-       previous_total: net.previous_total,
-       campuses: for({id, m} <- net.campuses, do: summary(ctx.names[id], m))
-     }}
+    with {:ok, key} <- series_key(ctx, category) do
+      {:ok,
+       %{
+         monday: ctx.monday,
+         sin_datos: net.captured == [],
+         captured: Enum.map(net.captured, &ctx.names[&1]),
+         totals: Map.take(net.totals, [:asistencia, :supervision]),
+         previous_total: net.previous_total,
+         campuses:
+           for({id, m} <- net.campuses, do: summary(ctx.names[id], m) |> put_value(ctx, id, key))
+       }
+       |> put_category(ctx, category, key)}
+    end
+  end
+
+  # With a category, each campus also carries that category's value for the week (`current` is attendance).
+  defp put_value(summary, ctx, id, key) when key != :asistencia do
+    week = ctx.weeks |> Map.get(id, []) |> Enum.find(&(&1.monday == ctx.monday))
+    Map.put(summary, :category_value, week && Metrics.value(week, key))
+  end
+
+  defp put_value(summary, _ctx, _id, _key), do: summary
+
+  # Network-wide sum of one category for the week (per-campus values are only in `weekly_series`).
+  defp put_category(res, _ctx, c, _key) when c in [nil, ""], do: res
+
+  defp put_category(res, ctx, category, key) do
+    all = ctx.weeks |> Map.values() |> List.flatten()
+
+    sum = fn monday ->
+      all |> Enum.filter(&(&1.monday == monday)) |> Enum.sum_by(&Metrics.value(&1, key))
+    end
+
+    Map.put(res, :category_total, %{
+      category: category,
+      total: sum.(ctx.monday),
+      previous_total: sum.(Date.add(ctx.monday, -7))
+    })
   end
 
   def campus_health(actor, name) do
@@ -134,9 +163,17 @@ defmodule ReportesCm.Assistant.Queries do
   defp series_key(_ctx, ""), do: {:ok, :asistencia}
 
   defp series_key(ctx, name) do
-    case Enum.find(ctx.cats, &(String.downcase(&1.name) == String.downcase(name))) do
-      nil -> {:error, invalid(:category, "Categoría no encontrada")}
-      cat -> {:ok, cat.cm_id}
+    wanted = String.downcase(String.trim(name))
+
+    case Enum.find(ctx.cats, fn c ->
+           Enum.any?([c.name | c.synonyms || []], &(String.downcase(&1) == wanted))
+         end) do
+      nil ->
+        names = ctx.cats |> Enum.map_join(", ", & &1.name)
+        {:error, invalid(:category, "Categoría no encontrada. Disponibles: " <> names)}
+
+      cat ->
+        {:ok, cat.cm_id}
     end
   end
 

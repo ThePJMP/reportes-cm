@@ -30,15 +30,15 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   def handle_event("save_aliases", %{"campus" => %{"id" => id, "aliases" => text}}, socket) do
     campus = Enum.find(socket.assigns.campuses, &(&1.id == id))
 
-    if campus do
-      Setup.map_campus!(campus, %{aliases: split(text)}, authorize?: false)
-
+    with %{} <- campus,
+         {:ok, _} <- Setup.map_campus(campus, %{aliases: split(text)}, authorize?: false) do
       {:noreply,
        socket
        |> load()
        |> put_flash(:info, gettext("Aliases for %{campus} saved", campus: campus.name))}
     else
-      {:noreply, socket}
+      {:error, error} -> {:noreply, put_flash(socket, :error, Exception.message(error))}
+      _ -> {:noreply, socket}
     end
   end
 
@@ -46,17 +46,18 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   def handle_event("assign_group", %{"name" => name, "campus_id" => id}, socket) do
     campus = Enum.find(socket.assigns.campuses, &(&1.id == id))
 
-    if campus do
-      Setup.map_campus!(campus, %{aliases: Enum.uniq(campus.aliases ++ [name])},
-        authorize?: false
-      )
-
+    with %{} <- campus,
+         {:ok, _} <-
+           Setup.map_campus(campus, %{aliases: Enum.uniq(campus.aliases ++ [name])},
+             authorize?: false
+           ) do
       n = requeue(socket.assigns.pending, &mentions?(&1, "unknown_group", "group", name))
 
       {:noreply,
        socket |> load() |> put_flash(:info, requeued_msg("«#{name}» → #{campus.name}", n))}
     else
-      {:noreply, put_flash(socket, :error, gettext("Choose a campus"))}
+      {:error, error} -> {:noreply, put_flash(socket, :error, Exception.message(error))}
+      _ -> {:noreply, put_flash(socket, :error, gettext("Choose a campus"))}
     end
   end
 
@@ -335,7 +336,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
   defp title(:leaders), do: gettext("Leaders")
   defp title(:review), do: gettext("Review")
-  defp title(:config), do: gettext("Configuration")
+  defp title(:config), do: gettext("Report names")
 
   defp subtitle(:leaders), do: gettext("Who can report via WhatsApp and for which campus.")
   defp subtitle(:review), do: gettext("What the bot couldn't resolve on its own.")
@@ -667,7 +668,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           </p>
           <ul class="divide-y divide-base-300 rounded-lg border border-base-300">
             <li
-              :for={c <- Enum.filter(Category.leaves(@categories), &(&1.format != "currency"))}
+              :for={c <- Category.leaves(@categories)}
               id={"metric-category-#{c.id}"}
               class="flex items-center justify-between gap-3 p-3"
             >
@@ -687,6 +688,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                 />
               </form>
               <form
+                :if={c.format != "currency"}
                 id={"metric-form-#{c.id}"}
                 phx-change="classify_category"
                 class="flex items-center gap-3"

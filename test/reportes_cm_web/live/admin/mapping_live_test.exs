@@ -25,7 +25,9 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     assert {:error, {:redirect, %{to: "/sign-in"}}} = live(conn, "/admin/config")
   end
 
-  test "admin chooses which categories count for the metrics; money is not offered", %{conn: conn} do
+  test "admin chooses which categories count for the metrics; money only gets synonyms", %{
+    conn: conn
+  } do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     org = ReportesCm.SetupFixtures.organization!()
 
@@ -48,7 +50,8 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/config")
 
     assert has_element?(view, "#metric-category-#{attendance.id}")
-    refute has_element?(view, "#metric-category-#{money.id}")
+    assert has_element?(view, "#synonyms-form-#{money.id}")
+    refute has_element?(view, "#metric-form-#{money.id}")
     # a category with children is computed by CM: it holds no values
     refute has_element?(view, "#metric-category-#{parent.id}")
 
@@ -57,6 +60,27 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     |> render_change(%{"category_id" => attendance.id, "metric" => "suma"})
 
     assert %{metric: :suma} = Ash.get!(Category, attendance.id, authorize?: false)
+  end
+
+  test "an alias already naming another campus is rejected", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+
+    for {id, name} <- [{1, "CJ Haciendas"}, {2, "CJ Centro"}],
+        do:
+          Setup.upsert_campus!(%{organization_id: org.id, cm_id: id, name: name},
+            authorize?: false
+          )
+
+    centro = Enum.find(Ash.read!(Campus, authorize?: false), &(&1.name == "CJ Centro"))
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/config")
+
+    view
+    |> form("#campus-#{centro.id}", campus: %{aliases: "cj haciendás"})
+    |> render_submit()
+
+    assert Ash.get!(Campus, centro.id, authorize?: false).aliases == []
+    assert has_element?(view, "#flash-error")
   end
 
   test "admin saves campus aliases and sets category synonyms", %{conn: conn} do
@@ -343,9 +367,21 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/review")
 
-    for key <- ~w(leaders campuses review config organization settings) do
+    for key <- ~w(leaders campuses review config) do
       assert has_element?(view, "#nav-#{key}")
     end
+
+    refute has_element?(view, "#config-tabs")
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/settings")
+    assert has_element?(view, "#nav-config[aria-current=page]")
+
+    for key <- ~w(config organization settings) do
+      assert has_element?(view, "#config-tab-#{key}")
+    end
+
+    assert has_element?(view, "#config-tab-settings[aria-current=page]")
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/review")
 
     assert has_element?(view, "#nav-review[aria-current=page]")
     assert has_element?(view, "#review-empty")
