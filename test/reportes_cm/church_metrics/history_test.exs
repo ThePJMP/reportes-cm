@@ -26,6 +26,57 @@ defmodule ReportesCm.ChurchMetrics.HistoryTest do
     assert History.week_reference(~D[2026-11-23]) == 2968
   end
 
+  test "stores the notes CM has for each week, idempotently, and ignores empty ones" do
+    org = organization!()
+
+    Req.Test.stub(Client, fn conn ->
+      if conn.request_path =~ "notes" do
+        Req.Test.json(conn, [
+          %{
+            "id" => 77,
+            "text" => "Thinking of taking a break",
+            "campus" => %{"id" => 518},
+            "service_date_time" => "2026-11-19T00:00:00.000Z",
+            "week_reference" => 2967
+          },
+          %{
+            "id" => 78,
+            "text" => "",
+            "campus_id" => 518,
+            "service_date_time" => "2026-11-19T00:00:00.000Z"
+          }
+        ])
+      else
+        Req.Test.json(conn, [])
+      end
+    end)
+
+    assert {:ok, 0} = History.sync(org, ~D[2026-11-19], ~D[2026-11-19])
+    assert {:ok, 0} = History.sync(org, ~D[2026-11-19], ~D[2026-11-19])
+
+    assert [
+             %{
+               cm_id: 77,
+               campus_cm_id: 518,
+               text: "Thinking of taking a break",
+               week_reference: 2967
+             }
+           ] =
+             Ash.read!(ReportesCm.Reports.CmNote, authorize?: false)
+  end
+
+  test "a failing notes request does not fail the records sync" do
+    org = organization!()
+
+    Req.Test.stub(Client, fn conn ->
+      if conn.request_path =~ "notes",
+        do: conn |> Plug.Conn.put_status(500) |> Req.Test.text("boom"),
+        else: Req.Test.json(conn, [record(1, 12)])
+    end)
+
+    assert {:ok, 1} = History.sync(org, ~D[2026-11-19], ~D[2026-11-19])
+  end
+
   test "asks one request per week, stores records and is idempotent" do
     org = organization!()
     test_pid = self()

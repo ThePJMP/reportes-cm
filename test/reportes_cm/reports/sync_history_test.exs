@@ -22,7 +22,9 @@ defmodule ReportesCm.Reports.SyncHistoryTest do
     test_pid = self()
 
     Req.Test.stub(ReportesCm.ChurchMetrics.Client, fn conn ->
-      send(test_pid, {:week, URI.decode_query(conn.query_string)["week_reference"]})
+      if conn.request_path =~ "records",
+        do: send(test_pid, {:week, URI.decode_query(conn.query_string)["week_reference"]})
+
       Req.Test.json(conn, [])
     end)
 

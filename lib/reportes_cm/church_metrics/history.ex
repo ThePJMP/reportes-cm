@@ -12,7 +12,7 @@ defmodule ReportesCm.ChurchMetrics.History do
   require Logger
 
   alias ReportesCm.ChurchMetrics.Client
-  alias ReportesCm.Reports.{CmRecord, CmRecordChange}
+  alias ReportesCm.Reports.{CmNote, CmRecord, CmRecordChange}
 
   @epoch_week 2696
   @epoch_date ~D[2021-09-06]
@@ -40,12 +40,52 @@ defmodule ReportesCm.ChurchMetrics.History do
            all = Enum.flat_map(records, &attrs(&1, org)),
            inputs = Enum.reject(all, &before?(&1, since)),
            :ok <- save_week(org, week, since, all, inputs) do
+        sync_notes(org, creds, week, since)
         {:cont, {:ok, total + length(inputs)}}
       else
         {:error, _} = error -> {:halt, error}
       end
     end)
   end
+
+  # Notes are context for the assistant, never worth failing the numbers: a failure is only logged.
+  # shortcut: upsert only; a note deleted in CM stays here, add reconciliation if that matters.
+  defp sync_notes(org, creds, week, since) do
+    case Client.list_notes(creds, week) do
+      {:ok, rows} ->
+        inputs =
+          rows
+          |> Enum.flat_map(&note_attrs(&1, org))
+          |> Enum.reject(&before?(&1, since))
+
+        Ash.bulk_create!(inputs, CmNote, :upsert, authorize?: false, return_errors?: true)
+
+      {:error, error} ->
+        Logger.warning("CM notes for week #{week} not synced (org #{org.id}): #{inspect(error)}")
+    end
+  end
+
+  defp note_attrs(%{"id" => id, "text" => text} = n, org) when is_binary(text) do
+    campus = get_in(n, ["campus", "id"]) || n["campus_id"]
+
+    with true <- String.trim(text) != "" and is_integer(campus),
+         {:ok, at, _} <- DateTime.from_iso8601(n["service_date_time"] || "") do
+      [
+        %{
+          organization_id: org.id,
+          cm_id: id,
+          campus_cm_id: campus,
+          service_at: at,
+          week_reference: n["week_reference"],
+          text: text
+        }
+      ]
+    else
+      _ -> []
+    end
+  end
+
+  defp note_attrs(_, _), do: []
 
   defp before?(%{service_at: at}, since), do: Date.compare(DateTime.to_date(at), since) == :lt
 
