@@ -56,18 +56,6 @@ defmodule Mix.Tasks.Reportes.Demo do
     end
   end
 
-  defp history(org, true) do
-    with {:ok, _} <- ReportesCm.ChurchMetrics.Sync.run(org),
-         {:ok, n} <- Demo.backfill_history(org),
-         {:ok, notes} <- Demo.backfill_notes(org) do
-      Mix.shell().info("#{n} records and #{notes} notes published to CM (#{org.cm_email}).")
-      {:ok, n} = ReportesCm.ChurchMetrics.History.sync(org)
-      Mix.shell().info("#{n} records synced: they now show on the map.")
-    else
-      {:error, reason} -> Mix.raise("Church Metrics responded: #{inspect(reason)}")
-    end
-  end
-
   defp notes(org, true) do
     with {:ok, _} <- ReportesCm.ChurchMetrics.Sync.run(org),
          {:ok, n} <- Demo.backfill_notes(org) do
@@ -83,6 +71,18 @@ defmodule Mix.Tasks.Reportes.Demo do
     Mix.shell().info(
       "Would publish one note per «SG» campus and week (about 550) to #{org.cm_email}. Add --yes."
     )
+  end
+
+  defp history(org, true) do
+    with {:ok, _} <- ReportesCm.ChurchMetrics.Sync.run(org),
+         {:ok, n} <- Demo.backfill_history(org),
+         {:ok, notes} <- Demo.backfill_notes(org) do
+      Mix.shell().info("#{n} records and #{notes} notes published to CM (#{org.cm_email}).")
+      {:ok, n} = ReportesCm.ChurchMetrics.History.sync(org)
+      Mix.shell().info("#{n} records synced: they now show on the map.")
+    else
+      {:error, reason} -> Mix.raise("Church Metrics responded: #{inspect(reason)}")
+    end
   end
 
   defp history(org, _yes) do
