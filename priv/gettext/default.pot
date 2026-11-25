@@ -71,13 +71,13 @@ msgstr ""
 msgid "Anthropic settings"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:198
+#: lib/reportes_cm_web/live/assistant_live.ex:201
 #, elixir-autogen, elixir-format
 msgid "Ask about your campuses' metrics"
 msgstr ""
 
 #: lib/reportes_cm_web/components/layouts.ex:54
-#: lib/reportes_cm_web/live/assistant_live.ex:197
+#: lib/reportes_cm_web/live/assistant_live.ex:200
 #, elixir-autogen, elixir-format
 msgid "Assistant"
 msgstr ""
@@ -109,7 +109,7 @@ msgstr ""
 msgid "Failed"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:94
+#: lib/reportes_cm_web/live/assistant_live.ex:97
 #, elixir-autogen, elixir-format
 msgid "I couldn't answer right now. Please try again in a moment."
 msgstr ""
@@ -157,7 +157,7 @@ msgstr ""
 msgid "No key configured yet"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:206
+#: lib/reportes_cm_web/live/assistant_live.ex:209
 #, elixir-autogen, elixir-format
 msgid "No messages yet. Try: \"How are my campuses doing this week?\""
 msgstr ""
@@ -213,7 +213,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:305
+#: lib/reportes_cm_web/live/assistant_live.ex:308
 #, elixir-autogen, elixir-format
 msgid "Send"
 msgstr ""
@@ -239,27 +239,27 @@ msgstr ""
 msgid "Something went wrong!"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:88
+#: lib/reportes_cm_web/live/assistant_live.ex:91
 #, elixir-autogen, elixir-format
 msgid "The assistant has reached its monthly usage limit."
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:93
+#: lib/reportes_cm_web/live/assistant_live.ex:96
 #, elixir-autogen, elixir-format
 msgid "The assistant isn't configured yet."
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:91
+#: lib/reportes_cm_web/live/assistant_live.ex:94
 #, elixir-autogen, elixir-format
 msgid "The question needed too many steps. Try a more specific one."
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:272
+#: lib/reportes_cm_web/live/assistant_live.ex:275
 #, elixir-autogen, elixir-format
 msgid "Thinking…"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:300
+#: lib/reportes_cm_web/live/assistant_live.ex:303
 #, elixir-autogen, elixir-format
 msgid "Type your question"
 msgstr ""
@@ -1478,12 +1478,17 @@ msgstr ""
 msgid "Currency (ISO code, e.g. MXN)"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:288
+#: lib/reportes_cm_web/live/assistant_live.ex:291
 #, elixir-autogen, elixir-format
 msgid "Delete this conversation and start a new one?"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:291
+#: lib/reportes_cm_web/live/assistant_live.ex:294
 #, elixir-autogen, elixir-format
 msgid "New conversation"
+msgstr ""
+
+#: lib/reportes_cm_web/live/assistant_live.ex:88
+#, elixir-autogen, elixir-format
+msgid "The assistant is turned off. An administrator can enable it in Settings."
 msgstr ""
