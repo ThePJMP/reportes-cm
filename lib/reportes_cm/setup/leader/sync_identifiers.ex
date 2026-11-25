@@ -1,9 +1,8 @@
 defmodule ReportesCm.Setup.Leader.SyncIdentifiers do
   @moduledoc """
-  Keeps `leader_identifiers` in step with the leader's `chat_ids` and `phones` arrays
-  (which stay the source of truth until the arrays are dropped). Only adds: an identifier
-  that already belongs to another leader violates the unique index and the whole action
-  is rolled back.
+  Writes the `chat_ids` and `phones` arguments to `leader_identifiers`. Only adds: an
+  identifier that already belongs to another leader violates the unique index and the
+  whole action is rolled back.
   """
   use Ash.Resource.Change
   require Ash.Query
@@ -12,8 +11,10 @@ defmodule ReportesCm.Setup.Leader.SyncIdentifiers do
 
   @impl true
   def change(changeset, _opts, _ctx) do
-    Ash.Changeset.after_action(changeset, fn _changeset, leader ->
-      wanted = Enum.map(leader.chat_ids, &{:chat, &1}) ++ Enum.map(leader.phones, &{:phone, &1})
+    Ash.Changeset.after_action(changeset, fn changeset, leader ->
+      wanted =
+        Enum.map(Ash.Changeset.get_argument(changeset, :chat_ids) || [], &{:chat, &1}) ++
+          Enum.map(Ash.Changeset.get_argument(changeset, :phones) || [], &{:phone, &1})
 
       have =
         LeaderIdentifier
