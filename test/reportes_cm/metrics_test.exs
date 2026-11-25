@@ -68,6 +68,31 @@ defmodule ReportesCm.MetricsTest do
     assert Metrics.value(w, 5) == 900
   end
 
+  test "a week with only money is not captured: no zero attendance, no reporting campus" do
+    cats = [
+      %{cm_id: 1, metric: :suma, supervision: false, format: "number"},
+      %{cm_id: 5, metric: nil, supervision: false, format: "currency"}
+    ]
+
+    recs = [
+      rec(10, 1, ~D[2026-11-12], 30),
+      rec(10, 1, ~D[2026-11-05], 25),
+      rec(11, 5, ~D[2026-11-12], 900),
+      # Campus 10 also has a money-only week: it is not a week of attendance.
+      rec(10, 5, ~D[2026-11-19], 500)
+    ]
+
+    weeks = Metrics.weekly(recs, cats, @tz)
+    assert [%{captured: false}, %{captured: true}, %{captured: true}] = weeks[10]
+    assert %{captured: false, parts: %{5 => 900}} = hd(weeks[11])
+
+    net = Metrics.network(weeks, ~D[2026-11-09])
+    assert net.captured == [10]
+    assert net.totals.asistencia == 30
+    assert net.previous_total == 25
+    assert Metrics.network(weeks, ~D[2026-11-16]).captured == []
+  end
+
   test "only what the admin marked counts; money never does" do
     assert Metrics.bucket(%{metric: :suma}) == :suma
     assert Metrics.bucket(%{metric: :total}) == :total
