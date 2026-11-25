@@ -20,11 +20,14 @@ defmodule ReportesCm.Setup.Leader do
 
     create :request do
       accept [:organization_id, :chat_ids, :name, :phones]
+      change __MODULE__.SyncIdentifiers
     end
 
     # Adds ids/phones without removing existing ones (the caller supplies the union).
     update :attach_ids do
+      require_atomic? false
       accept [:chat_ids, :phones]
+      change __MODULE__.SyncIdentifiers
     end
 
     update :request_campuses do

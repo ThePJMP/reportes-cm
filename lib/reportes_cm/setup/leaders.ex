@@ -59,17 +59,21 @@ defmodule ReportesCm.Setup.Leaders do
   def merge(%Leader{id: id}, %Leader{id: id} = target), do: target
 
   def merge(source, target) do
-    target =
-      Setup.attach_leader_ids!(
-        target,
-        %{
-          chat_ids: Enum.uniq(target.chat_ids ++ source.chat_ids),
-          phones: Enum.uniq(target.phones ++ source.phones)
-        },
-        authorize?: false
-      )
+    # The source goes first: its identifiers would collide with the target's new ones.
+    {:ok, target} =
+      ReportesCm.Repo.transaction(fn ->
+        Ash.destroy!(source, authorize?: false)
 
-    Ash.destroy!(source, authorize?: false)
+        Setup.attach_leader_ids!(
+          target,
+          %{
+            chat_ids: Enum.uniq(target.chat_ids ++ source.chat_ids),
+            phones: Enum.uniq(target.phones ++ source.phones)
+          },
+          authorize?: false
+        )
+      end)
+
     target
   end
 end
