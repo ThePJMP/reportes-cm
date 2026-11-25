@@ -52,7 +52,7 @@ defmodule ReportesCm.Setup.Leader do
     end
   end
 
-  # Admin sees everything; the rest only their `campus_ids`. Writes stay admin-only for now.
+  # Admin sees everything; the rest only leaders linked to their `campus_ids`. Writes stay admin-only for now.
   policies do
     bypass actor_attribute_equals(:role, :admin) do
       authorize_if actor_attribute_equals(:active, true)
@@ -60,7 +60,10 @@ defmodule ReportesCm.Setup.Leader do
 
     policy action_type(:read) do
       forbid_unless actor_attribute_equals(:active, true)
-      authorize_if expr(fragment("? && ?::uuid[]", campus_ids, ^actor(:campus_ids)))
+
+      authorize_if expr(
+                     exists(campus_links, requested == false and campus_id in ^actor(:campus_ids))
+                   )
     end
   end
 

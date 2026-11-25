@@ -25,7 +25,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
 
   alias ReportesCm.Reports.Lang
   alias ReportesCm.Reports.Workers.PublishReport
-  alias ReportesCm.Setup.{Campus, Leader, Leaders}
+  alias ReportesCm.Setup.{Campus, Leader, LeaderCampus, Leaders}
   alias ReportesCm.WhatsApp.Waha
 
   @impl Oban.Worker
@@ -50,12 +50,19 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
     end
   end
 
+  defp own_campus_ids(leader) do
+    LeaderCampus
+    |> Ash.Query.filter(leader_id == ^leader.id and requested == false)
+    |> Ash.read!(authorize?: false)
+    |> Enum.map(& &1.campus_id)
+  end
+
   # Campuses of the leader who wrote (those the admin assigned).
   defp own_campuses(%{review: %{"allow_other_campus" => true}}, _mapping), do: []
 
   defp own_campuses(report, mapping) do
-    with %Leader{campus_ids: [_ | _] = ids} <-
-           Leaders.find_by_chat(report.organization_id, report.chat_id) do
+    with %Leader{} = leader <- Leaders.find_by_chat(report.organization_id, report.chat_id),
+         [_ | _] = ids <- own_campus_ids(leader) do
       cm_ids =
         Campus
         |> Ash.Query.filter(id in ^ids)
