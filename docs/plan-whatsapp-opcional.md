@@ -15,3 +15,7 @@ Pendiente, en este orden:
 6. Importación de historial: hoy se encola al guardar Church Metrics (últimas 26 semanas). Si falla, solo se ve
    en el paso final del onboarding; mostrarlo también en el panel admin con `SyncHistory.status/0`.
 7. Alias de campus sugeridos por el asistente (hoy solo categorías).
+8. Paso "Categorías" del wizard (hecho): el admin elige qué categorías forman el total de una reunión; sin
+   preselección por nombre (cada cuenta de CM es distinta). Pendiente aparte: "campuses con números" cuenta
+   también por categorías de dinero (`Metrics.weekly`); debería exigir una cifra que entre al total. Y el núcleo
+   usa el concepto "asistencia"; una cuenta sin cifra de asistencia necesitaría una métrica principal configurable.

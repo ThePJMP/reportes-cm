@@ -33,6 +33,32 @@ defmodule ReportesCm.SetupFixtures do
     )
   end
 
+  @doc "A category the admin has marked as counting toward a meeting's total."
+  def counted_category!(org, attrs \\ %{}) do
+    org
+    |> category!(Map.merge(%{metric: :total}, attrs))
+  end
+
+  def category!(org, attrs) do
+    cat =
+      Setup.upsert_category!(
+        Map.merge(
+          %{
+            organization_id: org.id,
+            cm_id: System.unique_integer([:positive]),
+            name: "Cat",
+            format: "number"
+          },
+          Map.drop(attrs, [:metric])
+        ),
+        authorize?: false
+      )
+
+    if attrs[:metric],
+      do: Setup.classify_category!(cat, %{metric: attrs.metric}, authorize?: false),
+      else: cat
+  end
+
   @doc """
   Organización con el mapeo completo de la Red Neftalí ya guardado
   (campuses, categorías con sinónimos y service times), como si el admin hubiera
