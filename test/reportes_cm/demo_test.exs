@@ -169,6 +169,33 @@ defmodule ReportesCm.DemoTest do
       assert hd(Enum.sort(dates)) =~ "2026-08-20"
     end
 
+    test "backfill_notes replaces the text of a note CM already has" do
+      org = organization!(%{cm_email: "demo@iglesia.mx"})
+      seed_all_categories!(org)
+      sg_campus!(org, 11, 11)
+      test_pid = self()
+
+      Req.Test.stub(Client, fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+
+        case conn.method do
+          "POST" ->
+            conn
+            |> Plug.Conn.put_status(422)
+            |> Req.Test.json(%{"errors" => %{"base" => ["A note already exists with id 77"]}})
+
+          "PUT" ->
+            send(test_pid, {:put, conn.request_path, Jason.decode!(body)})
+            Req.Test.json(conn, %{"id" => 77})
+        end
+      end)
+
+      assert {:ok, n} = ReportesCm.Demo.backfill_notes(org, 14, ~D[2026-11-25])
+      assert n > 5
+      assert_received {:put, "/api/v1/notes/77.json", %{"text" => text}}
+      assert text != ""
+    end
+
     test "backfill_notes publishes one note per campus and week, skipping silent ones" do
       org = organization!(%{cm_email: "demo@iglesia.mx"})
       seed_all_categories!(org)

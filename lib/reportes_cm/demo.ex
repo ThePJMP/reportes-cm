@@ -288,7 +288,7 @@ defmodule ReportesCm.Demo do
   @doc """
   Publishes to CM the leaders' notes for the same weeks: one note per campus and Thursday
   (CM allows one), the week's report texts joined. Silent weeks have none. Safe to repeat:
-  a note CM already has is skipped. `{:ok, n}` | `{:error, reason}`.
+  a note CM already has gets its text replaced. `{:ok, n}` | `{:error, reason}`.
   """
   def backfill_notes(org, weeks \\ 14, today \\ Date.utc_today()) do
     creds = %{email: org.cm_email, api_key: org.cm_api_key}
@@ -314,14 +314,27 @@ defmodule ReportesCm.Demo do
       end
 
     bodies
-    |> Task.async_stream(&Client.create_note(creds, &1), max_concurrency: 4, timeout: :infinity)
+    |> Task.async_stream(&put_note(creds, &1), max_concurrency: 4, timeout: :infinity)
     |> Enum.reduce_while({:ok, 0}, fn
-      {:ok, {:ok, _}}, {:ok, n} ->
-        {:cont, {:ok, n + 1}}
-
-      {:ok, {:error, error}}, {:ok, n} ->
-        if(exists?(error), do: {:cont, {:ok, n}}, else: {:halt, {:error, error}})
+      {:ok, {:ok, _}}, {:ok, n} -> {:cont, {:ok, n + 1}}
+      {:ok, {:error, error}}, _ -> {:halt, {:error, error}}
     end)
+  end
+
+  # CM keeps one note per campus and time: when it exists, its text is replaced (PUT).
+  defp put_note(creds, body) do
+    case Client.create_note(creds, body) do
+      {:error, {:http, 422, _} = error} = res ->
+        with true <- exists?(error),
+             [_, id] <- Regex.run(~r/id (\d+)/, inspect(elem(error, 2))) do
+          Client.update_note(creds, String.to_integer(id), body.text)
+        else
+          _ -> res
+        end
+
+      other ->
+        other
+    end
   end
 
   @doc """
