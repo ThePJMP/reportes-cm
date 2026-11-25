@@ -20,6 +20,7 @@ defmodule ReportesCmWeb.AssistantLive do
     {:ok,
      socket
      |> assign(history: messages, pending?: false, error: nil, form: to_form(%{"question" => ""}))
+     |> assign(:next, messages |> List.last() |> next_questions())
      |> stream(:messages, messages)}
   end
 
@@ -33,7 +34,7 @@ defmodule ReportesCmWeb.AssistantLive do
 
     {:noreply,
      socket
-     |> assign(history: [], error: nil)
+     |> assign(history: [], error: nil, next: [])
      |> stream(:messages, [], reset: true)}
   end
 
@@ -61,6 +62,7 @@ defmodule ReportesCmWeb.AssistantLive do
          history: history,
          pending?: true,
          error: nil,
+         next: [],
          form: to_form(%{"question" => ""})
        )
        |> stream_insert(:messages, msg)
@@ -81,7 +83,8 @@ defmodule ReportesCmWeb.AssistantLive do
      socket
      |> assign(
        history: socket.assigns.history ++ [msg],
-       pending?: false
+       pending?: false,
+       next: next_questions(msg)
      )
      |> stream_insert(:messages, msg)}
   end
@@ -119,6 +122,11 @@ defmodule ReportesCmWeb.AssistantLive do
   defp parse(["```stats" <> _ | rest], acc) do
     {body, rest} = Enum.split_while(rest, &(String.trim(&1) != "```"))
     parse(Enum.drop(rest, 1), [{:stats, stat_rows(body)} | acc])
+  end
+
+  defp parse(["```next" <> _ | rest], acc) do
+    {body, rest} = Enum.split_while(rest, &(String.trim(&1) != "```"))
+    parse(Enum.drop(rest, 1), [{:next, next_rows(body)} | acc])
   end
 
   defp parse([line | rest] = all, acc) do
@@ -171,6 +179,20 @@ defmodule ReportesCmWeb.AssistantLive do
       }
     end
   end
+
+  # Suggested follow-ups, one question per line. Shown as chips under the last answer only,
+  # never inside the message itself.
+  defp next_rows(body) do
+    body
+    |> Enum.map(&(&1 |> String.trim() |> String.replace(~r/^[-*]\s+/, "")))
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.take(3)
+  end
+
+  defp next_questions(%{role: :assistant, content: content}) when is_binary(content),
+    do: for({:next, qs} <- blocks(content), q <- qs, do: q)
+
+  defp next_questions(_), do: []
 
   defp bar_pct(n, rows) do
     max = rows |> Enum.map(&elem(&1, 1)) |> Enum.max()
@@ -462,6 +484,19 @@ defmodule ReportesCmWeb.AssistantLive do
             <% end %>
           </div>
         </div>
+      </div>
+
+      <div :if={@next != [] and not @pending?} id="next-questions" class="flex flex-wrap gap-2 pl-12">
+        <button
+          :for={{q, i} <- Enum.with_index(@next)}
+          id={"next-question-#{i}"}
+          type="button"
+          phx-click="ask"
+          phx-value-question={q}
+          class="btn btn-sm btn-outline rounded-full"
+        >
+          {q}
+        </button>
       </div>
 
       <div

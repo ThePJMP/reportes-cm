@@ -153,6 +153,27 @@ defmodule ReportesCmWeb.AssistantLiveTest do
     refute has_element?(view, "#messages td.text-right", "Campus 1")
   end
 
+  test "follow-up chips appear under the last answer and send the question", %{conn: conn} do
+    AssistantFixtures.seed!()
+    answer = "Bajó.\n\n```next\n- ¿Y por campus?\nCompara con el mes pasado\n```"
+
+    stub_ask(fn _, _ ->
+      {:ok, %{answer: answer, tool_calls: [], usage: %{input: 1, output: 1}}}
+    end)
+
+    {:ok, view, _} = live(log_in(conn, "pastor@iglesia.mx"), "/assistant")
+    view |> form("#assistant-form", %{"question" => "hola"}) |> render_submit()
+    render_async(view)
+
+    assert has_element?(view, "#next-question-0", "¿Y por campus?")
+    assert has_element?(view, "#next-question-1", "Compara con el mes pasado")
+    refute has_element?(view, "#messages", "```next")
+
+    view |> element("#next-question-0") |> render_click()
+    render_async(view)
+    assert has_element?(view, "#messages", "¿Y por campus?")
+  end
+
   test "new conversation clears the history", %{conn: conn} do
     AssistantFixtures.seed!()
 
