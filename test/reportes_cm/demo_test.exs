@@ -7,38 +7,38 @@ defmodule ReportesCm.DemoTest do
   alias ReportesCm.Reports.{Mapping, Parser}
   alias ReportesCm.Setup.{Campus, Category}
 
-  test "seeds only the requested number of groups (5 for quick tests)" do
+  test "seeds only the requested number of groups (20 for quick tests)" do
     org = organization!()
     n = ReportesCm.Demo.size(:test)
 
-    assert n == 5
+    assert n == 20
     assert %{groups: ^n} = ReportesCm.Demo.seed!(org, n)
-    assert length(Ash.read!(Campus, authorize?: false)) == 5
+    assert length(Ash.read!(Campus, authorize?: false)) == 20
   end
 
-  test "seeds 100 Cancún groups, once, and the parser finds them by code" do
+  test "seeds 40 New York groups, once, and the parser finds them by code" do
     org = organization!()
 
-    assert %{groups: 100, categories_and_roles: true} = ReportesCm.Demo.seed!(org)
+    assert %{groups: 40, categories_and_roles: true} = ReportesCm.Demo.seed!(org)
     assert %{categories_and_roles: false} = ReportesCm.Demo.seed!(org)
 
     campuses = Ash.read!(Campus, authorize?: false)
-    assert length(campuses) == 100
+    assert length(campuses) == 40
 
     assert Enum.all?(
              campuses,
-             &(&1.city == "Cancún" and &1.latitude > 21.0 and &1.longitude < -86.7)
+             &(&1.city == "New York" and &1.latitude > 40.5 and &1.longitude < -73.7)
            )
 
     assert length(Ash.read!(Category, authorize?: false)) == 4
 
     mapping = Mapping.load(org)
 
-    assert {:ok, %{"groups" => [%{"group" => "GP 042", "roles" => %{"c9002" => 2}}]}} =
-             Parser.parse("Reporte GP 042\n2 líderes\n5 jóvenes", mapping)
+    assert {:ok, %{"groups" => [%{"group" => "SG 040", "roles" => %{"c9002" => 2}}]}} =
+             Parser.parse("Reporte SG 040\n2 líderes\n5 jóvenes", mapping)
 
-    assert {:ok, %{"groups" => [%{"group" => "GP 7"}]}} =
-             Parser.parse("GP 7\n1 líder\n3 jóvenes", mapping)
+    assert {:ok, %{"groups" => [%{"group" => "SG 7"}]}} =
+             Parser.parse("SG 7\n1 líder\n3 jóvenes", mapping)
   end
 
   describe "characterization (pre-NYC)" do
@@ -47,24 +47,24 @@ defmodule ReportesCm.DemoTest do
       ReportesCm.Demo.seed!(org, 5)
 
       campus =
-        Campus |> Ash.read!(authorize?: false) |> Enum.find(&(&1.aliases == ["GP 001", "GP 1"]))
+        Campus |> Ash.read!(authorize?: false) |> Enum.find(&(&1.aliases == ["SG 001", "SG 1"]))
 
       assert %{
-               cm_timezone: "America/Cancun",
-               address: "Puerto Juárez, Cancún, Q.R.",
-               city: "Cancún",
-               postal_code: "77500",
-               notes: "Dato de prueba"
+               cm_timezone: "America/New_York",
+               address: "Washington Heights, New York, NY",
+               city: "New York",
+               postal_code: "10033",
+               notes: "Demo data"
              } = campus
 
       assert is_float(campus.latitude) and is_float(campus.longitude)
       assert is_binary(campus.host_name)
-      assert campus.host_phone =~ ~r/^998\d{7}$/
+      assert campus.host_phone =~ ~r/^917\d{7}$/
 
       [st | _] = Ash.read!(ReportesCm.Setup.ServiceTime, authorize?: false)
       assert st.day_of_week == 4
       assert to_string(st.time_of_day) =~ "20:00"
-      assert st.cm_timezone == "America/Cancun"
+      assert st.cm_timezone == "America/New_York"
 
       before = {campus.latitude, campus.longitude}
       ReportesCm.Demo.seed!(org, 5)
@@ -115,21 +115,21 @@ defmodule ReportesCm.DemoTest do
     end
 
     test "creates a campus and a Thursday service time per group, skipping the ones that exist" do
-      stub_cm([%{"slug" => "GP001"}])
+      stub_cm([%{"slug" => "SG001"}])
 
-      assert {:ok, %{created: 99, existing: 1}} = ReportesCm.Demo.create_in_cm(@creds)
+      assert {:ok, %{created: 39, existing: 1}} = ReportesCm.Demo.create_in_cm(@creds)
 
       posts = posts()
       campuses = for {"/api/v1/campuses.json", b} <- posts, do: b
       times = for {"/api/v1/service_times.json", b} <- posts, do: b
 
-      assert length(campuses) == 99
-      assert length(times) == 99
+      assert length(campuses) == 39
+      assert length(times) == 39
       assert %{slug: _} = %{slug: hd(campuses)["slug"]}
-      assert "GP001" not in Enum.map(campuses, & &1["slug"])
+      assert "SG001" not in Enum.map(campuses, & &1["slug"])
 
-      assert %{"description" => "GP 002 SM 22", "active" => true} =
-               Enum.find(campuses, &(&1["slug"] == "GP002"))
+      assert %{"description" => "SG 002 Lower East Side", "active" => true} =
+               Enum.find(campuses, &(&1["slug"] == "SG002"))
 
       assert Enum.all?(
                times,
@@ -155,7 +155,7 @@ defmodule ReportesCm.DemoTest do
         )
 
       ReportesCm.Setup.upsert_campus!(
-        %{organization_id: org.id, cm_id: 5, name: "GP 003 SM 23", cm_timezone: "Bogota"},
+        %{organization_id: org.id, cm_id: 5, name: "SG 003 Astoria", cm_timezone: "Bogota"},
         authorize?: false
       )
       |> ReportesCm.Setup.map_campus!(%{service_time_cm_id: st.cm_id}, authorize?: false)
@@ -209,7 +209,7 @@ defmodule ReportesCm.DemoTest do
       )
 
       ReportesCm.Setup.upsert_campus!(
-        %{organization_id: org.id, cm_id: 5, name: "GP 003 SM 23", cm_timezone: "Bogota"},
+        %{organization_id: org.id, cm_id: 5, name: "SG 003 Astoria", cm_timezone: "Bogota"},
         authorize?: false
       )
       |> ReportesCm.Setup.map_campus!(%{service_time_cm_id: 77}, authorize?: false)
@@ -227,13 +227,13 @@ defmodule ReportesCm.DemoTest do
 
       campus =
         ReportesCm.Setup.upsert_campus!(
-          %{organization_id: org.id, cm_id: 5, name: "GP 003 SM 23"},
+          %{organization_id: org.id, cm_id: 5, name: "SG 003 Astoria"},
           authorize?: false
         )
 
       assert 1 = ReportesCm.Demo.decorate!(org)
 
-      assert %{aliases: ["GP 003", "GP 3"], city: "Cancún"} =
+      assert %{aliases: ["SG 003", "SG 3"], city: "New York"} =
                Ash.get!(Campus, campus.id, authorize?: false)
     end
   end
