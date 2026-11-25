@@ -30,6 +30,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     socket =
       assign(socket,
         steps: @steps,
+        timezone: browser_timezone(socket),
         wa_open: false,
         optional: @optional,
         sync: nil,
@@ -99,7 +100,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
 
   # Connects with just URL + key: creates the organization and lists sessions from WAHA.
   def handle_event("connect_waha", %{"waha" => params}, socket) do
-    attrs = params |> Map.take(~w(waha_url waha_api_key)) |> present()
+    attrs = params |> Map.take(~w(waha_url waha_api_key)) |> present() |> with_timezone(socket)
 
     case upsert(socket.assigns.org, attrs) do
       {:ok, _} -> {:noreply, socket |> load() |> discover()}
@@ -148,7 +149,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   end
 
   def handle_event("save_cm", %{"cm" => params}, socket) do
-    attrs = params |> Map.take(~w(timezone cm_email cm_api_key)) |> present()
+    attrs = params |> Map.take(~w(cm_email cm_api_key)) |> present() |> with_timezone(socket)
 
     with {:ok, org} <- save_org(socket.assigns.org, attrs),
          {:ok, counts} <- sync(org) do
@@ -216,9 +217,23 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
 
   defp field_errors(error), do: Exception.message(error) |> String.slice(0, 200)
 
+  # The browser's zone (sent when the socket connects) seeds a new organization; an existing one keeps its own.
+  defp with_timezone(attrs, %{assigns: %{org: nil, timezone: tz}}) when is_binary(tz),
+    do: Map.put(attrs, "timezone", tz)
+
+  defp with_timezone(attrs, _socket), do: attrs
+
+  # Only valid IANA names are kept; `get_connect_params` works in mount only.
+  defp browser_timezone(socket) do
+    tz = (get_connect_params(socket) || %{})["timezone"]
+
+    if is_binary(tz) and match?({:ok, _}, DateTime.shift_zone(~U[2020-01-01 00:00:00Z], tz)),
+      do: tz
+  end
+
   defp upsert(nil, attrs) do
     Organization
-    |> Ash.Changeset.for_create(:create, Map.put_new(attrs, :timezone, "America/Mexico_City"))
+    |> Ash.Changeset.for_create(:create, Map.put_new(attrs, "timezone", "America/Mexico_City"))
     |> Ash.create()
   end
 
@@ -619,14 +634,6 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
       }
     />
     <.form for={%{}} as={:cm} id="cm-form" phx-submit="save_cm" class="space-y-5">
-      <.input
-        type="select"
-        id="cm_timezone"
-        name="cm[timezone]"
-        value={(@org && @org.timezone) || "America/Mexico_City"}
-        label={gettext("Time zone")}
-        options={ReportesCmWeb.TimeZones.options(@org && @org.timezone)}
-      />
       <.input
         type="email"
         id="cm_cm_email"
