@@ -169,6 +169,47 @@ defmodule ReportesCm.DemoTest do
       assert hd(Enum.sort(dates)) =~ "2026-08-20"
     end
 
+    test "backfill_notes publishes one note per campus and week, skipping silent ones" do
+      org = organization!(%{cm_email: "demo@iglesia.mx"})
+      seed_all_categories!(org)
+      sg_campus!(org, 11, 11)
+      sg_campus!(org, 19, 19)
+      test_pid = self()
+
+      Req.Test.stub(Client, fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        send(test_pid, {:note, conn.request_path, Jason.decode!(body)})
+        conn |> Plug.Conn.put_status(201) |> Req.Test.json(%{"id" => 1})
+      end)
+
+      assert {:ok, n} = ReportesCm.Demo.backfill_notes(org, 14, ~D[2026-11-25])
+      assert n > 5
+
+      notes =
+        Stream.repeatedly(fn ->
+          receive do
+            {:note, "/api/v1/notes.json", b} -> b
+          after
+            0 -> nil
+          end
+        end)
+        |> Enum.take_while(& &1)
+
+      assert length(notes) == n
+
+      assert Enum.all?(
+               notes,
+               &(is_binary(&1["text"]) and &1["text"] != "" and &1["campus_id"] in [11, 19])
+             )
+
+      assert Enum.uniq_by(notes, &{&1["campus_id"], &1["service_date_time"]}) |> length() == n
+
+      refute Enum.any?(
+               notes,
+               &(&1["campus_id"] == 19 and &1["service_date_time"] > "2026-10-29T99")
+             )
+    end
+
     test "a failure other than 'already exists' stops the backfill" do
       org = organization!(%{cm_email: "demo@iglesia.mx"})
       seed_all_categories!(org)

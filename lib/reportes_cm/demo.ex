@@ -286,6 +286,45 @@ defmodule ReportesCm.Demo do
   end
 
   @doc """
+  Publishes to CM the leaders' notes for the same weeks: one note per campus and Thursday
+  (CM allows one), the week's report texts joined. Silent weeks have none. Safe to repeat:
+  a note CM already has is skipped. `{:ok, n}` | `{:error, reason}`.
+  """
+  def backfill_notes(org, weeks \\ 14, today \\ Date.utc_today()) do
+    creds = %{email: org.cm_email, api_key: org.cm_api_key}
+    mapping = ReportesCm.Reports.Mapping.load(org)
+    thursdays = last_thursdays(today, weeks)
+
+    bodies =
+      for %{name: "SG " <> _ = name} = campus <- mapping.campuses,
+          campus.service_time_cm_id && campus.time_of_day,
+          n = group_number(name),
+          n in 1..40,
+          group = Enum.at(Zones.groups(), n - 1),
+          {date, i} <- Enum.with_index(thursdays),
+          texts = ReportesCm.Demo.Stories.notes(group, i),
+          texts != [] do
+        %{
+          campus_id: campus.cm_id,
+          service_time_id: campus.service_time_cm_id,
+          service_date_time: "#{date}T#{campus.time_of_day}Z",
+          service_timezone: campus.cm_timezone,
+          text: Enum.join(texts, "\n\n")
+        }
+      end
+
+    bodies
+    |> Task.async_stream(&Client.create_note(creds, &1), max_concurrency: 4, timeout: :infinity)
+    |> Enum.reduce_while({:ok, 0}, fn
+      {:ok, {:ok, _}}, {:ok, n} ->
+        {:cont, {:ok, n + 1}}
+
+      {:ok, {:error, error}}, {:ok, n} ->
+        if(exists?(error), do: {:cont, {:ok, n}}, else: {:halt, {:error, error}})
+    end)
+  end
+
+  @doc """
   Same history as `backfill_history/3`, written straight to the local `cm_records` table with
   fake ids (no Church Metrics involved). Idempotent. Returns how many rows it wrote.
   """
@@ -329,6 +368,8 @@ defmodule ReportesCm.Demo do
 
   # When the command is repeated, CM rejects what was already published (422 "A record … already exists").
   defp exists?({:http, 422, %{"errors" => %{"base" => [msg | _]}}}), do: msg =~ "already exists"
+  defp exists?({:http, 422, body}) when is_binary(body), do: body =~ "already exists"
+  defp exists?({:http, 422, %{} = body}), do: inspect(body) =~ "already exists"
   defp exists?(_), do: false
 
   defp group_number(name) do

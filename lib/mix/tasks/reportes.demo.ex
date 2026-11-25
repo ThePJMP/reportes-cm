@@ -10,7 +10,8 @@ defmodule Mix.Tasks.Reportes.Demo do
       mix reportes.demo --reset --yes    # deletes this org's LOCAL campuses, reports, leaders and records
       mix reportes.demo --cm         # shows what it would create in the CM account (writes nothing)
       mix reportes.demo --cm --yes   # creates the groups (and missing categories) in CM, syncs, sets aliases
-      mix reportes.demo --history --yes  # publishes 14 weeks of numbers to CM and syncs them
+      mix reportes.demo --history --yes  # publishes 14 weeks of numbers and leader notes to CM and syncs them
+      mix reportes.demo --notes --yes    # only the leader notes (one per campus and week)
 
   `--cm --yes` and `--history --yes` write to the organization's Church Metrics account: use
   them only with a demo account. `--reset` never touches CM.
@@ -25,7 +26,14 @@ defmodule Mix.Tasks.Reportes.Demo do
 
     {opts, _, _} =
       OptionParser.parse(args,
-        strict: [cm: :boolean, yes: :boolean, history: :boolean, demo: :boolean, reset: :boolean]
+        strict: [
+          cm: :boolean,
+          yes: :boolean,
+          history: :boolean,
+          notes: :boolean,
+          demo: :boolean,
+          reset: :boolean
+        ]
       )
 
     case Ash.read!(ReportesCm.Setup.Organization, authorize?: false) do
@@ -41,6 +49,7 @@ defmodule Mix.Tasks.Reportes.Demo do
   defp run(org, opts, n) do
     cond do
       opts[:reset] -> reset(org, opts[:yes])
+      opts[:notes] -> notes(org, opts[:yes])
       opts[:history] -> history(org, opts[:yes])
       opts[:cm] -> cm(org, opts[:yes], n)
       true -> local(org, n)
@@ -49,13 +58,31 @@ defmodule Mix.Tasks.Reportes.Demo do
 
   defp history(org, true) do
     with {:ok, _} <- ReportesCm.ChurchMetrics.Sync.run(org),
-         {:ok, n} <- Demo.backfill_history(org) do
-      Mix.shell().info("#{n} records published to CM (#{org.cm_email}).")
+         {:ok, n} <- Demo.backfill_history(org),
+         {:ok, notes} <- Demo.backfill_notes(org) do
+      Mix.shell().info("#{n} records and #{notes} notes published to CM (#{org.cm_email}).")
       {:ok, n} = ReportesCm.ChurchMetrics.History.sync(org)
       Mix.shell().info("#{n} records synced: they now show on the map.")
     else
       {:error, reason} -> Mix.raise("Church Metrics responded: #{inspect(reason)}")
     end
+  end
+
+  defp notes(org, true) do
+    with {:ok, _} <- ReportesCm.ChurchMetrics.Sync.run(org),
+         {:ok, n} <- Demo.backfill_notes(org) do
+      Mix.shell().info("#{n} notes published to CM (#{org.cm_email}).")
+      {:ok, n} = ReportesCm.ChurchMetrics.History.sync(org)
+      Mix.shell().info("History synced (#{n} records); notes now readable by the assistant.")
+    else
+      {:error, reason} -> Mix.raise("Church Metrics responded: #{inspect(reason)}")
+    end
+  end
+
+  defp notes(org, _yes) do
+    Mix.shell().info(
+      "Would publish one note per «SG» campus and week (about 550) to #{org.cm_email}. Add --yes."
+    )
   end
 
   defp history(org, _yes) do
