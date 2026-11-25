@@ -159,52 +159,70 @@ defmodule ReportesCm.Demo do
     end
   end
 
-  # If the admin has not chosen which categories count yet, the demo assigns the numeric
-  # default ones to sum so there is something to chart (change it in /admin/mapping).
-  defp classified_categories(org) do
+  # The demo categories present in the org, `[{key, category}]`. If the admin has not chosen which
+  # categories count yet, adults and kids are set to sum so there is something to chart
+  # (change it in /admin/config).
+  defp demo_categories(org) do
     all =
       Category
       |> Ash.Query.filter(organization_id == ^org.id and active == true)
       |> Ash.read!(authorize?: false)
       |> Category.leaves()
 
-    case Enum.filter(all, &ReportesCm.Metrics.bucket/1) do
-      [] ->
-        numeric = Enum.filter(all, &(&1.format == "number"))
+    found =
+      for key <- Curves.keys(),
+          c <- [Enum.find(all, &(&1.name == Curves.category_name(key)))],
+          c,
+          do: {key, c}
 
-        for c <- Enum.take(numeric, 4),
-            do: Setup.classify_category!(c, %{metric: :suma}, authorize?: false)
+    if Enum.any?(all, &ReportesCm.Metrics.bucket/1) do
+      found
+    else
+      for {key, c} <- found do
+        if key in [:attendance, :kids],
+          do: {key, Setup.classify_category!(c, %{metric: :suma}, authorize?: false)},
+          else: {key, c}
+      end
+    end
+  end
 
-      found ->
-        found
+  # One row per synced "SG NNN" campus × demo category × past Thursday that has a value
+  # (`nil` = silent week: no row, never a zero).
+  defp history_entries(org, weeks, today) do
+    mapping = ReportesCm.Reports.Mapping.load(org)
+    categories = demo_categories(org)
+    thursdays = last_thursdays(today, weeks)
+
+    for %{name: "SG " <> _ = name} = campus <- mapping.campuses,
+        campus.service_time_cm_id && campus.time_of_day,
+        n = group_number(name),
+        n in 1..40,
+        group = Enum.at(Zones.groups(), n - 1),
+        {key, category} <- categories,
+        {date, i} <- Enum.with_index(thursdays),
+        value = Curves.value(group, key, i, weeks) do
+      %{campus: campus, n: n, key: key, category: category, date: date, i: i, value: value}
     end
   end
 
   @doc """
-  Publishes to CM the attendance of the last `weeks` weeks (past Thursdays) for
-  the already-synced "SG NNN" campuses, with different trends (up, stable, down,
-  irregular) so the map and metrics have something to show. Uses the categories that
-  count for metrics (`ReportesCm.Metrics.bucket/1`); that is `weeks × 100 × categories` records (CM limit: 5000/h).
+  Publishes to CM the last `weeks` weeks (past Thursdays) of the demo categories for the
+  already-synced "SG NNN" campuses, shaped by each group's profile (`Demo.Curves`).
+  Default 14 weeks × 40 groups × 7 categories ≈ 3,900 records (CM limit: 5,000/h). Safe to
+  repeat: what CM already has is skipped.
   """
-  def backfill_history(org, weeks \\ 8, today \\ Date.utc_today()) do
+  def backfill_history(org, weeks \\ 14, today \\ Date.utc_today()) do
     creds = %{email: org.cm_email, api_key: org.cm_api_key}
-    mapping = ReportesCm.Reports.Mapping.load(org)
-    categories = classified_categories(org)
-    thursdays = last_thursdays(today, weeks)
 
     bodies =
-      for %{name: "SG " <> _ = name} = campus <- mapping.campuses,
-          campus.service_time_cm_id && campus.time_of_day,
-          n = group_number(name),
-          category <- categories,
-          {date, i} <- Enum.with_index(thursdays) do
+      for e <- history_entries(org, weeks, today) do
         %{
-          campus_id: campus.cm_id,
-          category_id: category.cm_id,
-          service_time_id: campus.service_time_cm_id,
-          service_date_time: "#{date}T#{campus.time_of_day}Z",
-          service_timezone: campus.cm_timezone,
-          value: history_value(n, category.cm_id, i, length(thursdays)),
+          campus_id: e.campus.cm_id,
+          category_id: e.category.cm_id,
+          service_time_id: e.campus.service_time_cm_id,
+          service_date_time: "#{e.date}T#{e.campus.time_of_day}Z",
+          service_timezone: e.campus.cm_timezone,
+          value: e.value,
           replaces: true
         }
       end
@@ -223,6 +241,36 @@ defmodule ReportesCm.Demo do
     end)
   end
 
+  @doc """
+  Same history as `backfill_history/3`, written straight to the local `cm_records` table with
+  fake ids (no Church Metrics involved). Idempotent. Returns how many rows it wrote.
+  """
+  def seed_history!(org, weeks \\ 14, today \\ Date.utc_today()) do
+    entries = history_entries(org, weeks, today)
+
+    for e <- entries do
+      Ash.create!(
+        ReportesCm.Reports.CmRecord,
+        %{
+          organization_id: org.id,
+          cm_id: 5_000_000 + e.n * 10_000 + key_index(e.key) * 100 + e.i,
+          campus_cm_id: e.campus.cm_id,
+          category_cm_id: e.category.cm_id,
+          service_time_cm_id: e.campus.service_time_cm_id,
+          service_at: DateTime.new!(e.date, Time.from_iso8601!(to_string(e.campus.time_of_day))),
+          timezone: e.campus.cm_timezone,
+          week_reference: ReportesCm.ChurchMetrics.History.week_reference(e.date),
+          value: e.value
+        },
+        authorize?: false
+      )
+    end
+
+    length(entries)
+  end
+
+  defp key_index(key), do: Enum.find_index(Curves.keys(), &(&1 == key))
+
   # When the command is repeated, CM rejects what was already published (422 "A record … already exists").
   defp exists?({:http, 422, %{"errors" => %{"base" => [msg | _]}}}), do: msg =~ "already exists"
   defp exists?(_), do: false
@@ -239,22 +287,6 @@ defmodule ReportesCm.Demo do
     back = if back == 0, do: 7, else: back
     last = Date.add(today, -back)
     for w <- (weeks - 1)..0//-1, do: Date.add(last, -7 * w)
-  end
-
-  # Base per group and category, with a slope depending on the group (n rem 4) and some noise.
-  defp history_value(n, category, i, total) do
-    base = 3 + :erlang.phash2({n, category}, 8)
-    noise = :erlang.phash2({n, category, i}, 3) - 1
-
-    trend =
-      case rem(n, 4) do
-        0 -> i * 0.6
-        1 -> 0
-        2 -> (total - 1 - i) * 0.6
-        3 -> if(rem(i, 2) == 0, do: 2, else: -2)
-      end
-
-    max(0, round(base + trend + noise))
   end
 
   defp complete_service_times(creds, existing, times) do

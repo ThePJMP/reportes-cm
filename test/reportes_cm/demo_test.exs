@@ -94,6 +94,107 @@ defmodule ReportesCm.DemoTest do
     end
   end
 
+  describe "history" do
+    defp sg_campus!(org, n, cm_id) do
+      group = Enum.at(ReportesCm.Demo.Zones.groups(), n - 1)
+
+      ReportesCm.Setup.upsert_service_time!(
+        %{
+          organization_id: org.id,
+          cm_id: cm_id + 1000,
+          campus_cm_id: cm_id,
+          day_of_week: 4,
+          time_of_day: "20:00:00",
+          cm_timezone: "America/New_York"
+        },
+        authorize?: false
+      )
+
+      ReportesCm.Setup.upsert_campus!(
+        %{
+          organization_id: org.id,
+          cm_id: cm_id,
+          name: group.name,
+          cm_timezone: "America/New_York"
+        },
+        authorize?: false
+      )
+      |> ReportesCm.Setup.map_campus!(%{service_time_cm_id: cm_id + 1000}, authorize?: false)
+    end
+
+    defp seed_all_categories!(org) do
+      for {name, i} <-
+            Enum.with_index(
+              Enum.map(ReportesCm.Demo.Curves.keys(), &ReportesCm.Demo.Curves.category_name/1)
+            ) do
+        ReportesCm.Setup.upsert_category!(
+          %{
+            organization_id: org.id,
+            cm_id: 100 + i,
+            name: name,
+            format: if(name == "Contributions", do: "currency", else: "number"),
+            active: true
+          },
+          authorize?: false
+        )
+      end
+    end
+
+    test "the ghost group publishes nothing for its last three Thursdays" do
+      org = organization!(%{cm_email: "demo@iglesia.mx"})
+      seed_all_categories!(org)
+      sg_campus!(org, 19, 19)
+      test_pid = self()
+
+      Req.Test.stub(Client, fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        send(test_pid, {:rec, Jason.decode!(body)})
+        conn |> Plug.Conn.put_status(201) |> Req.Test.json(%{"id" => 1})
+      end)
+
+      assert {:ok, n} = ReportesCm.Demo.backfill_history(org, 14, ~D[2026-11-25])
+
+      dates =
+        Stream.repeatedly(fn ->
+          receive do
+            {:rec, b} -> b["service_date_time"]
+          after
+            0 -> nil
+          end
+        end)
+        |> Enum.take_while(& &1)
+
+      assert length(dates) == n and n > 0
+      assert dates |> Enum.map(&String.slice(&1, 0, 10)) |> Enum.max() == "2026-10-29"
+      assert hd(Enum.sort(dates)) =~ "2026-08-20"
+    end
+
+    test "a failure other than 'already exists' stops the backfill" do
+      org = organization!(%{cm_email: "demo@iglesia.mx"})
+      seed_all_categories!(org)
+      sg_campus!(org, 3, 3)
+
+      Req.Test.stub(Client, fn conn ->
+        conn |> Plug.Conn.put_status(429) |> Req.Test.json(%{"error" => "rate limited"})
+      end)
+
+      assert {:error, {:http, 429, _}} = ReportesCm.Demo.backfill_history(org, 14, ~D[2026-11-25])
+    end
+
+    test "seed_history! writes the same history locally, once" do
+      org = organization!()
+      seed_all_categories!(org)
+      sg_campus!(org, 3, 3)
+      sg_campus!(org, 19, 19)
+
+      n = ReportesCm.Demo.seed_history!(org, 14, ~D[2026-11-25])
+      assert n > 14 * 7
+      assert length(Ash.read!(ReportesCm.Reports.CmRecord, authorize?: false)) == n
+      assert ReportesCm.Demo.seed_history!(org, 14, ~D[2026-11-25]) == n
+      assert length(Ash.read!(ReportesCm.Reports.CmRecord, authorize?: false)) == n
+    end
+  end
+
   describe "in a Church Metrics demo account" do
     @creds %{email: "demo@iglesia.mx", api_key: "k"}
 
@@ -163,7 +264,7 @@ defmodule ReportesCm.DemoTest do
              )
     end
 
-    test "backfills eight Thursdays of history for synced GP campuses" do
+    test "backfills eight Thursdays of history for synced SG campuses" do
       org = organization!(%{cm_email: "demo@iglesia.mx"})
       stub_cm([])
 
@@ -202,10 +303,10 @@ defmodule ReportesCm.DemoTest do
         authorize?: false
       )
 
-      assert {:ok, 8} = ReportesCm.Demo.backfill_history(org, 8, ~D[2026-11-23])
+      assert {:ok, 16} = ReportesCm.Demo.backfill_history(org, 8, ~D[2026-11-23])
 
       bodies = for {"/api/v1/records.json", b} <- posts(), do: b
-      assert length(bodies) == 8
+      assert length(bodies) == 16
       assert Enum.all?(bodies, &(&1["campus_id"] == 5 and &1["value"] >= 0))
 
       dates = bodies |> Enum.map(& &1["service_date_time"]) |> Enum.sort()
