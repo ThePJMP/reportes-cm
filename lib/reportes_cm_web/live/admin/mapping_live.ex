@@ -178,7 +178,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
   defp change_campuses(socket, id, fun) do
     set_leader(socket, id, fn leader, opts ->
-      Setup.edit_leader!(leader, %{campus_ids: fun.(leader.campus_ids)}, opts)
+      Setup.edit_leader!(leader, %{campus_ids: fun.(leader.linked_campus_ids)}, opts)
     end)
   end
 
@@ -304,6 +304,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           Leader
           |> Ash.Query.filter(organization_id == ^org.id)
           |> Ash.Query.sort(:inserted_at)
+          |> Ash.Query.load([:linked_campus_ids, :asked_campus_ids])
           |> Ash.read!(authorize?: false)
           |> Enum.sort_by(
             &Enum.find_index([:pending, :authorized, :revoked], fn s -> s == &1.status end)
@@ -404,7 +405,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                   aria-label={gettext("Add campus")}
                 >
                   <option value="">{gettext("Add campus…")}</option>
-                  <option :for={c <- @campuses} :if={c.id not in l.campus_ids} value={c.id}>
+                  <option :for={c <- @campuses} :if={c.id not in l.linked_campus_ids} value={c.id}>
                     {c.name}
                   </option>
                 </select>
@@ -419,7 +420,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                 />
               </form>
               <div id={"leader-campuses-#{l.id}"} class="flex flex-wrap items-center gap-1">
-                <span :for={c <- @campuses} :if={c.id in l.campus_ids} class="badge badge-soft">
+                <span :for={c <- @campuses} :if={c.id in l.linked_campus_ids} class="badge badge-soft">
                   {c.name}
                   <button
                     type="button"
@@ -433,14 +434,14 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                   </button>
                 </span>
                 <span
-                  :if={l.campus_ids == [] and l.requested_campus_ids != []}
+                  :if={l.linked_campus_ids == [] and l.asked_campus_ids != []}
                   id={"leader-requested-#{l.id}"}
                   class="text-sm text-warning"
                 >
                   {gettext("Requested: %{campuses} (assigned on authorization)",
                     campuses:
                       @campuses
-                      |> Enum.filter(&(&1.id in l.requested_campus_ids))
+                      |> Enum.filter(&(&1.id in l.asked_campus_ids))
                       |> Enum.map_join(", ", & &1.name)
                   )}
                 </span>

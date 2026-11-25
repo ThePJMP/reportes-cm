@@ -97,4 +97,17 @@ defmodule ReportesCm.Setup.Leader do
     has_many :identifiers, ReportesCm.Setup.LeaderIdentifier
     has_many :campus_links, ReportesCm.Setup.LeaderCampus
   end
+
+  # Read from `leader_campuses` (FK-backed); the arrays above are only the write-side mirror.
+  aggregates do
+    list :linked_campus_ids, :campus_links, :campus_id do
+      filter expr(requested == false)
+      public? true
+    end
+
+    list :asked_campus_ids, :campus_links, :campus_id do
+      filter expr(requested == true)
+      public? true
+    end
+  end
 end

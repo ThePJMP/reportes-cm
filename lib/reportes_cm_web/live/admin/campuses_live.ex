@@ -174,7 +174,13 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
           r |> Ash.Query.filter(organization_id == ^org.id) |> Ash.read!(authorize?: false)
         end
 
-        {read.(Campus) |> Enum.sort_by(&{!&1.active, &1.name}), read.(ServiceTime), read.(Leader)}
+        leaders =
+          Leader
+          |> Ash.Query.filter(organization_id == ^org.id)
+          |> Ash.Query.load(:linked_campus_ids)
+          |> Ash.read!(authorize?: false)
+
+        {read.(Campus) |> Enum.sort_by(&{!&1.active, &1.name}), read.(ServiceTime), leaders}
       else
         {[], [], []}
       end
@@ -186,7 +192,8 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
         %{
           campus: c,
           time: times[c.service_time_cm_id],
-          leaders: Enum.filter(leaders, &(c.id in &1.campus_ids and &1.status == :authorized))
+          leaders:
+            Enum.filter(leaders, &(c.id in &1.linked_campus_ids and &1.status == :authorized))
         }
       end
 
