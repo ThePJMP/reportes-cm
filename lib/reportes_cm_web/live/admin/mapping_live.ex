@@ -35,6 +35,12 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   end
 
   @impl true
+  def handle_params(params, _uri, socket),
+    do:
+      {:noreply,
+       assign(socket, :tab, if(params["tab"] == "categories", do: "categories", else: "campuses"))}
+
+  @impl true
   def handle_event("add_name", %{"kind" => kind, "entity" => id, "name" => name}, socket) do
     case String.trim(name) do
       "" -> {:noreply, socket}
@@ -446,9 +452,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         <input
           name="name"
           autocomplete="off"
-          placeholder={gettext("+ Add name")}
+          placeholder={gettext("+ Add")}
           aria-label={gettext("Add name")}
-          class="input input-xs w-24 rounded-full border-dashed transition-all focus:w-44"
+          class="input input-ghost input-xs w-28 bg-transparent px-1 placeholder:text-base-content/40 transition-all focus:w-48"
         />
       </form>
       <script :type={Phoenix.LiveView.ColocatedHook} name=".ResetOnSubmit">
@@ -718,8 +724,33 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           </form>
         </section>
 
+        <div :if={@live_action == :config} id="names-tabs" role="tablist" class="tabs tabs-border">
+          <.link
+            patch={~p"/admin/config?tab=campuses"}
+            id="names-tab-campuses"
+            role="tab"
+            class={["tab gap-2", @tab == "campuses" && "tab-active font-semibold"]}
+          >
+            {gettext("Campuses")}
+            <span class="badge badge-sm badge-ghost">{length(@campuses)}</span>
+            <span :if={@campus_synonyms != []} class="badge badge-sm badge-info">
+              {length(@campus_synonyms)}
+            </span>
+          </.link>
+          <.link
+            patch={~p"/admin/config?tab=categories"}
+            id="names-tab-categories"
+            role="tab"
+            class={["tab gap-2", @tab == "categories" && "tab-active font-semibold"]}
+          >
+            {gettext("Categories")}
+            <span class="badge badge-sm badge-ghost">{length(Category.leaves(@categories))}</span>
+            <span :if={@synonyms != []} class="badge badge-sm badge-info">{length(@synonyms)}</span>
+          </.link>
+        </div>
+
         <section
-          :if={@live_action == :config and @synonyms != []}
+          :if={@live_action == :config and @tab == "categories" and @synonyms != []}
           id="synonym-suggestions"
           class="space-y-3 rounded-xl border border-info/40 bg-info/5 p-4"
         >
@@ -764,7 +795,10 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         </section>
 
         <section
-          :if={@live_action == :config and @campus_synonyms != [] and @campuses != []}
+          :if={
+            @live_action == :config and @tab == "campuses" and @campus_synonyms != [] and
+              @campuses != []
+          }
           id="campus-suggestions"
           class="space-y-3 rounded-xl border border-info/40 bg-info/5 p-4"
         >
@@ -801,7 +835,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         </section>
 
         <p
-          :if={@live_action == :config and @campuses == []}
+          :if={@live_action == :config and @tab == "campuses" and @campuses == []}
           id="mapping-empty"
           class="rounded-lg bg-warning/10 p-3 text-sm"
         >
@@ -809,30 +843,32 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         </p>
 
         <section
-          :if={@live_action == :config and @campuses != []}
+          :if={@live_action == :config and @tab == "campuses" and @campuses != []}
           id="campus-aliases"
           class="space-y-3"
         >
-          <h2 class="text-lg font-semibold">{gettext("Campus names")}</h2>
           <p class="text-sm text-base-content/60">
             {gettext(
               "Other names for each campus, comma-separated. Accents, spaces and case don't matter."
             )}
           </p>
-          <ul class="divide-y divide-base-300 rounded-xl border border-base-300">
+          <ul class="grid gap-x-8 lg:grid-cols-2">
             <li
               :for={c <- @campuses}
               id={"campus-#{c.id}"}
-              class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5"
+              class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-base-300 py-1.5"
             >
-              <span class="w-44 shrink-0 text-sm font-semibold">{c.name}</span>
+              <span class="w-36 shrink-0 truncate text-sm font-medium" title={c.name}>{c.name}</span>
               <.names_field kind="campus" id={c.id} names={c.aliases} />
             </li>
           </ul>
         </section>
 
-        <section :if={@live_action == :config and @org} id="metric-categories" class="space-y-3">
-          <h2 class="text-lg font-semibold">{gettext("Categories")}</h2>
+        <section
+          :if={@live_action == :config and @tab == "categories" and @org}
+          id="metric-categories"
+          class="space-y-3"
+        >
           <p class="text-sm text-base-content/70">
             {gettext(
               "Other names for each category (comma-separated) and whether it adds to the attendance on the map and weekly summary. Money categories don't count."

@@ -47,7 +47,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
       authorize?: false
     )
 
-    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/config")
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/config?tab=categories")
 
     assert has_element?(view, "#metric-category-#{attendance.id}")
     assert has_element?(view, "#add-name-category-#{money.id}")
@@ -60,6 +60,29 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     |> render_change(%{"category_id" => attendance.id, "metric" => "suma"})
 
     assert %{metric: :suma} = Ash.get!(Category, attendance.id, authorize?: false)
+  end
+
+  test "names page opens on campuses and switches to categories", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+
+    Setup.upsert_campus!(%{organization_id: org.id, cm_id: 1, name: "SG Oak"},
+      authorize?: false
+    )
+
+    Setup.upsert_category!(
+      %{organization_id: org.id, cm_id: 9, name: "Adultos", format: "number"},
+      authorize?: false
+    )
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/config")
+    assert has_element?(view, "#names-tab-campuses.tab-active")
+    assert has_element?(view, "#campus-aliases")
+    refute has_element?(view, "#metric-categories")
+
+    view |> element("#names-tab-categories") |> render_click()
+    assert has_element?(view, "#metric-categories")
+    refute has_element?(view, "#campus-aliases")
   end
 
   test "an alias already naming another campus is rejected", %{conn: conn} do
@@ -116,6 +139,9 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     |> render_click()
 
     assert [%{aliases: ["SG Oa"]}] = Ash.read!(Campus, authorize?: false)
+
+    view |> element("#names-tab-categories") |> render_click()
+    assert has_element?(view, "#names-tab-categories.tab-active")
 
     view |> form("#add-name-category-#{category.id}", %{name: "líder"}) |> render_submit()
     view |> form("#add-name-category-#{category.id}", %{name: "lideres"}) |> render_submit()
@@ -441,7 +467,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     end
 
     test "approving adds the synonym to the category", %{conn: conn, cat: cat, s: s} do
-      {:ok, view, _} = live(conn, "/admin/config")
+      {:ok, view, _} = live(conn, "/admin/config?tab=categories")
       assert has_element?(view, "#synonym-#{s.id}")
 
       view |> form("#synonym-#{s.id}", %{category_id: cat.id}) |> render_submit()
@@ -466,7 +492,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
           &is_nil(&1.category_key)
         )
 
-      {:ok, view, _} = live(conn, "/admin/config")
+      {:ok, view, _} = live(conn, "/admin/config?tab=categories")
       assert has_element?(view, "#nav-config-count")
       view |> form("#synonym-#{s.id}", %{category_id: cat.id}) |> render_submit()
 
@@ -501,7 +527,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     end
 
     test "dismissing leaves the category untouched", %{conn: conn, cat: cat, s: s} do
-      {:ok, view, _} = live(conn, "/admin/config")
+      {:ok, view, _} = live(conn, "/admin/config?tab=categories")
       view |> element("#synonym-#{s.id} button", "Dismiss") |> render_click()
 
       refute has_element?(view, "#synonym-#{s.id}")
