@@ -38,6 +38,29 @@ defmodule ReportesCm.Assistant.AgentTest do
     assert length(opts[:tools]) == 5
   end
 
+  test "without WhatsApp but with stored reports the report-text tool is offered", %{user: u} do
+    org = ReportesCm.SetupFixtures.organization!(%{waha_url: nil, waha_session: nil})
+
+    Ash.create!(
+      ReportesCm.Reports.Report,
+      %{
+        organization_id: org.id,
+        message_id: "m1",
+        chat_id: "c",
+        sender: "s",
+        text: "hi",
+        received_at: DateTime.utc_now()
+      },
+      action: :hold,
+      authorize?: false
+    )
+
+    r = runner(self(), result())
+    assert {:ok, _} = Agent.ask(u, [%{role: :user, content: "hola"}], runner: r, api_key: "k")
+    assert_received {:ran, _, opts}
+    assert :recent_reports in opts[:tools]
+  end
+
   test "runs the loop with a system prompt, the six tools, the actor and the iteration cap", %{
     user: u
   } do
