@@ -87,15 +87,11 @@ defmodule ReportesCmWeb.WahaWebhookController do
             Leaders.attach(leader, message.chat_id, phone)
 
           nil ->
-            Setup.request_leader!(
-              %{
-                organization_id: org.id,
-                chat_ids: [message.chat_id],
-                name: message.name,
-                phones: List.wrap(phone)
-              },
-              authorize?: false
-            )
+            Leaders.request(org.id, %{
+              chat_ids: [message.chat_id],
+              name: message.name,
+              phones: List.wrap(phone)
+            })
         end
     end
   end
