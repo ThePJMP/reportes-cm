@@ -15,7 +15,7 @@ Datos dev: 1 líder, 0 duplicados, 0 campus huérfanos. Producción sin medir.
 
 ## Decisión de producto pendiente
 
-Hoy, un chat nuevo cuyo teléfono coincide con un líder existente se fusiona solo (`Leaders.attach`). Propuesta: seguir fusionando si el líder está `:authorized` (comportamiento actual), pero dejar traza en `leader_events` (Fase 4). Alternativa más estricta: quedar `:pending` con sugerencia de fusión. **Confirmar con Pablo antes de la Tarea 6.**
+Hoy, un chat nuevo cuyo teléfono coincide con un líder existente se fusiona solo (`Leaders.attach`). Propuesta: seguir fusionando si el líder está `:authorized` (comportamiento actual), pero dejar traza en `leader_events` (Fase 4). Alternativa más estricta: quedar `:pending` con sugerencia de fusión. **Decidido (2026-11-25): se mantiene la fusión automática**; se fija con tests y se audita en la Fase 4.
 
 ## Fase 1 — Identificadores únicos
 
@@ -32,6 +32,7 @@ Hoy, un chat nuevo cuyo teléfono coincide con un líder existente se fusiona so
 - Probar up/down en copia; contar filas `sum(cardinality(chat_ids)+cardinality(phones))` = filas nuevas.
 
 ### Tarea 3: Lectura desde la tabla nueva
+> Orden real: primero la escritura (Tarea 4), después la lectura; si no, los líderes nuevos no aparecen en la tabla.
 - `Leaders.find_by_chat/2` y `find_by_phone/2` consultan `LeaderIdentifier` (join a `Leader`). Mismos retornos que hoy.
 - Tests de la Tarea 1 siguen verdes sin cambios.
 
