@@ -1,0 +1,59 @@
+defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
+  @moduledoc "Characterization: initial wizard step and summary, before making WhatsApp optional."
+  use ReportesCmWeb.ConnCase, async: false
+
+  import Phoenix.LiveViewTest
+
+  alias ReportesCm.{Accounts, SetupFixtures}
+  alias ReportesCm.Setup.Settings
+
+  defp log_in(conn, email) do
+    strategy = AshAuthentication.Info.strategy!(ReportesCm.Accounts.User, :password)
+
+    {:ok, user} =
+      AshAuthentication.Strategy.action(strategy, :sign_in, %{
+        "email" => email,
+        "password" => "supersecreta1"
+      })
+
+    conn
+    |> Phoenix.ConnTest.init_test_session(%{})
+    |> AshAuthentication.Plug.Helpers.store_in_session(user)
+  end
+
+  setup %{conn: conn} do
+    admin = Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    {:ok, _} = Settings.save(%{anthropic_api_key: "sk-ant-x"}, admin)
+    %{conn: log_in(conn, "admin@iglesia.mx")}
+  end
+
+  test "Claude + CM done but no WAHA: the wizard still opens at the WhatsApp step", %{conn: conn} do
+    org =
+      SetupFixtures.organization!(%{
+        waha_url: nil,
+        waha_api_key: nil,
+        waha_session: nil,
+        waha_webhook_secret: nil,
+        report_chat_id: nil
+      })
+
+    SetupFixtures.campus!(org, %{cm_id: 1, name: "Cancún"})
+
+    {:ok, view, _} = live(conn, "/admin/onboarding")
+
+    assert has_element?(view, "#panel-2")
+  end
+
+  test "everything configured: the wizard opens at Done and the summary lists 4 steps", %{
+    conn: conn
+  } do
+    org = SetupFixtures.organization!()
+    SetupFixtures.campus!(org, %{cm_id: 1, name: "Cancún"})
+
+    {:ok, view, _} = live(conn, "/admin/onboarding")
+
+    assert has_element?(view, "#panel-5")
+    assert has_element?(view, "#summary li", "WhatsApp")
+    assert has_element?(view, "#summary li", "Webhook")
+  end
+end
