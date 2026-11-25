@@ -19,6 +19,7 @@ defmodule ReportesCm.Setup.Leaders do
     |> Ash.Query.filter(
       organization_id == ^org_id and exists(identifiers, kind == ^kind and value == ^value)
     )
+    |> Ash.Query.load([:linked_campus_ids, :asked_campus_ids])
     |> Ash.read_one!(authorize?: false)
   end
 
@@ -44,14 +45,17 @@ defmodule ReportesCm.Setup.Leaders do
   first contact are assigned, and their held messages enter the normal flow.
   """
   def authorize(%Leader{} = leader) do
-    leader = Setup.authorize_leader!(leader, authorize?: false)
+    leader =
+      leader
+      |> Setup.authorize_leader!(authorize?: false)
+      |> Ash.load!([:linked_campus_ids, :asked_campus_ids], authorize?: false)
 
     leader =
-      if leader.campus_ids == [] and leader.requested_campus_ids != [],
+      if leader.linked_campus_ids == [] and leader.asked_campus_ids != [],
         do:
-          Setup.edit_leader!(leader, %{campus_ids: leader.requested_campus_ids},
-            authorize?: false
-          ),
+          leader
+          |> Setup.edit_leader!(%{campus_ids: leader.asked_campus_ids}, authorize?: false)
+          |> Ash.load!([:linked_campus_ids, :asked_campus_ids], authorize?: false),
         else: leader
 
     ReportesCm.Reports.release_held(leader)
