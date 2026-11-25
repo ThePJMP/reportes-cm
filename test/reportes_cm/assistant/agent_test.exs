@@ -30,9 +30,18 @@ defmodule ReportesCm.Assistant.AgentTest do
      }}
   end
 
+  test "without WhatsApp the report-text tool is not offered", %{user: u} do
+    r = runner(self(), result())
+    assert {:ok, _} = Agent.ask(u, [%{role: :user, content: "hola"}], runner: r, api_key: "k")
+    assert_received {:ran, _, opts}
+    assert :recent_reports not in opts[:tools]
+    assert length(opts[:tools]) == 5
+  end
+
   test "runs the loop with a system prompt, the six tools, the actor and the iteration cap", %{
     user: u
   } do
+    ReportesCm.SetupFixtures.organization!()
     r = runner(self(), result())
 
     assert {:ok, out} =

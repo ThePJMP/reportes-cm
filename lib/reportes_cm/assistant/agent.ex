@@ -26,7 +26,7 @@ defmodule ReportesCm.Assistant.Agent do
          {:ok, key} <- present(key) do
       loop_opts = [
         otp_app: :reportes_cm,
-        tools: @tools,
+        tools: tools(),
         actor: actor,
         model: "anthropic:" <> Anthropic.model(),
         req_llm_opts: [api_key: key],
@@ -35,6 +35,12 @@ defmodule ReportesCm.Assistant.Agent do
 
       runner.(context(actor, messages), loop_opts) |> finish(actor)
     end
+  end
+
+  # Without WhatsApp there are no report texts to read.
+  defp tools do
+    org = ReportesCm.Setup.Organization |> Ash.read!(authorize?: false) |> List.first()
+    if ReportesCm.Setup.Organization.whatsapp?(org), do: @tools, else: @tools -- [:recent_reports]
   end
 
   # En test se reemplaza por uno que falla: ningún test debe llegar al modelo real sin pedirlo.
