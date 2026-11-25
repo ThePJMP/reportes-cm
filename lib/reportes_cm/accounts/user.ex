@@ -18,7 +18,7 @@ defmodule ReportesCm.Accounts.User do
         confirm_on_update? false
         require_interaction? true
         confirmed_at_field :confirmed_at
-        auto_confirm_actions [:sign_in_with_magic_link, :reset_password_with_token]
+        auto_confirm_actions [:sign_in_with_magic_link, :reset_password_with_token, :admin_create]
         sender ReportesCm.Accounts.User.Senders.SendNewUserConfirmationEmail
       end
     end
@@ -45,8 +45,6 @@ defmodule ReportesCm.Accounts.User do
           request_password_reset_action_name :request_password_reset_token
         end
       end
-
-      remember_me :remember_me
     end
   end
 
@@ -58,10 +56,29 @@ defmodule ReportesCm.Accounts.User do
   actions do
     defaults [:read]
 
+    # Admin-created users have no email flow, so they are confirmed on create (auto_confirm_actions).
+    create :admin_create do
+      accept [:email, :role, :campus_ids]
+
+      argument :password, :string,
+        sensitive?: true,
+        allow_nil?: false,
+        constraints: [min_length: 8]
+
+      change {AshAuthentication.Strategy.Password.HashPasswordChange, strategy_name: :password}
+    end
+
+    update :admin_update do
+      require_atomic? false
+      accept [:role, :campus_ids, :active]
+      change ReportesCm.Accounts.User.KeepActiveAdmin
+    end
+
     read :get_by_subject do
       description "Get a user by the subject claim in a JWT"
       argument :subject, :string, allow_nil?: false
       get? true
+      prepare build(filter: expr(active == true))
       prepare AshAuthentication.Preparations.FilterBySubject
     end
 
@@ -103,6 +120,8 @@ defmodule ReportesCm.Accounts.User do
         sensitive? true
       end
 
+      prepare build(filter: expr(active == true))
+
       # validates the provided email and password and generates a token
       prepare AshAuthentication.Strategy.Password.SignInPreparation
 
@@ -130,6 +149,8 @@ defmodule ReportesCm.Accounts.User do
         sensitive? true
       end
 
+      prepare build(filter: expr(active == true))
+
       # validates the provided sign in token and generates a token
       prepare AshAuthentication.Strategy.Password.SignInWithTokenPreparation
 
@@ -153,6 +174,7 @@ defmodule ReportesCm.Accounts.User do
     read :get_by_email do
       description "Looks up a user by their email"
       get_by :email
+      prepare build(filter: expr(active == true))
     end
 
     update :reset_password_with_token do
@@ -174,6 +196,9 @@ defmodule ReportesCm.Accounts.User do
         sensitive? true
       end
 
+      # a deactivated user must not get back in through a reset
+      validate attribute_equals(:active, true)
+
       # validates the provided reset token
       validate AshAuthentication.Strategy.Password.ResetTokenValidation
 
@@ -192,6 +217,16 @@ defmodule ReportesCm.Accounts.User do
     bypass AshAuthentication.Checks.AshAuthenticationInteraction do
       authorize_if always()
     end
+
+    policy action_type(:read) do
+      forbid_unless actor_attribute_equals(:active, true)
+      authorize_if actor_attribute_equals(:role, :admin)
+    end
+
+    policy action([:admin_create, :admin_update]) do
+      forbid_unless actor_attribute_equals(:active, true)
+      authorize_if actor_attribute_equals(:role, :admin)
+    end
   end
 
   attributes do
@@ -209,10 +244,16 @@ defmodule ReportesCm.Accounts.User do
 
     attribute :confirmed_at, :utc_datetime_usec
 
-    # Only changed from trusted code (mix reportes.admin), never from a form.
-    attribute :admin, :boolean, allow_nil?: false, default: false
+    attribute :role, :atom,
+      allow_nil?: false,
+      default: :viewer,
+      public?: false,
+      constraints: [one_of: [:admin, :coordinator, :viewer]]
 
-    # Campuses (ids from `campuses`) a pastor can see; empty = none. Like `admin`, trusted code only.
+    attribute :active, :boolean, allow_nil?: false, default: true, public?: false
+
+    # Campuses (ids from `campuses`) a pastor can see; empty = none.
+    # role/active/campus_ids change only through the admin-only actions and trusted code.
     attribute :campus_ids, {:array, :uuid}, allow_nil?: false, default: []
   end
 

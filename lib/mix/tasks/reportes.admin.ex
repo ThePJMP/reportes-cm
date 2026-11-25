@@ -1,8 +1,11 @@
 defmodule Mix.Tasks.Reportes.Admin do
   @shortdoc "Creates or promotes a system administrator"
   @moduledoc """
-  Creates (or promotes) an administrator. The password goes in `ADMIN_PASSWORD` so
-  it doesn't end up in the shell history.
+  Bootstraps the first administrator (via `Accounts.ensure_admin!/2`): creates the
+  user or promotes an existing one. The password goes in `ADMIN_PASSWORD` so it
+  doesn't end up in the shell history.
+
+  Other users (roles, campuses, active/inactive) are managed in `/admin/users`.
 
       ADMIN_PASSWORD=... mix reportes.admin email@example.com
   """

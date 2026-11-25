@@ -7,7 +7,7 @@ defmodule ReportesCm.Accounts.AdminTest do
   test "ensure_admin! creates a confirmed admin who can sign in with the password" do
     user = Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
 
-    assert user.admin
+    assert ReportesCm.Accounts.admin?(user)
     assert user.confirmed_at
 
     strategy = AshAuthentication.Info.strategy!(User, :password)
@@ -32,6 +32,6 @@ defmodule ReportesCm.Accounts.AdminTest do
   end
 
   test "new users are not admins by default" do
-    refute Ash.Resource.Info.attribute(User, :admin).default == true
+    refute Ash.Resource.Info.attribute(User, :role).default == :admin
   end
 end

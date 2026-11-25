@@ -196,7 +196,7 @@ defmodule ReportesCmWeb.AssistantLive do
     <Layouts.app
       flash={@flash}
       active={:assistant}
-      admin={@current_user.admin}
+      admin={ReportesCm.Accounts.admin?(@current_user)}
       title={gettext("Assistant")}
       subtitle={gettext("Ask about your campuses' metrics")}
     >
