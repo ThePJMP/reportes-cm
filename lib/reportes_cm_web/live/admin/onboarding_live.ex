@@ -703,7 +703,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     </.link>
     <%!-- Only what is still missing: finished steps are already shown in the stepper. --%>
     <ul
-      :if={Enum.any?(@steps, fn {n, _, _} -> n != 0 and not @done[n] end)}
+      :if={Enum.any?(Enum.slice(@steps, 1, 3), fn {n, _, _} -> not @done[n] end)}
       id="summary"
       class="mt-4 divide-y divide-base-300 rounded-xl border border-base-300"
     >
