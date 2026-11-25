@@ -346,9 +346,21 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/review")
 
-    for key <- ~w(leaders campuses review config organization settings) do
+    for key <- ~w(leaders campuses review config) do
       assert has_element?(view, "#nav-#{key}")
     end
+
+    refute has_element?(view, "#config-tabs")
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/settings")
+    assert has_element?(view, "#nav-config[aria-current=page]")
+
+    for key <- ~w(config organization settings) do
+      assert has_element?(view, "#config-tab-#{key}")
+    end
+
+    assert has_element?(view, "#config-tab-settings[aria-current=page]")
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/review")
 
     assert has_element?(view, "#nav-review[aria-current=page]")
     assert has_element?(view, "#review-empty")
