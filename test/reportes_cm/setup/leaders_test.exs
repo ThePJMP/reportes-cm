@@ -27,11 +27,14 @@ defmodule ReportesCm.Setup.LeadersTest do
     assert Leaders.find_by_chat(other.id, "1@c.us") == nil
   end
 
-  test "find_by_phone: nil phone finds nobody; with duplicates the oldest wins", %{org: org} do
+  test "find_by_phone: nil phone finds nobody; two leaders cannot share a phone", %{org: org} do
     assert Leaders.find_by_phone(org.id, nil) == nil
 
     first = leader!(org, %{chat_ids: ["1@c.us"], phones: ["5219981"]})
-    _second = leader!(org, %{chat_ids: ["2@c.us"], phones: ["5219981"]})
+
+    assert_raise Ash.Error.Invalid, fn ->
+      leader!(org, %{chat_ids: ["2@c.us"], phones: ["5219981"]})
+    end
 
     assert Leaders.find_by_phone(org.id, "5219981").id == first.id
     assert Leaders.find_by_phone(org.id, "000") == nil
@@ -51,7 +54,7 @@ defmodule ReportesCm.Setup.LeadersTest do
 
   test "merge moves ids and phones to the target and deletes the source", %{org: org} do
     target = leader!(org, %{chat_ids: ["1@c.us"], phones: ["111"]})
-    source = leader!(org, %{chat_ids: ["9@lid", "1@c.us"], phones: ["222"]})
+    source = leader!(org, %{chat_ids: ["9@lid"], phones: ["222"]})
 
     merged = Leaders.merge(source, target)
 
