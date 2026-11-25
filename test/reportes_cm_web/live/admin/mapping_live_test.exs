@@ -50,7 +50,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/config")
 
     assert has_element?(view, "#metric-category-#{attendance.id}")
-    assert has_element?(view, "#synonyms-form-#{money.id}")
+    assert has_element?(view, "#add-name-category-#{money.id}")
     refute has_element?(view, "#metric-form-#{money.id}")
     # a category with children is computed by CM: it holds no values
     refute has_element?(view, "#metric-category-#{parent.id}")
@@ -76,7 +76,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/config")
 
     view
-    |> form("#campus-#{centro.id}", campus: %{aliases: "sg oák"})
+    |> form("#add-name-campus-#{centro.id}", %{name: "sg oák"})
     |> render_submit()
 
     assert Ash.get!(Campus, centro.id, authorize?: false).aliases == []
@@ -106,18 +106,23 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
 
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/config")
 
-    view
-    |> form("#campus-#{campus.id}", campus: %{aliases: " oak , SG Oa "})
-    |> render_submit()
-
+    view |> form("#add-name-campus-#{campus.id}", %{name: " oak "}) |> render_submit()
+    view |> form("#add-name-campus-#{campus.id}", %{name: "SG Oa"}) |> render_submit()
     assert [%{aliases: ["oak", "SG Oa"]}] = Ash.read!(Campus, authorize?: false)
+    assert has_element?(view, "#names-campus-#{campus.id}", "SG Oa")
 
     view
-    |> element("#synonyms-form-#{category.id}")
-    |> render_change(%{"category_id" => category.id, "synonyms" => " lideres , líder "})
+    |> element("#names-campus-#{campus.id} button[phx-value-name='oak']")
+    |> render_click()
 
-    assert %{synonyms: ["lideres", "líder"]} =
-             Ash.get!(Category, category.id, authorize?: false)
+    assert [%{aliases: ["SG Oa"]}] = Ash.read!(Campus, authorize?: false)
+
+    view |> form("#add-name-category-#{category.id}", %{name: "líder"}) |> render_submit()
+    view |> form("#add-name-category-#{category.id}", %{name: "lideres"}) |> render_submit()
+    assert %{synonyms: ["líder", "lideres"]} = Ash.get!(Category, category.id, authorize?: false)
+
+    view |> form("#add-name-category-#{category.id}", %{name: "  "}) |> render_submit()
+    assert %{synonyms: ["líder", "lideres"]} = Ash.get!(Category, category.id, authorize?: false)
   end
 
   test "inbox assigns an unknown group and role, then requeues the report", %{conn: conn} do

@@ -35,20 +35,15 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   end
 
   @impl true
-  def handle_event("save_aliases", %{"campus" => %{"id" => id, "aliases" => text}}, socket) do
-    campus = Enum.find(socket.assigns.campuses, &(&1.id == id))
-
-    with %{} <- campus,
-         {:ok, _} <- Setup.map_campus(campus, %{aliases: split(text)}, authorize?: false) do
-      {:noreply,
-       socket
-       |> load()
-       |> put_flash(:info, gettext("Aliases for %{campus} saved", campus: campus.name))}
-    else
-      {:error, error} -> {:noreply, put_flash(socket, :error, Exception.message(error))}
-      _ -> {:noreply, socket}
+  def handle_event("add_name", %{"kind" => kind, "entity" => id, "name" => name}, socket) do
+    case String.trim(name) do
+      "" -> {:noreply, socket}
+      name -> change_names(socket, kind, id, &Enum.uniq(&1 ++ [name]))
     end
   end
+
+  def handle_event("remove_name", %{"kind" => kind, "id" => id, "name" => name}, socket),
+    do: change_names(socket, kind, id, &List.delete(&1, name))
 
   # Inbox: an unknown group name becomes an alias of a campus.
   def handle_event("assign_group", %{"name" => name, "campus_id" => id}, socket) do
@@ -216,13 +211,6 @@ defmodule ReportesCmWeb.Admin.MappingLive do
     {:noreply, load(socket)}
   end
 
-  def handle_event("save_synonyms", %{"category_id" => id, "synonyms" => text}, socket) do
-    if category = Enum.find(socket.assigns.categories, &(&1.id == id)),
-      do: Setup.set_category_synonyms!(category, %{synonyms: split(text)}, authorize?: false)
-
-    {:noreply, socket}
-  end
-
   defp event_label(:authorized), do: gettext("Authorized by an admin")
   defp event_label(:revoked), do: gettext("Revoked by an admin")
   defp event_label(:merged), do: gettext("Merged with another chat")
@@ -295,8 +283,35 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         do: label
   end
 
-  defp split(text),
-    do: (text || "") |> String.split(",") |> Enum.map(&String.trim/1) |> Enum.reject(&(&1 == ""))
+  # Campus aliases and category synonyms are edited the same way: the new list is saved at once.
+  defp change_names(socket, kind, id, fun) do
+    case named(socket, kind, id) do
+      {entity, names} -> save_names(socket, kind, entity, fun.(names))
+      nil -> {:noreply, socket}
+    end
+  end
+
+  defp named(socket, "campus", id) do
+    with %{} = c <- Enum.find(socket.assigns.campuses, &(&1.id == id)), do: {c, c.aliases}
+  end
+
+  defp named(socket, "category", id) do
+    with %{} = c <- Enum.find(socket.assigns.categories, &(&1.id == id)), do: {c, c.synonyms}
+  end
+
+  defp named(_socket, _kind, _id), do: nil
+
+  defp save_names(socket, "campus", campus, names) do
+    case Setup.map_campus(campus, %{aliases: names}, authorize?: false) do
+      {:ok, _} -> {:noreply, socket |> load() |> put_flash(:info, gettext("Saved"))}
+      {:error, error} -> {:noreply, put_flash(socket, :error, Exception.message(error))}
+    end
+  end
+
+  defp save_names(socket, "category", category, names) do
+    Setup.set_category_synonyms!(category, %{synonyms: names}, authorize?: false)
+    {:noreply, socket |> load() |> put_flash(:info, gettext("Saved"))}
+  end
 
   defp suggestion(socket, id),
     do: Enum.find(socket.assigns.synonyms ++ socket.assigns.campus_synonyms, &(&1.id == id))
@@ -402,6 +417,50 @@ defmodule ReportesCmWeb.Admin.MappingLive do
       gettext(
         "How people refer to each campus and category, when asking the assistant or in a report."
       )
+
+  attr :kind, :string, required: true
+  attr :id, :string, required: true
+  attr :names, :list, required: true
+
+  # Other names as removable chips; typing one and pressing Enter saves it.
+  defp names_field(assigns) do
+    ~H"""
+    <div id={"names-#{@kind}-#{@id}"} class="flex flex-1 flex-wrap items-center gap-1.5">
+      <span :for={n <- @names} class="badge badge-soft badge-warning gap-1 pr-1">
+        {n}
+        <button
+          type="button"
+          phx-click="remove_name"
+          phx-value-kind={@kind}
+          phx-value-id={@id}
+          phx-value-name={n}
+          aria-label={gettext("Remove %{name}", name: n)}
+          class="cursor-pointer rounded-full px-1 opacity-60 transition hover:bg-warning/30 hover:opacity-100"
+        >
+          ×
+        </button>
+      </span>
+      <form id={"add-name-#{@kind}-#{@id}"} phx-submit="add_name" phx-hook=".ResetOnSubmit">
+        <input type="hidden" name="kind" value={@kind} />
+        <input type="hidden" name="entity" value={@id} />
+        <input
+          name="name"
+          autocomplete="off"
+          placeholder={gettext("+ Add name")}
+          aria-label={gettext("Add name")}
+          class="input input-xs w-24 rounded-full border-dashed transition-all focus:w-44"
+        />
+      </form>
+      <script :type={Phoenix.LiveView.ColocatedHook} name=".ResetOnSubmit">
+        export default {
+          mounted() {
+            this.el.addEventListener("submit", () => requestAnimationFrame(() => this.el.reset()))
+          }
+        }
+      </script>
+    </div>
+    """
+  end
 
   @impl true
   def render(assigns) do
@@ -760,27 +819,16 @@ defmodule ReportesCmWeb.Admin.MappingLive do
               "Other names for each campus, comma-separated. Accents, spaces and case don't matter."
             )}
           </p>
-          <.form
-            :for={c <- @campuses}
-            for={%{}}
-            as={:campus}
-            id={"campus-#{c.id}"}
-            phx-submit="save_aliases"
-            class="flex items-end gap-2"
-          >
-            <input type="hidden" name="campus[id]" value={c.id} />
-            <div class="flex-1">
-              <label class="text-sm font-medium" for={"aliases-#{c.id}"}>{c.name}</label>
-              <input
-                id={"aliases-#{c.id}"}
-                name="campus[aliases]"
-                value={Enum.join(c.aliases, ", ")}
-                placeholder={gettext("E.g. oak, sg oak")}
-                class="input input-bordered w-full"
-              />
-            </div>
-            <button type="submit" class="btn btn-sm">{gettext("Save")}</button>
-          </.form>
+          <ul class="divide-y divide-base-300 rounded-xl border border-base-300">
+            <li
+              :for={c <- @campuses}
+              id={"campus-#{c.id}"}
+              class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5"
+            >
+              <span class="w-44 shrink-0 text-sm font-semibold">{c.name}</span>
+              <.names_field kind="campus" id={c.id} names={c.aliases} />
+            </li>
+          </ul>
         </section>
 
         <section :if={@live_action == :config and @org} id="metric-categories" class="space-y-3">
@@ -797,20 +845,9 @@ defmodule ReportesCmWeb.Admin.MappingLive do
               class="flex items-center justify-between gap-3 p-3"
             >
               <span class="text-sm font-medium">{c.name}</span>
-              <form
-                id={"synonyms-form-#{c.id}"}
-                phx-change="save_synonyms"
-                class="flex-1"
-              >
-                <input type="hidden" name="category_id" value={c.id} />
-                <input
-                  name="synonyms"
-                  value={Enum.join(c.synonyms, ", ")}
-                  placeholder={gettext("Synonyms: leaders, sub-leader…")}
-                  phx-debounce="600"
-                  class="input input-bordered input-sm w-full"
-                />
-              </form>
+              <div class="flex-1">
+                <.names_field kind="category" id={c.id} names={c.synonyms} />
+              </div>
               <form
                 :if={c.format != "currency"}
                 id={"metric-form-#{c.id}"}
