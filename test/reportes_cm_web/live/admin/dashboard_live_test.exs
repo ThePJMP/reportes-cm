@@ -23,8 +23,18 @@ defmodule ReportesCmWeb.Admin.DashboardLiveTest do
     assert {:error, {:redirect, %{to: "/sign-in"}}} = live(conn, "/admin")
   end
 
+  test "without WhatsApp the overview is the network status only", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin")
+
+    assert has_element?(view, "#network-empty")
+    refute has_element?(view, "#attention")
+    refute has_element?(view, "#recent")
+  end
+
   test "an empty system says everything is up to date", %{conn: conn} do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    ReportesCm.SetupFixtures.organization!()
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin")
 
     assert has_element?(view, "#attention-empty")
