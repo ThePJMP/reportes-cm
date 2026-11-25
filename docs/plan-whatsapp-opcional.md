@@ -7,5 +7,11 @@ Pendiente, en este orden:
 1. Wizard: Cuenta → Claude → Church Metrics → WhatsApp (opcional) → Webhook (opcional) → Listo. (hecho)
 2. Vista "Categorías y alias" (`/admin/config`, ya visible sin WhatsApp; renombrada). (hecho)
 3. Sugerencias del asistente: categoría/alias que no reconoce → `SynonymSuggestion` (`category_key` nulo; el admin elige la categoría y aprueba, en la misma vista). Solo el término, no la pregunta. Alias de campus: pendiente. (hecho)
-4. Resumen semanal sin WhatsApp (correo a admins).
-5. Migración `20261125030000` en la BD de desarrollo; `Queries.context/2` sin Organización.
+4. Resumen semanal sin WhatsApp: **aplazado**. Hoy `WeeklySummary` solo se entrega por WhatsApp, así que
+   sin WhatsApp no hay resumen. Propuesta: correo a los admins. Decisión abierta: ¿solo admins o también
+   usuarios con campuses (cada uno con el resumen de su alcance)? Retomar cuando se decida.
+5. Migraciones `20261125030000` (coordinator → viewer) y `20261125035342` (`category_key` nulo) en la BD de
+   desarrollo (`mix ecto.migrate`; ambas solo verificadas en la BD de pruebas); `Queries.context/2` sin Organización.
+6. Importación de historial: hoy se encola al guardar Church Metrics (últimas 26 semanas). Si falla, solo se ve
+   en el paso final del onboarding; mostrarlo también en el panel admin con `SyncHistory.status/0`.
+7. Alias de campus sugeridos por el asistente (hoy solo categorías).
