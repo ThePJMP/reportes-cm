@@ -1,14 +1,18 @@
 defmodule ReportesCm.Reports.Workers.WeeklySummary do
   @moduledoc """
   Hourly cron. If it is the organization's configured day (`summary_day`) and
-  it is 8:00 local, syncs the CM history and sends the summary to the group.
+  it is 8:00 local, syncs the CM history and sends the summary: to the WhatsApp group when one is
+  set, otherwise by email to the active admins.
   `args: %{"force" => true}` sends it regardless of day and hour.
   """
   use Oban.Worker, queue: :default, max_attempts: 3
 
+  import Swoosh.Email
+  require Ash.Query
   require Logger
 
   alias ReportesCm.ChurchMetrics.History
+  alias ReportesCm.Mailer
   alias ReportesCm.Reports.WeeklySummary
   alias ReportesCm.Setup.Organization
   alias ReportesCm.WhatsApp.Waha
@@ -24,7 +28,6 @@ defmodule ReportesCm.Reports.Workers.WeeklySummary do
   # The cron only dispatches: one job per organization, so a failure does not repeat the others.
   def perform(%Oban.Job{args: args, scheduled_at: at}) do
     for org <- Ash.read!(Organization, authorize?: false),
-        org.report_chat_id,
         args["force"] || due?(org, at),
         do: Oban.insert!(new(%{org_id: org.id}, scheduled_at: at))
 
@@ -43,11 +46,41 @@ defmodule ReportesCm.Reports.Workers.WeeklySummary do
     with {:ok, _} <- History.sync(org, History.recent()),
          text when is_binary(text) <-
            WeeklySummary.build(org, DateTime.to_date(DateTime.shift_zone!(at, org.timezone))),
-         {:ok, _} <- Waha.send_text(org, org.report_chat_id, text, nil) do
+         :ok <- deliver(org, text) do
       :ok
     else
       nil -> Logger.info("Resumen semanal: sin datos de la semana")
       {:error, error} -> raise "Resumen semanal falló: #{inspect(error)}"
     end
+  end
+
+  defp deliver(%{report_chat_id: chat} = org, text) when is_binary(chat) do
+    with {:ok, _} <- Waha.send_text(org, chat, text, nil), do: :ok
+  end
+
+  defp deliver(org, text) do
+    admins =
+      ReportesCm.Accounts.User
+      |> Ash.Query.filter(role == :admin and active == true)
+      |> Ash.read!(authorize?: false)
+
+    for admin <- admins do
+      new()
+      |> from({org.name, "noreply@example.com"})
+      |> to(to_string(admin.email))
+      |> subject(String.split(text, "\n", parts: 2) |> hd() |> plain())
+      |> text_body(plain(text))
+      |> Mailer.deliver!()
+    end
+
+    :ok
+  end
+
+  # The text is WhatsApp markup (*bold*, _italic_): an email shows it as plain lines.
+  defp plain(text) do
+    text
+    |> String.replace("*", "")
+    |> String.split("\n")
+    |> Enum.map_join("\n", &(&1 |> String.trim_leading("_") |> String.trim_trailing("_")))
   end
 end

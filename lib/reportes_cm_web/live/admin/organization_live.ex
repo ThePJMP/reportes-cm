@@ -280,7 +280,11 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
                 <.input
                   field={@form[:summary_day]}
                   type="select"
-                  label={gettext("Day of the weekly summary in the group (8:00)")}
+                  label={
+                    gettext(
+                      "Day of the weekly summary (8:00). To the WhatsApp group, or by email to the admins if there is none"
+                    )
+                  }
                   options={[
                     {gettext("Disabled"), ""} | Enum.with_index(days(), fn d, i -> {d, i} end)
                   ]}
