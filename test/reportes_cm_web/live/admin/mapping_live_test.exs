@@ -62,6 +62,27 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     assert %{metric: :suma} = Ash.get!(Category, attendance.id, authorize?: false)
   end
 
+  test "an alias already naming another campus is rejected", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+
+    for {id, name} <- [{1, "SG Oak"}, {2, "SG Centro"}],
+        do:
+          Setup.upsert_campus!(%{organization_id: org.id, cm_id: id, name: name},
+            authorize?: false
+          )
+
+    centro = Enum.find(Ash.read!(Campus, authorize?: false), &(&1.name == "SG Centro"))
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/config")
+
+    view
+    |> form("#campus-#{centro.id}", campus: %{aliases: "sg oák"})
+    |> render_submit()
+
+    assert Ash.get!(Campus, centro.id, authorize?: false).aliases == []
+    assert has_element?(view, "#flash-error")
+  end
+
   test "admin saves campus aliases and sets category synonyms", %{conn: conn} do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     org = ReportesCm.SetupFixtures.organization!()
