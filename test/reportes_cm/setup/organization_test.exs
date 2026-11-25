@@ -8,7 +8,7 @@ defmodule ReportesCm.Setup.OrganizationTest do
     do: Organization |> Ash.Resource.Info.action(action) |> Map.fetch!(:accept) |> Enum.sort()
 
   # Keys are encrypted (AshCloak): not accepted directly, they come in as arguments.
-  @base ~w(cm_email language name report_chat_id summary_day timezone waha_session waha_url)a
+  @base ~w(cm_email currency language name report_chat_id summary_day timezone waha_session waha_url)a
   @tuning ~w(correction_window_days outlier_factor outlier_min_weeks publish_notes)a
 
   test "accepted attributes per action" do
@@ -24,7 +24,7 @@ defmodule ReportesCm.Setup.OrganizationTest do
       )
 
     base =
-      ~w(cm_email encrypted_cm_api_key encrypted_waha_api_key encrypted_waha_webhook_secret id inserted_at language name report_chat_id summary_day timezone updated_at waha_session waha_url)
+      ~w(cm_email encrypted_cm_api_key encrypted_waha_api_key encrypted_waha_webhook_secret id currency inserted_at language name report_chat_id summary_day timezone updated_at waha_session waha_url)
 
     assert rows |> List.flatten() |> Enum.sort() ==
              Enum.sort(base ++ Enum.map(@tuning, &Atom.to_string/1))

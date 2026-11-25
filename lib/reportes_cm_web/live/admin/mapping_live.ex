@@ -667,7 +667,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           </p>
           <ul class="divide-y divide-base-300 rounded-lg border border-base-300">
             <li
-              :for={c <- Enum.filter(Category.leaves(@categories), &(&1.format != "currency"))}
+              :for={c <- Category.leaves(@categories)}
               id={"metric-category-#{c.id}"}
               class="flex items-center justify-between gap-3 p-3"
             >
@@ -687,6 +687,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                 />
               </form>
               <form
+                :if={c.format != "currency"}
                 id={"metric-form-#{c.id}"}
                 phx-change="classify_category"
                 class="flex items-center gap-3"

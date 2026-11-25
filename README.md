@@ -1,21 +1,37 @@
 # ReportesCm
 
-To start your Phoenix server:
+Weekly reporting for a network of church campuses. Leaders send their report to a WhatsApp bot
+in free text; Claude extracts the counts, the code validates and maps them, and the result is
+published to [Church Metrics](https://churchmetrics.com) and echoed to a WhatsApp group. Admins
+and pastors then explore the data with a conversational assistant.
 
-* Run `mix setup` to install and setup dependencies
-* Start Phoenix endpoint with `mix phx.server` or inside IEx with `iex -S mix phx.server`
+## What it does
 
-Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
+- **Report intake (WhatsApp → Church Metrics):** private messages (text and photos) from
+  authorized leaders, parsed by Claude, mapped to campuses and categories, published with
+  `replaces: true` so corrections overwrite. Anything ambiguous goes to a review queue.
+- **Admin console** (`/admin`): onboarding wizard, leaders and their campuses, campus/role
+  mapping, review inbox that teaches the system, organization and settings.
+- **Automations (Oban cron):** a weekly summary to the group on the day the admin configures (it lists the campuses with no report), a daily sync of the Church Metrics history, and a daily purge of held messages from people never authorized (7 days). There is no separate missing-report reminder yet.
+- **Assistant** (`/assistant`): chat for admins (whole network) and pastors (their campuses
+  only). A single read-only agent with tools for network status, campus health, weekly series,
+  recent reports, declining campuses and missing reports. Figures come from tools, never from the
+  model; report texts are treated as data, not instructions (rules in the system prompt). It is
+  **off until a global monthly token limit is set** (`/admin/settings` or `ASSISTANT_MONTHLY_TOKENS`);
+  a per-user daily question limit also applies. Chat history is kept per user. Pastors have no
+  sign-up: create them with `PASTOR_PASSWORD=... mix reportes.pastor email CM_ID [CM_ID...]`.
+- **Not built yet:** follow-up tracking and long-term memory. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
-Ready to run in production? Please [check our deployment guides](https://phoenix.hexdocs.pm/deployment.html).
+## Stack
 
-## Learn more
+Elixir, Phoenix LiveView, Ash (Postgres), Oban, `ash_ai` + `req_llm` (Anthropic), WAHA
+(WhatsApp), Church Metrics API. Docs: [`PLAN.md`](PLAN.md), [`docs/`](docs/).
 
-* Official website: https://www.phoenixframework.org/
-* Guides: https://phoenix.hexdocs.pm/overview.html
-* Docs: https://phoenix.hexdocs.pm
-* Forum: https://elixirforum.com/c/phoenix-forum
-* Source: https://github.com/phoenixframework/phoenix
+## Development
+
+* Run `mix setup`, then `mix phx.server` (or `iex -S mix phx.server`) and visit
+  [`localhost:4000`](http://localhost:4000).
+* Run `mix precommit` before committing.
 
 ## Configuration
 
