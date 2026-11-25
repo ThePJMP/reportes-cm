@@ -7,4 +7,36 @@ defmodule ReportesCm.Reports.SyncHistoryTest do
   test "with no organizations holding CM credentials it does nothing" do
     assert :ok = perform_job(SyncHistory, %{})
   end
+
+  test "a partial pass (weeks) never counts as the full import" do
+    Oban.insert!(SyncHistory.new(%{weeks: 2}))
+    assert SyncHistory.status() == :idle
+
+    Oban.insert!(SyncHistory.new(%{}))
+    assert SyncHistory.status() == :importing
+  end
+
+  test "weeks only reads that many weeks back" do
+    org = ReportesCm.SetupFixtures.organization!()
+    Ash.update!(org, %{cm_email: "a@b.mx", cm_api_key: "k"}, action: :update, authorize?: false)
+    test_pid = self()
+
+    Req.Test.stub(ReportesCm.ChurchMetrics.Client, fn conn ->
+      send(test_pid, {:week, URI.decode_query(conn.query_string)["week_reference"]})
+      Req.Test.json(conn, [])
+    end)
+
+    assert :ok = perform_job(SyncHistory, %{weeks: 2})
+
+    weeks =
+      for _ <- 1..3,
+          do:
+            (
+              assert_received({:week, w})
+              w
+            )
+
+    assert length(weeks) == 3
+    refute_received {:week, _}
+  end
 end
