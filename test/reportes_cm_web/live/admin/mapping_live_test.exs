@@ -223,7 +223,10 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/leaders")
     assert has_element?(view, "#leader-#{leader.id}", "Pending")
 
+    refute has_element?(view, "#leader-last-event-#{leader.id}")
+
     view |> element("#leader-#{leader.id} button", "Authorize") |> render_click()
+    assert has_element?(view, "#leader-last-event-#{leader.id}")
     assert %{status: :authorized} = Ash.get!(Setup.Leader, leader.id, authorize?: false)
 
     view |> element("#leader-#{leader.id} button", "Revoke") |> render_click()

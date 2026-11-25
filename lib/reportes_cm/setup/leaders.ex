@@ -6,7 +6,7 @@ defmodule ReportesCm.Setup.Leaders do
   require Ash.Query
 
   alias ReportesCm.Setup
-  alias ReportesCm.Setup.Leader
+  alias ReportesCm.Setup.{Leader, LeaderEvent}
 
   def find_by_chat(org_id, chat_id), do: find(org_id, :chat, chat_id)
 
@@ -43,8 +43,9 @@ defmodule ReportesCm.Setup.Leaders do
   Authorizes (or restores) the leader. If they have no campus yet, the ones requested on
   first contact are assigned, and their held messages enter the normal flow.
   """
-  def authorize(%Leader{} = leader) do
+  def authorize(%Leader{} = leader, actor \\ nil) do
     leader = Setup.authorize_leader!(leader, authorize?: false)
+    record(leader, :authorized, actor)
 
     leader =
       if leader.campus_ids == [] and leader.requested_campus_ids != [],
@@ -58,26 +59,57 @@ defmodule ReportesCm.Setup.Leaders do
     leader
   end
 
-  @doc "Adds an id (and phone) to an existing leader, without repeating."
-  def attach(leader, chat_id, phone) do
-    Setup.attach_leader_ids!(
-      leader,
-      %{
-        chat_ids: Enum.uniq(leader.chat_ids ++ [chat_id]),
-        phones: Enum.uniq(leader.phones ++ List.wrap(phone))
-      },
+  @doc "Revokes the leader's access."
+  def revoke(%Leader{} = leader, actor \\ nil) do
+    leader = Setup.revoke_leader!(leader, authorize?: false)
+    record(leader, :revoked, actor)
+    leader
+  end
+
+  @doc "Appends to the leader's audit trail. `actor` is the admin, or nil for the bot."
+  def record(%Leader{id: id}, action, actor \\ nil, detail \\ %{}) do
+    Ash.create!(
+      LeaderEvent,
+      %{leader_id: id, actor_id: actor && actor.id, action: action, detail: detail},
+      action: :record,
       authorize?: false
     )
   end
 
-  @doc "Moves the ids and phones from `source` to `target` and deletes `source`."
-  def merge(%Leader{id: id}, %Leader{id: id} = target), do: target
+  @doc """
+  Adds an id (and phone) to an existing leader, without repeating. It is done by the bot
+  (someone writing from a new chat with a known phone), so it is recorded without actor.
+  """
+  def attach(leader, chat_id, phone) do
+    attached =
+      Setup.attach_leader_ids!(
+        leader,
+        %{
+          chat_ids: Enum.uniq(leader.chat_ids ++ [chat_id]),
+          phones: Enum.uniq(leader.phones ++ List.wrap(phone))
+        },
+        authorize?: false
+      )
 
-  def merge(source, target) do
+    record(attached, :auto_attached, nil, %{chat_id: chat_id, phone: phone})
+    attached
+  end
+
+  @doc "Moves the ids and phones from `source` to `target` and deletes `source`."
+  def merge(source, target, actor \\ nil)
+  def merge(%Leader{id: id}, %Leader{id: id} = target, _actor), do: target
+
+  def merge(source, target, actor) do
     # The source goes first: its identifiers would collide with the target's new ones.
     {:ok, target} =
       ReportesCm.Repo.transaction(fn ->
         Ash.destroy!(source, authorize?: false)
+
+        record(target, :merged, actor, %{
+          name: source.name,
+          chat_ids: source.chat_ids,
+          phones: source.phones
+        })
 
         Setup.attach_leader_ids!(
           target,
