@@ -88,26 +88,35 @@ defmodule ReportesCm.Demo do
     cm_id = @first_campus + n - 1
     service_time = @first_service_time + n - 1
 
-    Setup.upsert_service_time!(
-      %{
-        organization_id: org.id,
-        cm_id: service_time,
-        campus_cm_id: cm_id,
-        day_of_week: 4,
-        time_of_day: "20:00:00",
-        cm_timezone: @timezone
-      },
-      authorize?: false
-    )
-
-    campus =
-      Setup.upsert_campus!(
-        %{organization_id: org.id, cm_id: cm_id, name: group.name, cm_timezone: @timezone},
+    # A campus with this name already there (e.g. synced from CM): decorate it, add no fake twin.
+    if existing =
+         Campus
+         |> Ash.Query.filter(organization_id == ^org.id and name == ^group.name)
+         |> Ash.read!(authorize?: false)
+         |> List.first() do
+      decorate_campus!(existing, group)
+    else
+      Setup.upsert_service_time!(
+        %{
+          organization_id: org.id,
+          cm_id: service_time,
+          campus_cm_id: cm_id,
+          day_of_week: 4,
+          time_of_day: "20:00:00",
+          cm_timezone: @timezone
+        },
         authorize?: false
       )
 
-    Setup.map_campus!(campus, %{service_time_cm_id: service_time}, authorize?: false)
-    decorate_campus!(campus, group)
+      campus =
+        Setup.upsert_campus!(
+          %{organization_id: org.id, cm_id: cm_id, name: group.name, cm_timezone: @timezone},
+          authorize?: false
+        )
+
+      Setup.map_campus!(campus, %{service_time_cm_id: service_time}, authorize?: false)
+      decorate_campus!(campus, group)
+    end
   end
 
   @doc """
@@ -371,27 +380,27 @@ defmodule ReportesCm.Demo do
 
   # Only if the organization has nothing of its own: does not overwrite what was synced from CM.
   defp seed_categories_and_roles!(org) do
-    empty? =
+    names =
       Category
       |> Ash.Query.filter(organization_id == ^org.id)
-      |> Ash.read!(authorize?: false) == []
+      |> Ash.read!(authorize?: false)
+      |> MapSet.new(& &1.name)
 
-    if empty? do
-      for {key, cm_id, kind, format, synonyms} <- @categories do
-        Setup.upsert_category!(
-          %{
-            organization_id: org.id,
-            cm_id: cm_id,
-            name: Curves.category_name(key),
-            kind: kind,
-            format: format,
-            synonyms: synonyms
-          },
-          authorize?: false
-        )
-      end
+    for {key, cm_id, kind, format, synonyms} <- @categories,
+        not MapSet.member?(names, Curves.category_name(key)) do
+      Setup.upsert_category!(
+        %{
+          organization_id: org.id,
+          cm_id: cm_id,
+          name: Curves.category_name(key),
+          kind: kind,
+          format: format,
+          synonyms: synonyms
+        },
+        authorize?: false
+      )
     end
 
-    empty?
+    MapSet.size(names) == 0
   end
 end

@@ -14,7 +14,8 @@ defmodule ReportesCm.Demo.Reports do
 
   @first ~w(Anthony Brenda Carlos Denise Edward Felicia Gregory Helen Isaac Janelle Kyle Linda Miguel Nadia Oscar Patrice Quentin Rosa Samuel Tasha)
   @last ~w(Adams Bennett Carter Dixon Ellis Foster Garcia Hayes Irving Jenkins Kelly Lopez Mitchell Nelson Ortiz Price Quinn Reyes Stone Torres)
-  @co_leader_groups [3, 11, 15, 23, 31, 35]
+  # Not 11 (Bay Ridge, tired leader) nor 15 (Harlem, single exhausted leader): their stories need no help.
+  @co_leader_groups [3, 23, 29, 35, 7, 27]
   # Reports left for the admin to look at: {group number, week}.
   @needs_review [{5, 12}, {26, 12}]
 
@@ -51,8 +52,9 @@ defmodule ReportesCm.Demo.Reports do
 
   defp demo_campuses(org) do
     Campus
-    |> Ash.Query.filter(organization_id == ^org.id)
+    |> Ash.Query.filter(organization_id == ^org.id and active)
     |> Ash.read!(authorize?: false)
+    |> Enum.sort_by(& &1.cm_id)
     |> Enum.flat_map(fn c ->
       case Regex.run(~r/^SG (\d+) /, c.name) do
         [_, n] when n != "" -> [{String.to_integer(n), c}]
@@ -60,6 +62,7 @@ defmodule ReportesCm.Demo.Reports do
       end
     end)
     |> Enum.filter(fn {n, _} -> n in 1..40 end)
+    |> Enum.uniq_by(&elem(&1, 0))
   end
 
   defp categories(org) do

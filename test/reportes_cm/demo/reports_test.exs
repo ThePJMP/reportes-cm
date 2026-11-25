@@ -114,5 +114,43 @@ defmodule ReportesCm.Demo.ReportsTest do
     assert Ash.count!(from_org(ReportesCm.Setup.Campus, other), authorize?: false) == 40
   end
 
+  test "seed! on CM-synced campuses adds no fake duplicates and does not crash" do
+    org = seeded_org!()
+
+    assert %{reports: %{reports: r}} = ReportesCm.Demo.seed!(org)
+    assert r > 0
+    assert Ash.count!(from_org(ReportesCm.Setup.Campus, org), authorize?: false) == 40
+    assert %{reports: 0} = ReportesCm.Demo.seed!(org).reports
+  end
+
+  test "seed! adds the missing English categories to an org that already has others" do
+    org = organization!()
+
+    ReportesCm.Setup.upsert_category!(
+      %{organization_id: org.id, cm_id: 1, name: "Asistencia", kind: "number", format: "number"},
+      authorize?: false
+    )
+
+    ReportesCm.Demo.seed!(org, 3)
+
+    names =
+      from_org(ReportesCm.Setup.Category, org)
+      |> Ash.read!(authorize?: false)
+      |> Enum.map(& &1.name)
+
+    assert "Asistencia" in names and "Salvations" in names and length(names) == 8
+  end
+
+  test "burnout Harlem and declining Bay Ridge keep a single leader" do
+    org = seeded_org!()
+    Reports.seed!(org, 14, @today)
+
+    values =
+      Ash.read!(ReportesCm.Setup.LeaderIdentifier, authorize?: false) |> Enum.map(& &1.value)
+
+    refute "1212556015@c.us" in values
+    refute "1212556011@c.us" in values
+  end
+
   defp from_org(resource, org), do: Ash.Query.filter(resource, organization_id == ^org.id)
 end
