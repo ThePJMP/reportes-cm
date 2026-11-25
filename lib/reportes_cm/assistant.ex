@@ -8,7 +8,7 @@ defmodule ReportesCm.Assistant do
   tools do
     tool(:network_status, ReportesCm.Assistant.Insights, :network_status,
       description:
-        "Totales de asistencia de la semana y estado de cada campus visible para el usuario."
+        "Totales de asistencia de la semana y estado de cada campus visible. Con `category` devuelve además el total de esa categoría en toda la red y, en cada campus, `category_value` (su valor de esa categoría; `current` es siempre asistencia)."
     )
 
     tool(:campus_health, ReportesCm.Assistant.Insights, :campus_health,
@@ -16,7 +16,8 @@ defmodule ReportesCm.Assistant do
     )
 
     tool(:weekly_series, ReportesCm.Assistant.Insights, :weekly_series,
-      description: "Asistencia semanal de un campus, la más reciente primero (máx. 26 semanas)."
+      description:
+        "Serie semanal de un campus (asistencia o la `category` indicada, p. ej. dinero), la más reciente primero (máx. 26 semanas)."
     )
 
     tool(:recent_reports, ReportesCm.Assistant.Insights, :recent_reports,
@@ -38,11 +39,13 @@ defmodule ReportesCm.Assistant do
 
     resource ReportesCm.Assistant.Message do
       define :add_message, action: :add
+      define :delete_message, action: :destroy
       define :recent_messages, action: :recent, args: [:user_id, {:optional, :limit}]
     end
 
     resource ReportesCm.Assistant.Insights do
       define :network_status, action: :network_status, args: [{:optional, :week}]
+
       define :campus_health, action: :campus_health, args: [:campus]
 
       define :weekly_series,

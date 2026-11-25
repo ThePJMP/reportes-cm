@@ -25,7 +25,9 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     assert {:error, {:redirect, %{to: "/sign-in"}}} = live(conn, "/admin/config")
   end
 
-  test "admin chooses which categories count for the metrics; money is not offered", %{conn: conn} do
+  test "admin chooses which categories count for the metrics; money only gets synonyms", %{
+    conn: conn
+  } do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     org = ReportesCm.SetupFixtures.organization!()
 
@@ -48,7 +50,8 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/config")
 
     assert has_element?(view, "#metric-category-#{attendance.id}")
-    refute has_element?(view, "#metric-category-#{money.id}")
+    assert has_element?(view, "#synonyms-form-#{money.id}")
+    refute has_element?(view, "#metric-form-#{money.id}")
     # a category with children is computed by CM: it holds no values
     refute has_element?(view, "#metric-category-#{parent.id}")
 
