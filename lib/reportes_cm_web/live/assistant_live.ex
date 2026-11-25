@@ -5,6 +5,7 @@ defmodule ReportesCmWeb.AssistantLive do
   on_mount {ReportesCmWeb.LiveUserAuth, :live_user_required}
 
   alias ReportesCm.Assistant
+  alias ReportesCm.Assistant.Budget
 
   # Messages shown on open and sent to the model as context.
   @history 50
@@ -70,7 +71,31 @@ defmodule ReportesCmWeb.AssistantLive do
     end
   end
 
+  # Stops the in-flight question: no further tool-loop iterations are paid for. The question
+  # still counts (daily limit, monthly tokens) or ask-and-cancel would dodge both. The unanswered
+  # message is dropped and its text goes back to the input.
+  def handle_event("cancel", _params, %{assigns: %{pending?: true}} = socket) do
+    user = socket.assigns.current_user
+    {msg, history} = List.pop_at(socket.assigns.history, -1)
+
+    # shortcut: ~4 chars per token over the context sent, ignoring the system prompt and tool
+    # results; no real usage exists once cancelled. Replace if cancels become frequent.
+    chars = history |> Enum.take(-@context) |> Enum.map(&String.length(&1.content)) |> Enum.sum()
+    Budget.record(user, div(chars + String.length(msg.content), 4), 0)
+    Assistant.delete_message!(msg, authorize?: false)
+
+    {:noreply,
+     socket
+     |> cancel_async(:ask)
+     |> assign(history: history, pending?: false, form: to_form(%{"question" => msg.content}))
+     |> stream_delete(:messages, msg)}
+  end
+
+  def handle_event("cancel", _params, socket), do: {:noreply, socket}
+
   @impl true
+  def handle_async(:ask, {:exit, {:shutdown, :cancel}}, socket), do: {:noreply, socket}
+
   def handle_async(:ask, {:ok, {:ok, %{answer: answer}}}, socket) do
     user = socket.assigns.current_user
 
@@ -565,11 +590,21 @@ defmodule ReportesCmWeb.AssistantLive do
           class="input input-bordered flex-1 rounded-full px-5"
         />
         <button
+          :if={@pending?}
+          type="button"
+          id="assistant-cancel"
+          phx-click="cancel"
+          class="btn btn-neutral btn-circle"
+          aria-label={gettext("Stop")}
+        >
+          <.icon name="hero-stop-solid" class="size-4" />
+        </button>
+        <button
+          :if={not @pending?}
           type="submit"
           id="assistant-send"
           class="btn btn-primary btn-circle"
           aria-label={gettext("Send")}
-          disabled={@pending?}
         >
           <.icon name="hero-arrow-up" class="size-5" />
         </button>

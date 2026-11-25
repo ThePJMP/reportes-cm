@@ -174,6 +174,25 @@ defmodule ReportesCmWeb.AssistantLiveTest do
     assert has_element?(view, "#messages", "¿Y por campus?")
   end
 
+  test "stop cancels the question, restores the text and still counts it", %{conn: conn} do
+    AssistantFixtures.seed!()
+    stub_ask(fn _, _ -> Process.sleep(:infinity) end)
+
+    {:ok, view, _} = live(log_in(conn, "pastor@iglesia.mx"), "/assistant")
+    view |> form("#assistant-form", %{"question" => "tarda mucho"}) |> render_submit()
+    assert has_element?(view, "#assistant-pending")
+
+    view |> element("#assistant-cancel") |> render_click()
+
+    refute has_element?(view, "#assistant-pending")
+    assert has_element?(view, "#assistant-send")
+    refute has_element?(view, "#messages", "tarda mucho")
+    assert has_element?(view, "#assistant-question[value='tarda mucho']")
+
+    usage = ReportesCm.Assistant.Usage |> Ash.read!(authorize?: false)
+    assert usage |> Enum.map(& &1.questions) |> Enum.sum() == 1
+  end
+
   test "new conversation clears the history", %{conn: conn} do
     AssistantFixtures.seed!()
 
