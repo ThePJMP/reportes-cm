@@ -174,10 +174,14 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
           r |> Ash.Query.filter(organization_id == ^org.id) |> Ash.read!(authorize?: false)
         end
 
+        # WhatsApp leaders only exist while WhatsApp is on.
         leaders =
-          Leader
-          |> Ash.Query.filter(organization_id == ^org.id)
-          |> Ash.read!(authorize?: false)
+          if Organization.whatsapp?(org),
+            do:
+              Leader
+              |> Ash.Query.filter(organization_id == ^org.id)
+              |> Ash.read!(authorize?: false),
+            else: []
 
         {read.(Campus) |> Enum.sort_by(&{!&1.active, &1.name}), read.(ServiceTime), leaders}
       else
@@ -186,12 +190,18 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
 
     times = Map.new(times, &{&1.cm_id, &1})
 
+    users =
+      socket.assigns.current_user
+      |> ReportesCm.Accounts.list_users()
+      |> Enum.filter(&(&1.active and &1.role != :admin))
+
     rows =
       for c <- campuses do
         %{
           campus: c,
           time: times[c.service_time_cm_id],
-          leaders: Enum.filter(leaders, &(c.id in &1.campus_ids and &1.status == :authorized))
+          leaders: Enum.filter(leaders, &(c.id in &1.campus_ids and &1.status == :authorized)),
+          users: Enum.filter(users, &(c.id in &1.campus_ids))
         }
       end
 
@@ -304,7 +314,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
   defp visible(rows, q, filter) do
     q = ReportesCm.Reports.Resolver.normalize(q)
 
-    Enum.filter(rows, fn %{campus: c, leaders: leaders} = row ->
+    Enum.filter(rows, fn %{campus: c, leaders: leaders, users: users} = row ->
       matches? = q == "" or String.contains?(ReportesCm.Reports.Resolver.normalize(c.name), q)
 
       matches? and
@@ -312,7 +322,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
           "active" -> c.active
           "inactive" -> not c.active
           "no_location" -> c.active and (is_nil(c.latitude) or is_nil(c.longitude))
-          "no_leader" -> c.active and leaders == []
+          "no_leader" -> c.active and leaders == [] and users == []
           "no_report" -> c.active and not row.reported?
           _ -> true
         end
@@ -538,15 +548,19 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
               <span :if={r.campus.host_name}>· {gettext("Host")}: {r.campus.host_name}</span>
             </p>
             <p class="text-sm text-base-content/70">
-              <%= if r.leaders == [] do %>
+              <%= if r.leaders == [] and r.users == [] do %>
                 {gettext("No leaders assigned")}
-              <% else %>
+              <% end %>
+              <span :if={r.users != []} id={"campus-users-#{r.campus.id}"}>
+                {gettext("Users")}: {Enum.map_join(r.users, ", ", &to_string(&1.email))}
+              </span>
+              <span :if={r.leaders != []}>
                 {gettext("Leaders")}: {Enum.map_join(
                   r.leaders,
                   ", ",
                   &(&1.name || List.first(&1.chat_ids))
                 )}
-              <% end %>
+              </span>
             </p>
             <details class="pt-1">
               <summary class="cursor-pointer text-sm text-primary">
