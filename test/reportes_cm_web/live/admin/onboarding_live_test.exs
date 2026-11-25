@@ -86,6 +86,35 @@ defmodule ReportesCmWeb.Admin.OnboardingLiveTest do
     assert has_element?(view, "select#waha_report_chat_id option[value='111@g.us']")
   end
 
+  test "a new organization takes the browser's time zone; an invalid one falls back", %{
+    conn: conn
+  } do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    Req.Test.stub(ReportesCm.WhatsApp.Waha, fn conn -> Req.Test.json(conn, []) end)
+
+    for {sent, expected} <- [
+          {"America/Bogota", "America/Bogota"},
+          {"Mars/Olympus", "America/Mexico_City"}
+        ] do
+      Ash.bulk_destroy!(Organization, :destroy, %{}, authorize?: false)
+
+      {:ok, view, _} =
+        conn
+        |> log_in("admin@iglesia.mx")
+        |> put_connect_params(%{"timezone" => sent})
+        |> live("/admin/onboarding")
+
+      view |> element("#step-2") |> render_click()
+      view |> element("#open-waha") |> render_click()
+
+      view
+      |> form("#waha-form", waha: %{waha_url: "https://waha.test", waha_api_key: "k"})
+      |> render_submit()
+
+      assert [%{timezone: ^expected}] = Ash.read!(Organization)
+    end
+  end
+
   defp public_url!(url) do
     Application.put_env(:reportes_cm, :public_url, url)
     on_exit(fn -> Application.delete_env(:reportes_cm, :public_url) end)
