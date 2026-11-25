@@ -22,7 +22,13 @@ config :reportes_cm, Oban,
   cron: [
     crontab: [
       {"0 * * * *", ReportesCm.Reports.Workers.WeeklySummary},
+      # Hot: this and last week, where leaders correct their reports.
+      {"*/30 * * * *", ReportesCm.Reports.Workers.SyncHistory, args: %{weeks: 2}},
+      # Warm: last two months.
+      {"15 */4 * * *", ReportesCm.Reports.Workers.SyncHistory, args: %{weeks: 8}},
       {"0 6 * * *", ReportesCm.Reports.Workers.SyncHistory},
+      # Deep: a year, for old edits that fall outside the daily window.
+      {"0 4 * * 0", ReportesCm.Reports.Workers.SyncHistory, args: %{weeks: 52}},
       {"30 3 * * *", ReportesCm.Reports.Workers.PurgeHeld}
     ]
   ]

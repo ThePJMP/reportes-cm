@@ -1,7 +1,8 @@
 defmodule ReportesCm.Reports.Workers.SyncHistory do
   @moduledoc """
-  Mirrors the Church Metrics history locally. The daily cron fetches it all;
-  after each publication (`recent: true`) only the latest weeks. Idempotent.
+  Mirrors the Church Metrics history locally. The daily cron fetches it all; `weeks: n` fetches
+  only the last n weeks (the crontab runs a hot, a warm and a deep pass) and after each
+  publication (`recent: true`) the latest ones. Idempotent.
   """
   use Oban.Worker, queue: :default, max_attempts: 3, unique: [period: 300]
 
@@ -10,7 +11,12 @@ defmodule ReportesCm.Reports.Workers.SyncHistory do
 
   @impl Oban.Worker
   def perform(%Oban.Job{args: args}) do
-    since = if args["recent"], do: History.recent(), else: nil
+    since =
+      cond do
+        weeks = args["weeks"] -> Date.add(Date.utc_today(), -7 * weeks)
+        args["recent"] -> History.recent()
+        true -> nil
+      end
 
     errors =
       for org <- Ash.read!(Organization, authorize?: false),
@@ -25,7 +31,7 @@ defmodule ReportesCm.Reports.Workers.SyncHistory do
 
   @doc """
   State of the latest full import: `:importing`, `{:failed, reason}`, or `:idle`
-  (never queued, or finished). `recent: true` jobs are ignored.
+  (never queued, or finished). `recent: true` and `weeks: n` jobs are ignored.
   """
   def status do
     job =
@@ -33,7 +39,8 @@ defmodule ReportesCm.Reports.Workers.SyncHistory do
         from j in Oban.Job,
           where:
             j.worker == ^Oban.Worker.to_string(__MODULE__) and
-              fragment("?->>'recent' IS DISTINCT FROM 'true'", j.args),
+              fragment("?->>'recent' IS DISTINCT FROM 'true'", j.args) and
+              fragment("?->>'weeks' IS NULL", j.args),
           order_by: [desc: j.id],
           limit: 1
       )
