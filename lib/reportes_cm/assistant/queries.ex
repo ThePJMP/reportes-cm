@@ -129,7 +129,7 @@ defmodule ReportesCm.Assistant.Queries do
 
   defp leader_names(chats) do
     Leader
-    |> Ash.Query.filter(fragment("? && ?", chat_ids, ^chats))
+    |> Ash.Query.filter(exists(identifiers, kind == :chat and value in ^chats))
     |> Ash.read!(authorize?: false)
     |> Enum.flat_map(fn l -> Enum.map(l.chat_ids, &{&1, l.name}) end)
     |> Map.new()
