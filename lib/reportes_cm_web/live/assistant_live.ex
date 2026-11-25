@@ -264,6 +264,23 @@ defmodule ReportesCmWeb.AssistantLive do
       </div>
 
       <div
+        :if={@history == [] and not @pending?}
+        id="suggested-questions"
+        class="flex flex-wrap gap-2"
+      >
+        <button
+          :for={{q, i} <- Enum.with_index(suggestions())}
+          id={"suggested-question-#{i}"}
+          type="button"
+          phx-click="ask"
+          phx-value-question={q}
+          class="btn btn-sm btn-outline rounded-full"
+        >
+          {q}
+        </button>
+      </div>
+
+      <div
         :if={@pending?}
         id="assistant-pending"
         role="status"
@@ -307,5 +324,14 @@ defmodule ReportesCmWeb.AssistantLive do
       </.form>
     </Layouts.app>
     """
+  end
+
+  # Asked in the interface language: the assistant answers in the language of the question.
+  defp suggestions do
+    [
+      gettext("How are my campuses doing this week?"),
+      gettext("Which campuses dropped the most this month?"),
+      gettext("Which campuses have not reported this week?")
+    ]
   end
 end
