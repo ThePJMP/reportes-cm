@@ -44,8 +44,7 @@ defmodule ReportesCm.Setup.Leaders do
   first contact are assigned, and their held messages enter the normal flow.
   """
   def authorize(%Leader{} = leader, actor \\ nil) do
-    leader = Setup.authorize_leader!(leader, authorize?: false)
-    record(leader, :authorized, actor)
+    leader = Setup.authorize_leader!(leader, actor: actor, authorize?: false)
 
     leader =
       if leader.campus_ids == [] and leader.requested_campus_ids != [],
@@ -61,9 +60,7 @@ defmodule ReportesCm.Setup.Leaders do
 
   @doc "Revokes the leader's access."
   def revoke(%Leader{} = leader, actor \\ nil) do
-    leader = Setup.revoke_leader!(leader, authorize?: false)
-    record(leader, :revoked, actor)
-    leader
+    Setup.revoke_leader!(leader, actor: actor, authorize?: false)
   end
 
   @doc "Appends to the leader's audit trail. `actor` is the admin, or nil for the bot."
@@ -81,17 +78,22 @@ defmodule ReportesCm.Setup.Leaders do
   (someone writing from a new chat with a known phone), so it is recorded without actor.
   """
   def attach(leader, chat_id, phone) do
-    attached =
-      Setup.attach_leader_ids!(
-        leader,
-        %{
-          chat_ids: Enum.uniq(leader.chat_ids ++ [chat_id]),
-          phones: Enum.uniq(leader.phones ++ List.wrap(phone))
-        },
-        authorize?: false
-      )
+    {:ok, attached} =
+      ReportesCm.Repo.transaction(fn ->
+        attached =
+          Setup.attach_leader_ids!(
+            leader,
+            %{
+              chat_ids: Enum.uniq(leader.chat_ids ++ [chat_id]),
+              phones: Enum.uniq(leader.phones ++ List.wrap(phone))
+            },
+            authorize?: false
+          )
 
-    record(attached, :auto_attached, nil, %{chat_id: chat_id, phone: phone})
+        record(attached, :auto_attached, nil, %{chat_id: chat_id, phone: phone})
+        attached
+      end)
+
     attached
   end
 

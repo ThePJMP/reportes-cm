@@ -42,6 +42,18 @@ defmodule ReportesCm.Setup.LeaderEventTest do
     assert %{last_event_action: :revoked} = Ash.get!(Leader, leader.id, authorize?: false)
   end
 
+  test "the event is written by the action itself, not only by Leaders", %{
+    org: org,
+    admin: admin
+  } do
+    leader = leader!(org, "1@c.us")
+
+    Setup.authorize_leader!(leader, actor: admin, authorize?: false)
+
+    assert [%{action: :authorized, actor_id: id}] = events(leader)
+    assert id == admin.id
+  end
+
   test "merge is recorded on the target with who was absorbed", %{org: org, admin: admin} do
     source = leader!(org, "1@c.us", %{name: "Ana", phones: ["5211"]})
     target = leader!(org, "2@c.us")
