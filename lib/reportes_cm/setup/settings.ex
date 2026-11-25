@@ -43,7 +43,7 @@ defmodule ReportesCm.Setup.Settings do
 
   policies do
     policy always() do
-      authorize_if expr(^actor(:admin) == true)
+      authorize_if expr(^actor(:role) == :admin)
     end
   end
 

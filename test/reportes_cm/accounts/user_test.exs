@@ -3,11 +3,12 @@ defmodule ReportesCm.Accounts.UserTest do
 
   alias ReportesCm.Accounts.User
 
-  # Characterization: no action accepts privilege attributes from a form.
-  test "no action accepts admin or campus_ids" do
+  # Only the admin-only actions accept privilege attributes from a form.
+  test "only admin actions accept role, active or campus_ids" do
     for action <- Ash.Resource.Info.actions(User),
+        action.name not in [:admin_create, :admin_update],
         attr <- Map.get(action, :accept, []) || [] do
-      refute attr in [:admin, :campus_ids], "#{action.name} acepta #{attr}"
+      refute attr in [:role, :active, :campus_ids], "#{action.name} acepta #{attr}"
     end
   end
 

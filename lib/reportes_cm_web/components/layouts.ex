@@ -44,7 +44,8 @@ defmodule ReportesCmWeb.Layouts do
     leaders: {gettext_noop("Leaders"), "/admin/leaders", "hero-user-group", :leaders},
     campuses: {"Campus", "/admin/campuses", "hero-map-pin", nil},
     review: {gettext_noop("Review"), "/admin/review", "hero-inbox", :review},
-    config: {gettext_noop("Configuration"), "/admin/config", "hero-cog-6-tooth", nil}
+    config: {gettext_noop("Configuration"), "/admin/config", "hero-cog-6-tooth", nil},
+    users: {gettext_noop("Users"), "/admin/users", "hero-users", nil}
   ]
 
   # Pages grouped under the single "Configuration" menu entry, shown as tabs.

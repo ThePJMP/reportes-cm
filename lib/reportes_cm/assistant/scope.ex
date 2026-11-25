@@ -6,7 +6,7 @@ defmodule ReportesCm.Assistant.Scope do
   alias ReportesCm.Setup.Campus
 
   @doc "`:all` for admin; otherwise the `cm_id`s of their campuses (`[]` if none)."
-  def campus_cm_ids(%{admin: true}), do: :all
+  def campus_cm_ids(%{role: :admin}), do: :all
   def campus_cm_ids(%{campus_ids: []}), do: []
   def campus_cm_ids(nil), do: []
 
