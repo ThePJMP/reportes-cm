@@ -11,6 +11,7 @@ defmodule ReportesCm.Reports do
     resource ReportesCm.Reports.Report
     resource ReportesCm.Reports.ReportRecord
     resource ReportesCm.Reports.CmRecord
+    resource ReportesCm.Reports.CmRecordChange
     resource ReportesCm.Reports.ReportPhoto
   end
 
