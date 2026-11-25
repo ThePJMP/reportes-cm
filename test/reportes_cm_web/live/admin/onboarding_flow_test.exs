@@ -40,6 +40,7 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
       })
 
     SetupFixtures.campus!(org, %{cm_id: 1, name: "Cancún"})
+    SetupFixtures.counted_category!(org)
 
     {:ok, view, _} = live(conn, "/admin/onboarding")
 
@@ -57,7 +58,7 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
       |> LazyHTML.query("[id^=step-]")
       |> Enum.map(&LazyHTML.attribute(&1, "id"))
 
-    assert List.flatten(ids) == ["step-0", "step-1", "step-3", "step-2", "step-5"]
+    assert List.flatten(ids) == ["step-0", "step-1", "step-3", "step-4", "step-2", "step-5"]
     # Without WhatsApp configured the step is a choice; the form appears only on request.
     view |> element("#step-2") |> render_click()
     refute has_element?(view, "#waha-form")
@@ -75,6 +76,7 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
        } do
     org = SetupFixtures.organization!()
     SetupFixtures.campus!(org, %{cm_id: 1, name: "Cancún"})
+    SetupFixtures.counted_category!(org)
 
     {:ok, view, _} = live(conn, "/admin/onboarding")
 
@@ -90,6 +92,7 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
     setup %{conn: conn} do
       org = SetupFixtures.organization!()
       SetupFixtures.campus!(org, %{cm_id: 1, name: "Cancún"})
+      SetupFixtures.counted_category!(org)
       %{conn: conn}
     end
 
@@ -126,6 +129,42 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
       {:ok, view, _} = live(conn, "/admin/onboarding")
       refute has_element?(view, "#history-note")
       refute has_element?(view, "#history-failed")
+    end
+  end
+
+  describe "categories step" do
+    setup do
+      org = SetupFixtures.organization!()
+      SetupFixtures.campus!(org, %{cm_id: 1, name: "Cancún"})
+      a = SetupFixtures.category!(org, %{name: "Door count"})
+      b = SetupFixtures.category!(org, %{name: "Kids room"})
+      SetupFixtures.category!(org, %{name: "Giving", format: "currency"})
+      %{a: a, b: b}
+    end
+
+    test "opens here when nothing counts; lists the account's categories, not money ones",
+         %{conn: conn, a: a, b: b} do
+      {:ok, view, _} = live(conn, "/admin/onboarding")
+      assert has_element?(view, "#panel-4")
+      assert has_element?(view, "#category-#{a.id}")
+      assert has_element?(view, "#category-#{b.id}")
+      assert has_element?(view, "#categories-form li", "Door count")
+      refute has_element?(view, "#categories-form li", "Giving")
+    end
+
+    test "cannot continue without one that counts; saving moves on", %{conn: conn, a: a, b: b} do
+      {:ok, view, _} = live(conn, "/admin/onboarding")
+
+      view |> form("#categories-form") |> render_submit()
+      assert has_element?(view, "#panel-4")
+
+      view
+      |> form("#categories-form", metric: %{a.id => "total", b.id => "suma"})
+      |> render_submit()
+
+      assert has_element?(view, "#panel-2")
+      assert Ash.get!(ReportesCm.Setup.Category, a.id, authorize?: false).metric == :total
+      assert Ash.get!(ReportesCm.Setup.Category, b.id, authorize?: false).metric == :suma
     end
   end
 end

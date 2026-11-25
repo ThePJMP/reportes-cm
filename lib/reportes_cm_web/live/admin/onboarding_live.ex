@@ -1,6 +1,6 @@
 defmodule ReportesCmWeb.Admin.OnboardingLive do
   @moduledoc """
-  Setup wizard (admin only) in 5 steps: Claude → Church Metrics →
+  Setup wizard (admin only): Claude → Church Metrics → Categories →
   WhatsApp (WAHA, with its webhook) → Done. Each step is saved when advancing, so you can
   leave and come back: the initial step is the first incomplete one. Keys are write-only.
   """
@@ -12,7 +12,8 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   alias ReportesCm.AI.Anthropic
   alias ReportesCm.ChurchMetrics.Sync
   alias ReportesCm.Reports.Workers.SyncHistory
-  alias ReportesCm.Setup.{Campus, Organization, Settings}
+  alias ReportesCm.Setup
+  alias ReportesCm.Setup.{Campus, Category, Organization, Settings}
   alias ReportesCm.WhatsApp.Waha
 
   # WhatsApp (and its webhook, set up with it) never blocks the wizard.
@@ -22,6 +23,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     {0, gettext_noop("Account"), "hero-user-circle"},
     {1, "Claude", "hero-sparkles"},
     {3, "Church Metrics", "hero-chart-bar"},
+    {4, gettext_noop("Categories"), "hero-adjustments-horizontal"},
     {2, "WhatsApp", "hero-chat-bubble-left-right"},
     {5, gettext_noop("Done"), "hero-check-badge"}
   ]
@@ -50,7 +52,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
 
     if socket.assigns.current_user do
       socket = socket |> load() |> watch_history()
-      {:ok, assign(socket, :step, Enum.find([1, 3], 5, &(not socket.assigns.done[&1])))}
+      {:ok, assign(socket, :step, Enum.find([1, 3, 4], 5, &(not socket.assigns.done[&1])))}
     else
       # Without a session we only get here if there is no admin yet: time to create the account.
       {:ok, assign(socket, step: 0, done: %{}, org: nil)}
@@ -151,6 +153,24 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     end
   end
 
+  # Whatever categories this account has: the admin says which ones make up a meeting's total.
+  def handle_event("save_categories", params, socket) do
+    metrics = params["metric"] || %{}
+
+    for c <- socket.assigns.categories,
+        metric = Enum.find([:none, :suma, :total], &(to_string(&1) == metrics[c.id])),
+        metric != (c.metric || :none),
+        do: Setup.classify_category!(c, %{metric: metric}, authorize?: false)
+
+    socket = load(socket)
+
+    if socket.assigns.done[4] do
+      {:noreply, assign(socket, :step, 2)}
+    else
+      {:noreply, put_flash(socket, :error, gettext("Choose at least one category that counts."))}
+    end
+  end
+
   def handle_event("retry_history", _, socket) do
     Oban.insert!(SyncHistory.new(%{}))
     {:noreply, watch_history(socket)}
@@ -163,7 +183,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
          {:ok, counts} <- sync(org) do
       # The history is many requests: it runs in the background, not inside this step.
       Oban.insert!(SyncHistory.new(%{}))
-      {:noreply, socket |> load() |> watch_history() |> assign(sync: counts, step: 2)}
+      {:noreply, socket |> load() |> watch_history() |> assign(sync: counts, step: 4)}
     else
       {:error, message} ->
         {:noreply, socket |> load() |> put_flash(:error, message)}
@@ -249,6 +269,8 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
 
   defp upsert(org, attrs), do: org |> Ash.Changeset.for_update(:update, attrs) |> Ash.update()
 
+  defp counts?(c), do: c.metric in [:suma, :total] and c.format != "currency"
+
   @impl true
   def handle_info(:poll_history, socket),
     do: {:noreply, socket |> assign(:polling?, false) |> watch_history()}
@@ -270,18 +292,22 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     org = Ash.read!(Organization) |> List.first()
     row = Settings.current()
     ai? = not is_nil(row && row.anthropic_api_key)
+    categories = Ash.read!(Category, authorize?: false) |> Enum.filter(& &1.active)
 
     done = %{
       1 => ai?,
       2 => !!(org && org.waha_url && org.waha_api_key && org.waha_session && org.report_chat_id),
       3 =>
         !!(org && org.cm_email && org.cm_api_key && Ash.read!(Campus, authorize?: false) != []),
+      4 => Enum.any?(categories, &counts?/1),
       5 => false
     }
 
     assign(socket,
       org: org,
       done: done,
+      categories:
+        categories |> Enum.reject(&(&1.format == "currency")) |> Enum.sort_by(& &1.name),
       ai_set?: ai?,
       models: Anthropic.supported_models(),
       model: (row && row.anthropic_model) || Anthropic.model()
@@ -571,7 +597,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           </span>
         </button>
       </div>
-      <.nav back={3} />
+      <.nav back={4} />
     </div>
     <div :if={@wa_open or (@org && @org.waha_url)} id="whatsapp-setup">
       <.heading
@@ -664,10 +690,10 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
               "This number is not in any group right now. Add it in WhatsApp to the group where you want the bot to post and press «Reconnect and load lists», or paste the chat id by hand."
             )}
           </p>
-          <.nav back={3} next={gettext("Save and continue")} />
+          <.nav back={4} next={gettext("Save and continue")} />
         </.form>
       </div>
-      <.nav :if={!(@org && @org.waha_session)} back={3} />
+      <.nav :if={!(@org && @org.waha_session)} back={4} />
     </div>
     """
   end
@@ -702,6 +728,36 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         autocomplete="off"
       />
       <.nav back={1} next={gettext("Save and sync")} />
+    </.form>
+    """
+  end
+
+  defp step(%{step: 4} = assigns) do
+    ~H"""
+    <.heading
+      title={gettext("Which categories make up the total?")}
+      hint={gettext("Choose how each one adds up in a meeting's total. You can change this later.")}
+    />
+    <.form for={%{}} as={:categories} id="categories-form" phx-submit="save_categories">
+      <ul class="divide-y divide-base-300 rounded-xl border border-base-300">
+        <li
+          :for={c <- @categories}
+          id={"category-#{c.id}"}
+          class="flex items-center justify-between gap-3 px-4 py-3 text-sm"
+        >
+          <span class="truncate">{c.name}</span>
+          <select name={"metric[#{c.id}]"} class="select select-bordered select-sm">
+            <option
+              :for={{value, label} <- metric_options()}
+              value={value}
+              selected={value == to_string(c.metric || :none)}
+            >
+              {label}
+            </option>
+          </select>
+        </li>
+      </ul>
+      <.nav back={3} next={gettext("Save and continue")} />
     </.form>
     """
   end
@@ -750,12 +806,12 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     </.link>
     <%!-- Only what is still missing: finished steps are already shown in the stepper. --%>
     <ul
-      :if={Enum.any?(Enum.slice(@steps, 1, 3), fn {n, _, _} -> not @done[n] end)}
+      :if={Enum.any?(Enum.slice(@steps, 1, 4), fn {n, _, _} -> not @done[n] end)}
       id="summary"
       class="mt-4 divide-y divide-base-300 rounded-xl border border-base-300"
     >
       <li
-        :for={{n, label, _} <- Enum.slice(@steps, 1, 3)}
+        :for={{n, label, _} <- Enum.slice(@steps, 1, 4)}
         :if={not @done[n]}
         class="flex items-center justify-between px-4 py-3 text-sm"
       >
@@ -795,6 +851,14 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
       {gettext("Advanced settings")}
     </.link>
     """
+  end
+
+  defp metric_options do
+    [
+      {"none", gettext("Doesn't count")},
+      {"suma", gettext("Adds to attendance")},
+      {"total", gettext("Is the total attendance")}
+    ]
   end
 
   attr :title, :string, required: true
