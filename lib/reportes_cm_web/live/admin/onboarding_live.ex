@@ -323,11 +323,17 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
               <span class={[
                 "flex size-10 items-center justify-center rounded-full border-2 transition-all duration-200",
                 cond do
+                  @step == n and n in @optional ->
+                    "scale-110 border-primary bg-base-100 text-primary shadow-md"
+
                   @step == n ->
                     "scale-110 border-primary bg-primary text-primary-content shadow-md"
 
                   @done[n] ->
                     "border-success bg-success text-success-content"
+
+                  n in @optional ->
+                    "border-dashed border-base-300 bg-base-100 text-base-content/50 group-hover:border-primary/60"
 
                   true ->
                     "border-base-300 bg-base-100 text-base-content/50 group-hover:border-primary/60"
@@ -343,6 +349,9 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
                 if(@step == n, do: "font-semibold", else: "text-base-content/60")
               ]}>
                 {Gettext.gettext(ReportesCmWeb.Gettext, label)}
+                <span :if={n in @optional} class="block text-[11px] font-normal text-base-content/50">
+                  {gettext("Optional")}
+                </span>
               </span>
             </button>
             <span
@@ -359,6 +368,29 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           id={"panel-#{@step}"}
           class="rounded-2xl border border-base-300 bg-base-100 p-6 shadow-sm sm:p-8"
         >
+          <div
+            :if={@step in @optional}
+            id="optional-banner"
+            class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-base-200 p-3 text-sm"
+          >
+            <p class="flex-1 text-base-content/70">
+              <span class="mr-1 rounded-full bg-base-300 px-2 py-0.5 text-xs font-medium">
+                {gettext("Optional")}
+              </span>
+              {gettext(
+                "The assistant works without WhatsApp, using the data from Church Metrics. You can connect it later."
+              )}
+            </p>
+            <button
+              type="button"
+              id="skip-optional"
+              phx-click="go"
+              phx-value-step="5"
+              class="btn btn-sm btn-ghost"
+            >
+              {gettext("Skip for now")}
+            </button>
+          </div>
           {step(assigns)}
         </section>
       </div>
@@ -557,7 +589,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           value={@org.report_chat_id}
           label={gettext("Group chat (…@g.us)")}
         />
-        <p :if={@sessions != []} id="no-groups" class="-mt-2 text-xs text-warning">
+        <p :if={@sessions != []} id="no-groups" class="-mt-2 text-xs text-base-content/60">
           {gettext(
             "This number is not in any group right now. Add it in WhatsApp to the group where you want the bot to post and press «Reconnect and load lists», or paste the chat id by hand."
           )}
@@ -565,13 +597,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         <.nav back={3} next={gettext("Save and continue")} />
       </.form>
     </div>
-    <.nav
-      :if={!(@org && @org.waha_session)}
-      back={3}
-      next={gettext("Skip")}
-      click="go"
-      value={5}
-    />
+    <.nav :if={!(@org && @org.waha_session)} back={3} />
     """
   end
 

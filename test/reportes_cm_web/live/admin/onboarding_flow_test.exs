@@ -60,7 +60,7 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
       |> Enum.map(&LazyHTML.attribute(&1, "id"))
 
     assert List.flatten(ids) == ["step-0", "step-1", "step-3", "step-2", "step-4", "step-5"]
-    view |> element("#panel-2 button", "Skip") |> render_click()
+    view |> element("#skip-optional") |> render_click()
     assert has_element?(view, "#panel-5")
   end
 
