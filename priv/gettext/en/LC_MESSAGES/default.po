@@ -1638,11 +1638,6 @@ msgstr ""
 msgid "+%{n} people"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:208
-#, elixir-autogen, elixir-format, fuzzy
-msgid "Ask the assistant about these numbers"
-msgstr ""
-
 #: lib/reportes_cm_web/live/admin/dashboard_live.ex:113
 #, elixir-autogen, elixir-format
 msgid "Choose which categories make up the total to see attendance."
@@ -1676,4 +1671,9 @@ msgstr ""
 #: lib/reportes_cm_web/live/admin/dashboard_live.ex:128
 #, elixir-autogen, elixir-format
 msgid "people"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:208
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Ask the assistant a question"
 msgstr ""

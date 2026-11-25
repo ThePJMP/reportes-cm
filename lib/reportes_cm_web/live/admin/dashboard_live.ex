@@ -205,7 +205,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
       <section :if={!@net.sin_datos} id="ask-assistant">
         <.link navigate={~p"/assistant"} class="btn btn-primary btn-soft w-full">
           <.icon name="hero-sparkles" class="size-5" />
-          {gettext("Ask the assistant about these numbers")}
+          {gettext("Ask the assistant a question")}
         </.link>
       </section>
 
