@@ -9,6 +9,14 @@ defmodule ReportesCm.Setup do
     end
   end
 
+  @doc "ISO 4217 currency of the organization's money categories (\"MXN\" until configured)."
+  def currency do
+    case Ash.read!(ReportesCm.Setup.Organization) do
+      [%{currency: c} | _] -> c
+      [] -> "MXN"
+    end
+  end
+
   resources do
     resource ReportesCm.Setup.Organization do
       define :create_organization, action: :create
@@ -35,6 +43,8 @@ defmodule ReportesCm.Setup do
     end
 
     resource ReportesCm.Setup.SynonymSuggestion
+
+    resource ReportesCm.Setup.LeaderIdentifier
 
     resource ReportesCm.Setup.Leader do
       define :request_leader, action: :request
