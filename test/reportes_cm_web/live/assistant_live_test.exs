@@ -50,6 +50,27 @@ defmodule ReportesCmWeb.AssistantLiveTest do
     assert has_element?(view2, "#messages", "Norte va bien.")
   end
 
+  test "an empty conversation offers suggested questions; clicking one asks it", %{conn: conn} do
+    AssistantFixtures.seed!()
+    test_pid = self()
+
+    stub_ask(fn _actor, messages ->
+      send(test_pid, {:asked, List.last(messages).content})
+      {:ok, %{answer: "ok", tool_calls: [], usage: %{input: 1, output: 1}}}
+    end)
+
+    {:ok, view, _} = live(log_in(conn, "pastor@iglesia.mx"), "/assistant")
+    assert has_element?(view, "#suggested-questions button", "")
+
+    view |> element("#suggested-question-0") |> render_click()
+    assert_receive {:asked, asked}
+    assert asked != ""
+    render_async(view)
+
+    # Once the conversation starts the suggestions give way to it.
+    refute has_element?(view, "#suggested-questions")
+  end
+
   test "exhausted budget shows the error without calling the model", %{conn: conn} do
     %{pastor: pastor} = AssistantFixtures.seed!()
     Budget.record(pastor, 10_000_000, 10_000_000)

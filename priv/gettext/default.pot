@@ -208,7 +208,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:305
+#: lib/reportes_cm_web/live/assistant_live.ex:322
 #, elixir-autogen, elixir-format
 msgid "Send"
 msgstr ""
@@ -244,12 +244,12 @@ msgstr ""
 msgid "The question needed too many steps. Try a more specific one."
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:272
+#: lib/reportes_cm_web/live/assistant_live.ex:289
 #, elixir-autogen, elixir-format
 msgid "Thinking…"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:300
+#: lib/reportes_cm_web/live/assistant_live.ex:317
 #, elixir-autogen, elixir-format
 msgid "Type your question"
 msgstr ""
@@ -1369,12 +1369,12 @@ msgstr ""
 msgid "Currency (ISO code, e.g. MXN)"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:288
+#: lib/reportes_cm_web/live/assistant_live.ex:305
 #, elixir-autogen, elixir-format
 msgid "Delete this conversation and start a new one?"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:291
+#: lib/reportes_cm_web/live/assistant_live.ex:308
 #, elixir-autogen, elixir-format
 msgid "New conversation"
 msgstr ""
@@ -1721,4 +1721,19 @@ msgstr ""
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:140
 #, elixir-autogen, elixir-format
 msgid "«%{text}» now counts as %{campus}"
+msgstr ""
+
+#: lib/reportes_cm_web/live/assistant_live.ex:332
+#, elixir-autogen, elixir-format
+msgid "How are my campuses doing this week?"
+msgstr ""
+
+#: lib/reportes_cm_web/live/assistant_live.ex:333
+#, elixir-autogen, elixir-format
+msgid "Which campuses dropped the most this month?"
+msgstr ""
+
+#: lib/reportes_cm_web/live/assistant_live.ex:334
+#, elixir-autogen, elixir-format
+msgid "Which campuses have not reported this week?"
 msgstr ""
