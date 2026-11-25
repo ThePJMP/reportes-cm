@@ -118,6 +118,37 @@ defmodule ReportesCmWeb.Admin.MappingLive do
     end
   end
 
+  # A campus name the assistant could not place: approving adds it as an alias of the chosen campus.
+  def handle_event(
+        "approve_campus_synonym",
+        %{"suggestion_id" => id, "campus_id" => campus_id},
+        socket
+      ) do
+    with %{text: text} = s <- suggestion(socket, id),
+         %{} = campus <- Enum.find(socket.assigns.campuses, &(&1.id == campus_id)),
+         {:ok, _} <-
+           Setup.map_campus(campus, %{aliases: Enum.uniq(campus.aliases ++ [text])},
+             authorize?: false
+           ) do
+      Ash.update!(s, %{status: :approved}, action: :resolve, authorize?: false)
+
+      {:noreply,
+       socket
+       |> load()
+       |> put_flash(
+         :info,
+         gettext("«%{text}» now counts as %{campus}", text: text, campus: campus.name)
+       )}
+    else
+      {:error, _} ->
+        {:noreply,
+         put_flash(socket, :error, gettext("That name is already used by another campus"))}
+
+      _ ->
+        {:noreply, load(socket)}
+    end
+  end
+
   def handle_event("dismiss_synonym", %{"id" => id}, socket) do
     if s = suggestion(socket, id),
       do: Ash.update!(s, %{status: :dismissed}, action: :resolve, authorize?: false)
@@ -267,7 +298,8 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   defp split(text),
     do: (text || "") |> String.split(",") |> Enum.map(&String.trim/1) |> Enum.reject(&(&1 == ""))
 
-  defp suggestion(socket, id), do: Enum.find(socket.assigns.synonyms, &(&1.id == id))
+  defp suggestion(socket, id),
+    do: Enum.find(socket.assigns.synonyms ++ socket.assigns.campus_synonyms, &(&1.id == id))
 
   defp load(socket) do
     org = Ash.read!(Organization, authorize?: false) |> List.first()
@@ -319,6 +351,8 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           |> Ash.read!(authorize?: false),
         else: []
 
+    {campus_synonyms, synonyms} = Enum.split_with(synonyms, &(&1.kind == :campus))
+
     leaders =
       if org,
         do:
@@ -336,6 +370,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
       leaders: leaders,
       failed: failed,
       synonyms: synonyms,
+      campus_synonyms: campus_synonyms,
       org: org,
       campuses: campuses,
       categories: categories,
@@ -653,6 +688,43 @@ defmodule ReportesCmWeb.Admin.MappingLive do
               >
                 {c.name}
               </option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary">{gettext("Approve")}</button>
+            <button
+              type="button"
+              phx-click="dismiss_synonym"
+              phx-value-id={s.id}
+              class="btn btn-sm btn-ghost"
+            >
+              {gettext("Dismiss")}
+            </button>
+          </.form>
+        </section>
+
+        <section
+          :if={@live_action == :config and @campus_synonyms != [] and @campuses != []}
+          id="campus-suggestions"
+          class="space-y-3 rounded-xl border border-info/40 bg-info/5 p-4"
+        >
+          <h2 class="text-lg font-semibold">{gettext("Suggested campus names")}</h2>
+          <p class="text-sm text-base-content/60">
+            {gettext("Campus names the assistant could not match. Pick the campus they mean.")}
+          </p>
+          <.form
+            :for={s <- @campus_synonyms}
+            for={%{}}
+            as={:suggestion}
+            id={"campus-suggestion-#{s.id}"}
+            phx-submit="approve_campus_synonym"
+            class="flex flex-wrap items-center gap-2 rounded-lg bg-base-100 p-3"
+          >
+            <input type="hidden" name="suggestion_id" value={s.id} />
+            <span class="text-sm">
+              «<strong>{s.text}</strong>» <span class="text-base-content/50">({s.count}×)</span> →
+            </span>
+            <select name="campus_id" class="select select-sm min-w-40 flex-1" required>
+              <option value="" selected disabled>{gettext("Choose a campus")}</option>
+              <option :for={c <- @campuses} value={c.id}>{c.name}</option>
             </select>
             <button type="submit" class="btn btn-sm btn-primary">{gettext("Approve")}</button>
             <button

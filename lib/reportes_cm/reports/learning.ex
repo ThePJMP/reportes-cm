@@ -42,10 +42,17 @@ defmodule ReportesCm.Reports.Learning do
     :ok
   end
 
-  defp record(org, {key, text}) do
+  @doc "Same for a campus name: only the term; the admin picks the campus when approving."
+  def unrecognized_campus(org, text) when is_binary(text) do
+    text = text |> String.trim() |> String.downcase()
+    if text != "" and String.length(text) <= @max_length, do: record(org, {nil, text}, :campus)
+    :ok
+  end
+
+  defp record(org, {key, text}, kind \\ :category) do
     query =
       SynonymSuggestion
-      |> Ash.Query.filter(organization_id == ^org.id and text == ^text)
+      |> Ash.Query.filter(organization_id == ^org.id and kind == ^kind and text == ^text)
 
     query =
       if key,
@@ -56,7 +63,9 @@ defmodule ReportesCm.Reports.Learning do
 
     case existing do
       nil ->
-        Ash.create!(SynonymSuggestion, %{organization_id: org.id, category_key: key, text: text},
+        Ash.create!(
+          SynonymSuggestion,
+          %{organization_id: org.id, category_key: key, text: text, kind: kind},
           authorize?: false
         )
 
