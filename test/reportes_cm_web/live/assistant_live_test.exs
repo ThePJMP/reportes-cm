@@ -115,6 +115,44 @@ defmodule ReportesCmWeb.AssistantLiveTest do
     assert has_element?(view, "#messages div[style^='width: 83']")
   end
 
+  test "stats blocks render as tiles, negatives flagged", %{conn: conn} do
+    AssistantFixtures.seed!()
+
+    answer = "Bajó.\n\n```stats\nEsta semana | $717 | MXN\nCambio | -15.8% | -$135\n```"
+
+    stub_ask(fn _, _ ->
+      {:ok, %{answer: answer, tool_calls: [], usage: %{input: 1, output: 1}}}
+    end)
+
+    {:ok, view, _} = live(log_in(conn, "pastor@iglesia.mx"), "/assistant")
+    view |> form("#assistant-form", %{"question" => "compara"}) |> render_submit()
+    render_async(view)
+
+    assert has_element?(view, "#messages .text-2xl", "$717")
+    assert has_element?(view, "#messages .text-2xl.text-error", "-15.8%")
+  end
+
+  test "table: numbers aligned, negatives red, % bars, long tables collapse", %{conn: conn} do
+    AssistantFixtures.seed!()
+
+    rows = for n <- 1..7, do: "| Campus #{n} | #{n * 2} | -#{n}.0% |"
+    answer = Enum.join(["| Campus | Asistencia | % caída |", "|---|---|---|" | rows], "\n")
+
+    stub_ask(fn _, _ ->
+      {:ok, %{answer: answer, tool_calls: [], usage: %{input: 1, output: 1}}}
+    end)
+
+    {:ok, view, _} = live(log_in(conn, "pastor@iglesia.mx"), "/assistant")
+    view |> form("#assistant-form", %{"question" => "tabla"}) |> render_submit()
+    render_async(view)
+
+    assert has_element?(view, "#messages td.text-right.text-error", "-1.0%")
+    assert has_element?(view, "#messages td span.bg-error\\/40")
+    assert has_element?(view, "#messages tr.hidden", "Campus 6")
+    assert has_element?(view, "#messages button[id$='-toggle']", "Show all 7 rows")
+    refute has_element?(view, "#messages td.text-right", "Campus 1")
+  end
+
   test "new conversation clears the history", %{conn: conn} do
     AssistantFixtures.seed!()
 

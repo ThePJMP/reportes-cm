@@ -105,3 +105,12 @@
 [data-phx-session], [data-phx-teleported-src] { display: contents }
 
 /* This file is for your main application CSS */
+
+/* Assistant "thinking" dots: a small hop plus fade, same as the approved design. */
+@theme {
+  --animate-dot: dot 1.2s ease-in-out infinite;
+  @keyframes dot {
+    0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+    40% { opacity: 1; transform: translateY(-3px); }
+  }
+}
