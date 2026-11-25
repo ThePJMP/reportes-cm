@@ -29,4 +29,13 @@ defmodule ReportesCm.Setup.OrganizationTest do
     assert rows |> List.flatten() |> Enum.sort() ==
              Enum.sort(base ++ Enum.map(@tuning, &Atom.to_string/1))
   end
+
+  test "whatsapp?/1 needs a WAHA url and a session" do
+    alias ReportesCm.Setup.Organization
+
+    assert Organization.whatsapp?(%{waha_url: "http://w", waha_session: "s"})
+    refute Organization.whatsapp?(%{waha_url: "http://w", waha_session: nil})
+    refute Organization.whatsapp?(%{waha_url: "", waha_session: "s"})
+    refute Organization.whatsapp?(nil)
+  end
 end

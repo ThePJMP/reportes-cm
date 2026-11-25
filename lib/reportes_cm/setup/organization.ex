@@ -128,4 +128,12 @@ defmodule ReportesCm.Setup.Organization do
   identities do
     identity :unique_waha_session, [:waha_session]
   end
+
+  @doc "WhatsApp (WAHA) is optional: it is on once a URL and a session are configured."
+  def whatsapp?(%{waha_url: url, waha_session: session}),
+    do: present?(url) and present?(session)
+
+  def whatsapp?(_), do: false
+
+  defp present?(v), do: is_binary(v) and v != ""
 end
