@@ -21,7 +21,10 @@ defmodule ReportesCm.Demo.ZonesTest do
   end
 
   test "coordinates are inside New York City", %{groups: groups} do
-    assert Enum.all?(groups, &(&1.lat >= 40.55 and &1.lat <= 40.92 and &1.lon >= -74.26 and &1.lon <= -73.70))
+    assert Enum.all?(
+             groups,
+             &(&1.lat >= 40.55 and &1.lat <= 40.92 and &1.lon >= -74.26 and &1.lon <= -73.70)
+           )
 
     by_borough = Enum.frequencies_by(Enum.take(groups, 20), & &1.borough)
     assert by_borough["Brooklyn"] >= 2 and by_borough["Queens"] >= 2 and by_borough["Bronx"] >= 2

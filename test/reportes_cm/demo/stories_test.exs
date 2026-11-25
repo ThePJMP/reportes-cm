@@ -49,13 +49,18 @@ defmodule ReportesCm.Demo.StoriesTest do
   end
 
   test "a story follows the same person across at least three weeks" do
-    names = ~w(James Maria David Sarah Michael Jessica Daniel Ashley Chris Priya Marcus Elena Tyler Grace Kevin Naomi Andre Hannah Luis Rachel)
+    names =
+      ~w(James Maria David Sarah Michael Jessica Daniel Ashley Chris Priya Marcus Elena Tyler Grace Kevin Naomi Andre Hannah Luis Rachel)
 
     assert Enum.any?(Zones.groups(), fn g ->
              ts = texts(g)
 
              Enum.any?(names, fn name ->
-               ts |> Enum.filter(fn {_, t} -> t =~ name end) |> Enum.map(&elem(&1, 0)) |> Enum.uniq() |> length() >= 3
+               ts
+               |> Enum.filter(fn {_, t} -> t =~ name end)
+               |> Enum.map(&elem(&1, 0))
+               |> Enum.uniq()
+               |> length() >= 3
              end)
            end)
   end

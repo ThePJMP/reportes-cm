@@ -113,7 +113,12 @@ defmodule ReportesCm.Demo.CurvesTest do
   test "deterministic, and late summer is quieter than September" do
     assert series(group(5), :attendance) == series(group(5), :attendance)
     steady = of_profile(:steady)
-    mean = fn ws -> for(g <- steady, w <- ws, do: Curves.value(g, :attendance, w, @weeks)) |> then(&(Enum.sum(&1) / length(&1))) end
+
+    mean = fn ws ->
+      for(g <- steady, w <- ws, do: Curves.value(g, :attendance, w, @weeks))
+      |> then(&(Enum.sum(&1) / length(&1)))
+    end
+
     assert mean.(3..5) >= mean.(0..1) * 1.03
   end
 end

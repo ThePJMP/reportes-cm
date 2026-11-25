@@ -45,7 +45,9 @@ defmodule ReportesCm.Demo do
   def seed!(org, groups \\ @groups) do
     categories? = seed_categories_and_roles!(org)
     for n <- 1..groups, do: seed_group!(org, n)
-    %{groups: groups, categories_and_roles: categories?}
+    seed_history!(org)
+    reports = ReportesCm.Demo.Reports.seed!(org)
+    %{groups: groups, categories_and_roles: categories?, reports: reports}
   end
 
   defp seed_group!(org, n) do

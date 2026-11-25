@@ -1,0 +1,99 @@
+defmodule ReportesCm.Demo.ReportsTest do
+  use ReportesCm.DataCase, async: false
+
+  import ReportesCm.SetupFixtures
+  require Ash.Query
+
+  alias ReportesCm.Demo.{Curves, Reports, Zones}
+  alias ReportesCm.Reports.{Report, ReportRecord}
+  alias ReportesCm.Setup.Leader
+
+  @today ~D[2026-11-25]
+
+  defp seeded_org! do
+    org = organization!()
+
+    for {key, i} <- Enum.with_index(Curves.keys()) do
+      ReportesCm.Setup.upsert_category!(
+        %{
+          organization_id: org.id,
+          cm_id: 100 + i,
+          name: Curves.category_name(key),
+          format: "number",
+          kind: "number",
+          active: true
+        },
+        authorize?: false
+      )
+    end
+
+    for g <- Zones.groups() do
+      ReportesCm.Setup.upsert_service_time!(
+        %{
+          organization_id: org.id,
+          cm_id: g.n + 1000,
+          campus_cm_id: g.n,
+          day_of_week: 4,
+          time_of_day: "20:00:00",
+          cm_timezone: "America/New_York"
+        },
+        authorize?: false
+      )
+
+      ReportesCm.Setup.upsert_campus!(
+        %{organization_id: org.id, cm_id: g.n, name: g.name, cm_timezone: "America/New_York"},
+        authorize?: false
+      )
+      |> ReportesCm.Setup.map_campus!(%{service_time_cm_id: g.n + 1000}, authorize?: false)
+    end
+
+    org
+  end
+
+  defp counts do
+    %{
+      reports: length(Ash.read!(Report, authorize?: false)),
+      records: length(Ash.read!(ReportRecord, authorize?: false)),
+      leaders: length(Ash.read!(Leader, authorize?: false))
+    }
+  end
+
+  test "seeds leaders, reports and records, idempotently, without Oban jobs" do
+    org = seeded_org!()
+
+    assert %{leaders: 51, reports: reports, records: records} = Reports.seed!(org, 14, @today)
+    assert reports in 450..650
+    assert records > 1500
+
+    first = counts()
+    assert first.leaders == 51
+    assert Enum.count(Ash.read!(Report, authorize?: false), &(&1.status == :needs_review)) == 2
+    assert Repo.aggregate(Oban.Job, :count) == 0
+
+    assert %{reports: 0, records: 0} = Reports.seed!(org, 14, @today)
+    assert counts() == first
+  end
+
+  test "the assistant sees Bay Ridge notes with leader names; the ghost goes quiet" do
+    org = seeded_org!()
+    Reports.seed!(org, 14, @today)
+
+    ghost = Enum.find(Zones.groups(), &(&1.profile == :ghost))
+    ghost_campus = ghost.n
+
+    late =
+      ReportRecord
+      |> Ash.Query.filter(campus_cm_id == ^ghost_campus and date > ^~D[2026-10-29])
+      |> Ash.read!(authorize?: false)
+
+    assert late == []
+
+    admin = ReportesCm.Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+
+    assert {:ok, %{reports: reports}} =
+             ReportesCm.Assistant.recent_reports("SG 011 Bay Ridge", 10, actor: admin)
+
+    assert length(reports) >= 3
+    assert Enum.all?(reports, & &1.leader_name)
+  end
+end
