@@ -148,7 +148,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   end
 
   def handle_event("save_cm", %{"cm" => params}, socket) do
-    attrs = params |> Map.take(~w(name timezone cm_email cm_api_key)) |> present()
+    attrs = params |> Map.take(~w(timezone cm_email cm_api_key)) |> present()
 
     with {:ok, org} <- save_org(socket.assigns.org, attrs),
          {:ok, counts} <- sync(org) do
@@ -619,23 +619,14 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
       }
     />
     <.form for={%{}} as={:cm} id="cm-form" phx-submit="save_cm" class="space-y-5">
-      <div class="grid gap-5 sm:grid-cols-2">
-        <.input
-          type="text"
-          id="cm_name"
-          name="cm[name]"
-          value={@org && @org.name}
-          label={gettext("Church name")}
-        />
-        <.input
-          type="select"
-          id="cm_timezone"
-          name="cm[timezone]"
-          value={(@org && @org.timezone) || "America/Mexico_City"}
-          label={gettext("Time zone")}
-          options={ReportesCmWeb.TimeZones.options(@org && @org.timezone)}
-        />
-      </div>
+      <.input
+        type="select"
+        id="cm_timezone"
+        name="cm[timezone]"
+        value={(@org && @org.timezone) || "America/Mexico_City"}
+        label={gettext("Time zone")}
+        options={ReportesCmWeb.TimeZones.options(@org && @org.timezone)}
+      />
       <.input
         type="email"
         id="cm_cm_email"
