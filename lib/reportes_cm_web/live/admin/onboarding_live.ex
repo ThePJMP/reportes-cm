@@ -31,6 +31,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     socket =
       assign(socket,
         steps: @steps,
+        wa_open: false,
         optional: @optional,
         new_secret: nil,
         webhook_ok: false,
@@ -85,6 +86,8 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     socket = if step == 2, do: discover(socket), else: socket
     {:noreply, assign(socket, :step, step)}
   end
+
+  def handle_event("open_waha", _, socket), do: {:noreply, assign(socket, :wa_open, true)}
 
   def handle_event("save_ai", %{"ai" => params}, socket) do
     case Settings.save(
@@ -368,29 +371,6 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           id={"panel-#{@step}"}
           class="rounded-2xl border border-base-300 bg-base-100 p-6 shadow-sm sm:p-8"
         >
-          <div
-            :if={@step in @optional}
-            id="optional-banner"
-            class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-base-200 p-3 text-sm"
-          >
-            <p class="flex-1 text-base-content/70">
-              <span class="mr-1 rounded-full bg-base-300 px-2 py-0.5 text-xs font-medium">
-                {gettext("Optional")}
-              </span>
-              {gettext(
-                "The assistant works without WhatsApp, using the data from Church Metrics. You can connect it later."
-              )}
-            </p>
-            <button
-              type="button"
-              id="skip-optional"
-              phx-click="go"
-              phx-value-step="5"
-              class="btn btn-sm btn-ghost"
-            >
-              {gettext("Skip for now")}
-            </button>
-          </div>
           {step(assigns)}
         </section>
       </div>
@@ -504,100 +484,121 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
 
   defp step(%{step: 2} = assigns) do
     ~H"""
-    <.heading
-      title={gettext("Connect WhatsApp")}
-      hint={gettext("We only need your WAHA URL and its API key; you pick the rest from a list.")}
-    />
-    <.form for={%{}} as={:waha} id="waha-form" phx-submit="connect_waha" class="space-y-5">
-      <.input
-        type="text"
-        id="waha_waha_url"
-        name="waha[waha_url]"
-        value={@org && @org.waha_url}
-        label={gettext("WAHA URL")}
-        placeholder="https://waha.tudominio.com"
+    <div :if={!@wa_open and !(@org && @org.waha_url)} id="whatsapp-choice" class="space-y-3">
+      <.heading
+        title="WhatsApp"
+        hint={gettext("Optional. Lets leaders report by chat.")}
       />
-      <.input
-        type="password"
-        id="waha_waha_api_key"
-        name="waha[waha_api_key]"
-        value=""
-        label={gettext("WAHA API key")}
-        placeholder={
-          if @org && @org.waha_api_key, do: gettext("Already configured — leave blank to keep")
-        }
-        autocomplete="off"
-      />
-      <button id="connect-waha" type="submit" class="btn btn-soft btn-primary w-full">
-        <.icon name="hero-link" class="size-4" />
-        {if @org && @org.waha_url, do: gettext("Reconnect and load lists"), else: gettext("Connect")}
-      </button>
-    </.form>
-
-    <p :if={@waha_error} id="waha-error" class="mt-4 rounded-lg bg-error/10 p-3 text-sm text-error">
-      {@waha_error}
-    </p>
-
-    <div
-      :if={@org && @org.waha_url && @org.waha_api_key}
-      class="mt-6 space-y-5 border-t border-base-300 pt-6"
-    >
-      <.form for={%{}} as={:waha} id="session-form" phx-change="pick_session">
-        <.input
-          :if={@sessions != []}
-          type="select"
-          id="waha_waha_session"
-          name="waha[waha_session]"
-          value={@org.waha_session}
-          label={gettext("WhatsApp session")}
-          prompt={gettext("Choose a session")}
-          options={opts(Enum.map(@sessions, &%{id: &1, name: &1}), @org.waha_session)}
-        />
-        <.input
-          :if={@sessions == []}
-          type="text"
-          id="waha_waha_session"
-          name="waha[waha_session]"
-          value={@org.waha_session}
-          label={gettext("WhatsApp session")}
-          phx-debounce="blur"
-        />
-      </.form>
-      <.form
-        :if={@org.waha_session}
-        for={%{}}
-        as={:waha}
-        id="group-form"
-        phx-submit="save_group"
-        class="space-y-5"
+      <button
+        id="skip-optional"
+        type="button"
+        phx-click="go"
+        phx-value-step="5"
+        class="btn btn-primary w-full"
       >
-        <.input
-          :if={@groups != []}
-          type="select"
-          id="waha_report_chat_id"
-          name="waha[report_chat_id]"
-          value={@org.report_chat_id}
-          label={gettext("Group where the bot posts reports")}
-          prompt={gettext("Choose a group")}
-          options={opts(@groups, @org.report_chat_id)}
-        />
-        <.input
-          :if={@groups == []}
-          type="text"
-          id="waha_report_chat_id"
-          name="waha[report_chat_id]"
-          value={@org.report_chat_id}
-          label={gettext("Group chat (…@g.us)")}
-        />
-        <p :if={@sessions != []} id="no-groups" class="-mt-2 text-xs text-base-content/60">
-          {gettext(
-            "This number is not in any group right now. Add it in WhatsApp to the group where you want the bot to post and press «Reconnect and load lists», or paste the chat id by hand."
-          )}
-        </p>
-        <.nav back={3} next={gettext("Save and continue")} />
-      </.form>
+        {gettext("Continue without WhatsApp")}
+      </button>
+      <button id="open-waha" type="button" phx-click="open_waha" class="btn btn-outline w-full">
+        {gettext("Connect WhatsApp")}
+      </button>
+      <.nav back={3} />
     </div>
-    <.nav :if={!(@org && @org.waha_session)} back={3} />
+    <div :if={@wa_open or (@org && @org.waha_url)} id="whatsapp-setup">
+      <.heading
+        title={gettext("Connect WhatsApp")}
+        hint={gettext("We only need your WAHA URL and its API key; you pick the rest from a list.")}
+      />
+      <.form for={%{}} as={:waha} id="waha-form" phx-submit="connect_waha" class="space-y-5">
+        <.input
+          type="text"
+          id="waha_waha_url"
+          name="waha[waha_url]"
+          value={@org && @org.waha_url}
+          label={gettext("WAHA URL")}
+          placeholder="https://waha.tudominio.com"
+        />
+        <.input
+          type="password"
+          id="waha_waha_api_key"
+          name="waha[waha_api_key]"
+          value=""
+          label={gettext("WAHA API key")}
+          placeholder={
+            if @org && @org.waha_api_key, do: gettext("Already configured — leave blank to keep")
+          }
+          autocomplete="off"
+        />
+        <button id="connect-waha" type="submit" class="btn btn-soft btn-primary w-full">
+          <.icon name="hero-link" class="size-4" />
+          {if @org && @org.waha_url, do: gettext("Reconnect and load lists"), else: gettext("Connect")}
+        </button>
+      </.form>
+
+      <p :if={@waha_error} id="waha-error" class="mt-4 rounded-lg bg-error/10 p-3 text-sm text-error">
+        {@waha_error}
+      </p>
+
+      <div
+        :if={@org && @org.waha_url && @org.waha_api_key}
+        class="mt-6 space-y-5 border-t border-base-300 pt-6"
+      >
+        <.form for={%{}} as={:waha} id="session-form" phx-change="pick_session">
+          <.input
+            :if={@sessions != []}
+            type="select"
+            id="waha_waha_session"
+            name="waha[waha_session]"
+            value={@org.waha_session}
+            label={gettext("WhatsApp session")}
+            prompt={gettext("Choose a session")}
+            options={opts(Enum.map(@sessions, &%{id: &1, name: &1}), @org.waha_session)}
+          />
+          <.input
+            :if={@sessions == []}
+            type="text"
+            id="waha_waha_session"
+            name="waha[waha_session]"
+            value={@org.waha_session}
+            label={gettext("WhatsApp session")}
+            phx-debounce="blur"
+          />
+        </.form>
+        <.form
+          :if={@org.waha_session}
+          for={%{}}
+          as={:waha}
+          id="group-form"
+          phx-submit="save_group"
+          class="space-y-5"
+        >
+          <.input
+            :if={@groups != []}
+            type="select"
+            id="waha_report_chat_id"
+            name="waha[report_chat_id]"
+            value={@org.report_chat_id}
+            label={gettext("Group where the bot posts reports")}
+            prompt={gettext("Choose a group")}
+            options={opts(@groups, @org.report_chat_id)}
+          />
+          <.input
+            :if={@groups == []}
+            type="text"
+            id="waha_report_chat_id"
+            name="waha[report_chat_id]"
+            value={@org.report_chat_id}
+            label={gettext("Group chat (…@g.us)")}
+          />
+          <p :if={@sessions != []} id="no-groups" class="-mt-2 text-xs text-base-content/60">
+            {gettext(
+              "This number is not in any group right now. Add it in WhatsApp to the group where you want the bot to post and press «Reconnect and load lists», or paste the chat id by hand."
+            )}
+          </p>
+          <.nav back={3} next={gettext("Save and continue")} />
+        </.form>
+      </div>
+      <.nav :if={!(@org && @org.waha_session)} back={3} />
+    </div>
     """
   end
 

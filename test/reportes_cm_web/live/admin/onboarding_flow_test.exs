@@ -60,8 +60,14 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
       |> Enum.map(&LazyHTML.attribute(&1, "id"))
 
     assert List.flatten(ids) == ["step-0", "step-1", "step-3", "step-2", "step-4", "step-5"]
+    # Without WhatsApp configured the step is a choice; the form appears only on request.
+    refute has_element?(view, "#waha-form")
     view |> element("#skip-optional") |> render_click()
     assert has_element?(view, "#panel-5")
+
+    view |> element("#step-2") |> render_click()
+    view |> element("#open-waha") |> render_click()
+    assert has_element?(view, "#waha-form")
   end
 
   test "everything configured: the wizard opens at Done and the summary lists 4 steps", %{
