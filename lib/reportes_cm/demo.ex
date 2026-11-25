@@ -290,9 +290,21 @@ defmodule ReportesCm.Demo do
   fake ids (no Church Metrics involved). Idempotent. Returns how many rows it wrote.
   """
   def seed_history!(org, weeks \\ 14, today \\ Date.utc_today()) do
+    taken =
+      ReportesCm.Reports.CmRecord
+      |> Ash.Query.filter(organization_id == ^org.id)
+      |> Ash.read!(authorize?: false)
+      |> MapSet.new(&{&1.campus_cm_id, &1.category_cm_id, &1.week_reference})
+
     entries = history_entries(org, weeks, today)
 
-    for e <- entries do
+    # Records already there (e.g. synced from CM) are not duplicated under fake ids.
+    for e <- entries,
+        not MapSet.member?(
+          taken,
+          {e.campus.cm_id, e.category.cm_id,
+           ReportesCm.ChurchMetrics.History.week_reference(e.date)}
+        ) do
       Ash.create!(
         ReportesCm.Reports.CmRecord,
         %{

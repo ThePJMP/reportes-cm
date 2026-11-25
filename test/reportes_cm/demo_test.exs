@@ -181,6 +181,16 @@ defmodule ReportesCm.DemoTest do
       assert {:error, {:http, 429, _}} = ReportesCm.Demo.backfill_history(org, 14, ~D[2026-11-25])
     end
 
+    test "seed_history! adds nothing where CM-synced records already exist" do
+      org = organization!()
+      seed_all_categories!(org)
+      sg_campus!(org, 3, 3)
+      full = ReportesCm.Demo.seed_history!(org, 14, ~D[2026-11-25])
+      ReportesCm.Repo.query!("update cm_records set cm_id = cm_id + 90000000")
+      ReportesCm.Demo.seed_history!(org, 14, ~D[2026-11-25])
+      assert length(Ash.read!(ReportesCm.Reports.CmRecord, authorize?: false)) == full
+    end
+
     test "seed_history! writes the same history locally, once" do
       org = organization!()
       seed_all_categories!(org)
