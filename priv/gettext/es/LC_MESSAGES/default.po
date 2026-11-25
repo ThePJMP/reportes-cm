@@ -497,7 +497,7 @@ msgstr "Cómo se nombran campus y categorías en los reportes."
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:664
 #, elixir-autogen, elixir-format
 msgid "How leaders call them in their reports (comma-separated) and whether they add to the attendance on the map and weekly summary. Money categories don't count."
-msgstr "Cómo las llaman los líderes en sus reportes (separa con comas) y si suman a la asistencia del mapa y del resumen semanal. Las de dinero no cuentan."
+msgstr "Cómo las llaman los líderes en sus reportes (separa con comas) y si suman a la asistencia del mapa y del resumen semanal. Las de dinero nunca suman a la asistencia, pero el asistente sí las consulta."
 
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:489
 #, elixir-autogen, elixir-format
@@ -1462,3 +1462,12 @@ msgstr "España (Madrid)"
 #, elixir-autogen, elixir-format
 msgid "United States and Canada"
 msgstr "Estados Unidos y Canadá"
+
+msgid "Delete this conversation and start a new one?"
+msgstr "¿Borrar esta conversación y empezar una nueva?"
+
+msgid "New conversation"
+msgstr "Nueva conversación"
+
+msgid "Currency (ISO code, e.g. MXN)"
+msgstr "Moneda (código ISO, p. ej. MXN)"

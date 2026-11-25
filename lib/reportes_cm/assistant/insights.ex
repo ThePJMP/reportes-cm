@@ -8,8 +8,13 @@ defmodule ReportesCm.Assistant.Insights do
     action :network_status, :map do
       argument :week, :date, description: "Lunes de la semana; por defecto la última completa."
 
+      argument :category, :string,
+        description:
+          "Nombre de una categoría (p. ej. salvations): agrega su total de toda la red."
+
       run fn input, ctx ->
-        call(ctx.actor, fn actor -> Queries.network_status(actor, input.arguments[:week]) end)
+        a = input.arguments
+        call(ctx.actor, &Queries.network_status(&1, a[:week], a[:category]))
       end
     end
 
