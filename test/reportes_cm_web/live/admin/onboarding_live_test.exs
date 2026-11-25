@@ -86,32 +86,46 @@ defmodule ReportesCmWeb.Admin.OnboardingLiveTest do
     assert has_element?(view, "select#waha_report_chat_id option[value='111@g.us']")
   end
 
-  test "configures the webhook in WAHA with the stored secret", %{conn: conn} do
-    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
-    ReportesCm.SetupFixtures.organization!(%{waha_session: "default"})
-    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/onboarding")
-    test = self()
+  defp public_url!(url) do
+    Application.put_env(:reportes_cm, :public_url, url)
+    on_exit(fn -> Application.delete_env(:reportes_cm, :public_url) end)
+  end
 
+  defp save_group(view),
+    do: view |> form("#group-form", waha: %{report_chat_id: "111@g.us"}) |> render_submit()
+
+  defp stub_waha(test, webhooks) do
     Req.Test.stub(ReportesCm.WhatsApp.Waha, fn conn ->
-      case conn.method do
-        "GET" ->
-          Req.Test.json(conn, %{
-            "name" => "default",
-            "config" => %{"webhooks" => [%{"url" => "https://otro.test/h"}], "noweb" => %{}}
-          })
+      case {conn.method, conn.request_path} do
+        {"GET", "/api/sessions"} ->
+          Req.Test.json(conn, [%{"name" => "default"}])
 
-        "PUT" ->
+        {"GET", "/api/default/groups"} ->
+          Req.Test.json(conn, %{"111@g.us" => %{}})
+
+        {"GET", "/api/sessions/default"} ->
+          Req.Test.json(conn, %{"config" => %{"webhooks" => webhooks, "noweb" => %{}}})
+
+        {"PUT", path} ->
           {:ok, body, conn} = Plug.Conn.read_body(conn)
-          send(test, {:put, conn.request_path, Jason.decode!(body)})
+          send(test, {:put, path, Jason.decode!(body)})
           Req.Test.json(conn, %{"ok" => true})
+
+        _ ->
+          Req.Test.json(conn, [%{"id" => "111@g.us", "subject" => "Grupo"}])
       end
     end)
+  end
 
-    view |> element("#step-4") |> render_click()
-    assert has_element?(view, "#localhost-warning")
+  test "saving the group configures the webhook in WAHA from the public URL", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    ReportesCm.SetupFixtures.organization!(%{waha_session: "default"})
+    public_url!("https://app.example.com")
+    stub_waha(self(), [%{"url" => "https://otro.test/h"}])
 
-    view |> form("#public-form", public: %{base: "https://app.example.com"}) |> render_change()
-    view |> element("#setup-webhook") |> render_click()
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/onboarding")
+    view |> element("#step-2") |> render_click()
+    save_group(view)
 
     assert_receive {:put, "/api/sessions/default", %{"config" => config}}
     assert [ours, %{"url" => "https://otro.test/h"}] = config["webhooks"]
@@ -119,39 +133,19 @@ defmodule ReportesCmWeb.Admin.OnboardingLiveTest do
     assert ours["events"] == ["message"]
     assert is_binary(ours["hmac"]["key"]) and ours["hmac"]["key"] != ""
     assert config["noweb"] == %{}
-    assert has_element?(view, "#webhook-ok")
+    assert has_element?(view, "#panel-5")
   end
 
-  test "does not PUT when WAHA already has the same webhook", %{conn: conn} do
+  test "a local address skips the webhook but still finishes the step", %{conn: conn} do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
-    org = ReportesCm.SetupFixtures.organization!(%{waha_session: "default"})
-    secret = "s3cret"
-
-    {:ok, _} =
-      org |> Ash.Changeset.for_update(:update, %{waha_webhook_secret: secret}) |> Ash.update()
+    ReportesCm.SetupFixtures.organization!(%{waha_session: "default"})
+    stub_waha(self(), [])
 
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/onboarding")
+    view |> element("#step-2") |> render_click()
+    save_group(view)
 
-    Req.Test.stub(ReportesCm.WhatsApp.Waha, fn conn ->
-      "GET" = conn.method
-
-      Req.Test.json(conn, %{
-        "config" => %{
-          "webhooks" => [
-            %{
-              "url" => "https://app.example.com/webhooks/waha",
-              "events" => ["message"],
-              "hmac" => %{"key" => secret}
-            }
-          ]
-        }
-      })
-    end)
-
-    view |> element("#step-4") |> render_click()
-    view |> form("#public-form", public: %{base: "https://app.example.com"}) |> render_change()
-    view |> element("#setup-webhook") |> render_click()
-
-    assert has_element?(view, "#webhook-ok")
+    refute_received {:put, _, _}
+    assert has_element?(view, "#panel-5")
   end
 end

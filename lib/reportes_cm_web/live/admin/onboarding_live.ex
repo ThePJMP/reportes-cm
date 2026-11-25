@@ -1,7 +1,7 @@
 defmodule ReportesCmWeb.Admin.OnboardingLive do
   @moduledoc """
   Setup wizard (admin only) in 5 steps: Claude → Church Metrics →
-  WhatsApp (WAHA) → Webhook → Done. Each step is saved when advancing, so you can
+  WhatsApp (WAHA, with its webhook) → Done. Each step is saved when advancing, so you can
   leave and come back: the initial step is the first incomplete one. Keys are write-only.
   """
   use ReportesCmWeb, :live_view
@@ -14,15 +14,14 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   alias ReportesCm.Setup.{Campus, Organization, Settings}
   alias ReportesCm.WhatsApp.Waha
 
-  # WhatsApp and its webhook never block the wizard.
-  @optional [2, 4]
+  # WhatsApp (and its webhook, set up with it) never blocks the wizard.
+  @optional [2]
 
   @steps [
     {0, gettext_noop("Account"), "hero-user-circle"},
     {1, "Claude", "hero-sparkles"},
     {3, "Church Metrics", "hero-chart-bar"},
     {2, "WhatsApp", "hero-chat-bubble-left-right"},
-    {4, "Webhook", "hero-bolt"},
     {5, gettext_noop("Done"), "hero-check-badge"}
   ]
 
@@ -33,13 +32,14 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         steps: @steps,
         wa_open: false,
         optional: @optional,
-        new_secret: nil,
-        webhook_ok: false,
         sync: nil,
         sessions: [],
         groups: [],
         waha_error: nil,
-        webhook_url: webhook_url(ReportesCmWeb.Endpoint.url()),
+        webhook_url:
+          webhook_url(
+            Application.get_env(:reportes_cm, :public_url) || ReportesCmWeb.Endpoint.url()
+          ),
         login: nil,
         account_error: nil
       )
@@ -80,9 +80,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   def handle_event(_, _, %{assigns: %{current_user: nil}} = socket), do: {:noreply, socket}
 
   def handle_event("go", %{"step" => step}, socket) do
-    # The webhook only makes sense once WhatsApp is connected.
     step = String.to_integer(step)
-    step = if step == 4 and not socket.assigns.done[2], do: 2, else: step
     socket = if step == 2, do: discover(socket), else: socket
     {:noreply, assign(socket, :step, step)}
   end
@@ -120,8 +118,33 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   end
 
   def handle_event("save_group", %{"waha" => %{"report_chat_id" => chat}}, socket) do
-    {:ok, _} = upsert(socket.assigns.org, %{report_chat_id: blank_nil(chat)})
-    {:noreply, socket |> load() |> assign(:step, 4)}
+    {:ok, org} = upsert(socket.assigns.org, %{report_chat_id: blank_nil(chat)})
+
+    case register_webhook(org, socket.assigns.webhook_url) do
+      :ok ->
+        {:noreply, socket |> load() |> assign(:step, 5)}
+
+      :local ->
+        {:noreply,
+         socket
+         |> load()
+         |> assign(:step, 5)
+         |> put_flash(
+           :info,
+           gettext(
+             "This is a local address, so the webhook was not set up. Do it later in Advanced settings."
+           )
+         )}
+
+      {:error, reason} ->
+        {:noreply,
+         socket
+         |> load()
+         |> put_flash(
+           :error,
+           gettext("Could not configure WAHA: %{reason}", reason: waha_error(reason))
+         )}
+    end
   end
 
   def handle_event("save_cm", %{"cm" => params}, socket) do
@@ -136,37 +159,21 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     end
   end
 
-  def handle_event("public_url", %{"public" => %{"base" => base}}, socket),
-    do: {:noreply, assign(socket, :webhook_url, webhook_url(base))}
+  # WAHA calls back to this app (PHX_HOST); a local address is unreachable from WAHA, so it is skipped.
+  defp register_webhook(org, url) do
+    if String.contains?(url, "localhost") do
+      :local
+    else
+      secret =
+        org.waha_webhook_secret || Base.encode16(:crypto.strong_rand_bytes(32), case: :lower)
 
-  # Registers the webhook in WAHA through the connected API (restarts the session).
-  def handle_event("setup_webhook", _, %{assigns: %{org: org}} = socket) do
-    secret = org.waha_webhook_secret || Base.encode16(:crypto.strong_rand_bytes(32), case: :lower)
-    {:ok, org} = upsert(org, %{waha_webhook_secret: secret})
+      {:ok, org} = upsert(org, %{waha_webhook_secret: secret})
 
-    case Waha.configure_webhook(org, socket.assigns.webhook_url, secret) do
-      {:ok, _} ->
-        {:noreply,
-         socket
-         |> load()
-         |> assign(webhook_ok: true)
-         |> put_flash(:info, gettext("Webhook configured in WAHA"))}
-
-      {:error, reason} ->
-        {:noreply,
-         socket
-         |> load()
-         |> put_flash(
-           :error,
-           gettext("Could not configure WAHA: %{reason}", reason: waha_error(reason))
-         )}
+      case Waha.configure_webhook(org, url, secret) do
+        {:ok, _} -> :ok
+        {:error, reason} -> {:error, reason}
+      end
     end
-  end
-
-  def handle_event("gen_secret", _, socket) do
-    secret = Base.encode16(:crypto.strong_rand_bytes(32), case: :lower)
-    {:ok, _} = upsert(socket.assigns.org, %{waha_webhook_secret: secret})
-    {:noreply, socket |> load() |> assign(:new_secret, secret)}
   end
 
   # ── Data ──────────────────────────────────────────────────────────────────
@@ -227,7 +234,6 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
       2 => !!(org && org.waha_url && org.waha_api_key && org.waha_session && org.report_chat_id),
       3 =>
         !!(org && org.cm_email && org.cm_api_key && Ash.read!(Campus, authorize?: false) != []),
-      4 => !!(org && org.waha_webhook_secret),
       5 => false
     }
 
@@ -653,90 +659,6 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     """
   end
 
-  defp step(%{step: 4} = assigns) do
-    ~H"""
-    <.heading
-      title={gettext("Connect the webhook")}
-      hint={
-        gettext(
-          "WAHA will send every new message to the app, signed. We configure it for you through the API."
-        )
-      }
-    />
-    <div class="space-y-5">
-      <div :if={@sync} id="sync-result" class="rounded-lg bg-success/10 p-3 text-sm text-success">
-        {gettext("Synced: %{campuses} campuses, %{categories} categories, %{times} service times",
-          campuses: @sync.campuses,
-          categories: @sync.categories,
-          times: @sync.service_times
-        )}.
-      </div>
-      <.form for={%{}} as={:public} id="public-form" phx-change="public_url">
-        <.input
-          type="text"
-          id="public_base"
-          name="public[base]"
-          value={String.replace_suffix(@webhook_url, "/webhooks/waha", "")}
-          label={gettext("Public URL of this app")}
-          phx-debounce="400"
-        />
-      </.form>
-      <p id="webhook-url" class="break-all text-xs text-base-content/60">
-        Webhook: <code>{@webhook_url}</code>
-      </p>
-      <p
-        :if={String.contains?(@webhook_url, "localhost")}
-        id="localhost-warning"
-        class="rounded-lg bg-warning/10 p-3 text-sm text-warning"
-      >
-        {gettext(
-          "This is a local address: WAHA cannot reach it. Use a tunnel (ngrok, cloudflared) or your domain and paste it above."
-        )}
-      </p>
-      <p :if={@webhook_ok} id="webhook-ok" class="rounded-lg bg-success/10 p-3 text-sm text-success">
-        {gettext("Done: WAHA will send messages to that URL.")}
-      </p>
-      <button
-        id="setup-webhook"
-        type="button"
-        phx-click="setup_webhook"
-        phx-disable-with={gettext("Configuring…")}
-        data-confirm={
-          gettext(
-            "WAHA will restart the session for a few seconds when saving the webhook. Continue?"
-          )
-        }
-        disabled={!(@org && @org.waha_session)}
-        class="btn btn-primary w-full"
-      >
-        <.icon name="hero-bolt" class="size-4" />
-        {if @webhook_ok or (@org && @org.waha_webhook_secret),
-          do: gettext("Reconfigure the webhook"),
-          else: gettext("Configure webhook in WAHA")}
-      </button>
-      <details class="text-sm text-base-content/60">
-        <summary class="cursor-pointer">{gettext("I'd rather do it by hand")}</summary>
-        <div class="mt-3 space-y-3">
-          <button id="gen-secret" type="button" phx-click="gen_secret" class="btn btn-sm btn-soft">
-            <.icon name="hero-key" class="size-4" /> {gettext("Generate HMAC secret")}
-          </button>
-          <div :if={@new_secret}>
-            <code id="new-secret" class="block break-all rounded-lg bg-base-200 p-3">
-              {@new_secret}
-            </code>
-            <p class="mt-1 text-xs">{gettext("Copy it now; it won't be shown again.")}</p>
-          </div>
-          <p>
-            {gettext("In WAHA → session")} <strong>{(@org && @org.waha_session) || "—"}</strong>
-            → Webhooks: {gettext("the URL above, event")} <code>message</code>, HMAC <code>sha512</code>.
-          </p>
-        </div>
-      </details>
-      <.nav back={2} next={gettext("Continue")} click="go" value={5} />
-    </div>
-    """
-  end
-
   defp step(%{step: 5} = assigns) do
     ~H"""
     <div class="py-4 text-center">
@@ -754,7 +676,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     </div>
     <ul id="summary" class="my-6 divide-y divide-base-300 rounded-xl border border-base-300">
       <li
-        :for={{n, label, _} <- Enum.slice(@steps, 1, 4)}
+        :for={{n, label, _} <- Enum.slice(@steps, 1, 3)}
         class="flex items-center justify-between px-4 py-3 text-sm"
       >
         <span>{Gettext.gettext(ReportesCmWeb.Gettext, label)}</span>
