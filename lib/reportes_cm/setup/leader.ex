@@ -60,7 +60,9 @@ defmodule ReportesCm.Setup.Leader do
     end
 
     update :authorize do
+      require_atomic? false
       change set_attribute(:status, :authorized)
+      change {__MODULE__.RecordEvent, action: :authorized}
       change load(@lists)
     end
 
@@ -73,7 +75,9 @@ defmodule ReportesCm.Setup.Leader do
     end
 
     update :revoke do
+      require_atomic? false
       change set_attribute(:status, :revoked)
+      change {__MODULE__.RecordEvent, action: :revoked}
       change load(@lists)
     end
   end

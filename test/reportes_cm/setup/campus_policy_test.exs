@@ -76,7 +76,8 @@ defmodule ReportesCm.Setup.CampusPolicyTest do
 
     assert {:error, %Ash.Error.Forbidden{}} = Setup.authorize_leader(la, actor: viewer)
 
-    admin = user(:admin, [])
+    # Persisted: authorizing leaves a LeaderEvent whose actor is a foreign key to users.
+    admin = ReportesCm.Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     assert {:ok, %{name: "X"}} = Setup.edit_leader(la, %{name: "X"}, actor: admin)
     assert {:ok, %{status: :authorized}} = Setup.authorize_leader(la, actor: admin)
   end
