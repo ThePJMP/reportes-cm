@@ -75,6 +75,19 @@ defmodule ReportesCm.Assistant.InsightsTest do
       assert Exception.message(e) =~ "Líderes"
     end
 
+    test "a category it cannot match is kept as a suggestion for the admin", %{admin: a} do
+      suggestions = fn -> Ash.read!(Setup.SynonymSuggestion, authorize?: false) end
+
+      assert {:ok, _} = Assistant.network_status(@monday, %{category: "líderes"}, actor: a)
+      assert suggestions.() == []
+
+      for category <- ["Nope", " NOPE "] do
+        assert {:error, _} = Assistant.network_status(@monday, %{category: category}, actor: a)
+      end
+
+      assert [%{text: "nope", category_key: nil, count: 2, status: :pending}] = suggestions.()
+    end
+
     test "pastor sees only their campus", %{pastor: pastor} do
       assert {:ok, r} = Assistant.network_status(@monday, actor: pastor)
       assert Enum.map(r.campuses, & &1.name) == ["Norte"]

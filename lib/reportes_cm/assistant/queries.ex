@@ -7,7 +7,7 @@ defmodule ReportesCm.Assistant.Queries do
 
   alias ReportesCm.{Metrics, Reports.CmRecord}
   alias ReportesCm.Assistant.Scope
-  alias ReportesCm.Reports.Report
+  alias ReportesCm.Reports.{Learning, Report}
   alias ReportesCm.Setup.{Campus, Category, Leader, Organization}
 
   @window_weeks 40
@@ -169,6 +169,7 @@ defmodule ReportesCm.Assistant.Queries do
            Enum.any?([c.name | c.synonyms || []], &(String.downcase(&1) == wanted))
          end) do
       nil ->
+        Learning.unrecognized(ctx.org, name)
         names = ctx.cats |> Enum.map_join(", ", & &1.name)
         {:error, invalid(:category, "Categoría no encontrada. Disponibles: " <> names)}
 
@@ -222,6 +223,7 @@ defmodule ReportesCm.Assistant.Queries do
       |> Ash.read!(authorize?: false)
 
     %{
+      org: org,
       monday: monday,
       campuses: campuses,
       all_ids: Enum.map(all, & &1.cm_id),

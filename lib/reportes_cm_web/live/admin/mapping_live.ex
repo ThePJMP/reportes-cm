@@ -96,10 +96,13 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   end
 
   # Inbox: what Claude understood and the parser didn't; approving makes it a synonym of the role.
-  def handle_event("approve_synonym", %{"id" => id}, socket) do
-    with %{category_key: key, text: text} = s <- suggestion(socket, id),
-         %{} = category <-
-           Enum.find(socket.assigns.categories, &(Mapping.category_key(&1.cm_id) == key)) do
+  def handle_event(
+        "approve_synonym",
+        %{"suggestion_id" => id, "category_id" => cat},
+        socket
+      ) do
+    with %{text: text} = s <- suggestion(socket, id),
+         %{} = category <- Enum.find(socket.assigns.categories, &(&1.id == cat)) do
       Setup.add_category_synonym!(category, %{synonym: text}, authorize?: false)
       Ash.update!(s, %{status: :approved}, action: :resolve, authorize?: false)
 
@@ -193,9 +196,6 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   defp event_label(:revoked), do: gettext("Revoked by an admin")
   defp event_label(:merged), do: gettext("Merged with another chat")
   defp event_label(:auto_attached), do: gettext("Joined by phone")
-
-  defp category_name(categories, key),
-    do: Enum.find_value(categories, key, &(Mapping.category_key(&1.cm_id) == key && &1.name))
 
   defp change_campuses(socket, id, fun) do
     set_leader(socket, id, fn leader, opts ->
@@ -357,11 +357,13 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
   defp title(:leaders), do: gettext("Leaders")
   defp title(:review), do: gettext("Review")
-  defp title(:config), do: gettext("Report names")
+  defp title(:config), do: gettext("Categories and aliases")
 
   defp subtitle(:leaders), do: gettext("Who can report via WhatsApp and for which campus.")
   defp subtitle(:review), do: gettext("What the bot couldn't resolve on its own.")
-  defp subtitle(:config), do: gettext("How campuses and categories are named in reports.")
+
+  defp subtitle(:config),
+    do: gettext("Other names for your campuses and categories, so everyone is understood.")
 
   @impl true
   def render(assigns) do
@@ -387,7 +389,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         <p
           :if={
             @live_action == :review and @failed == [] and @pending_groups == [] and
-              @pending_roles == [] and @other_campus == [] and @synonyms == []
+              @pending_roles == [] and @other_campus == []
           }
           id="review-empty"
           class="rounded-lg bg-success/10 p-3 text-sm"
@@ -620,32 +622,48 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         </section>
 
         <section
-          :if={@live_action == :review and @synonyms != []}
+          :if={@live_action == :config and @synonyms != []}
           id="synonym-suggestions"
           class="space-y-3 rounded-xl border border-info/40 bg-info/5 p-4"
         >
-          <h2 class="text-lg font-semibold">{gettext("Suggested synonyms")}</h2>
+          <h2 class="text-lg font-semibold">{gettext("Suggested names")}</h2>
           <p class="text-sm text-base-content/60">
-            {gettext(
-              "Words leaders write that only the AI could read. Once approved, the bot understands them without the AI."
-            )}
+            {gettext("Names that people used and were not recognized. Pick the category they mean.")}
           </p>
-          <div
+          <.form
             :for={s <- @synonyms}
+            for={%{}}
+            as={:suggestion}
             id={"synonym-#{s.id}"}
-            class="flex items-center gap-2 rounded-lg bg-base-100 p-3"
+            phx-submit="approve_synonym"
+            class="flex flex-wrap items-center gap-2 rounded-lg bg-base-100 p-3"
           >
-            <span class="flex-1 text-sm">
-              «<strong>{s.text}</strong>» → {category_name(@categories, s.category_key)}
-              <span class="text-base-content/50">({s.count}×)</span>
+            <input type="hidden" name="suggestion_id" value={s.id} />
+            <span class="text-sm">
+              «<strong>{s.text}</strong>» <span class="text-base-content/50">({s.count}×)</span> →
             </span>
-            <button phx-click="approve_synonym" phx-value-id={s.id} class="btn btn-sm btn-primary">
-              {gettext("Approve")}
-            </button>
-            <button phx-click="dismiss_synonym" phx-value-id={s.id} class="btn btn-sm btn-ghost">
+            <select name="category_id" class="select select-sm min-w-40 flex-1" required>
+              <option value="" selected={is_nil(s.category_key)} disabled>
+                {gettext("Choose a category")}
+              </option>
+              <option
+                :for={c <- @categories}
+                value={c.id}
+                selected={Mapping.category_key(c.cm_id) == s.category_key}
+              >
+                {c.name}
+              </option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary">{gettext("Approve")}</button>
+            <button
+              type="button"
+              phx-click="dismiss_synonym"
+              phx-value-id={s.id}
+              class="btn btn-sm btn-ghost"
+            >
               {gettext("Dismiss")}
             </button>
-          </div>
+          </.form>
         </section>
 
         <p
@@ -694,7 +712,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           <h2 class="text-lg font-semibold">{gettext("Categories")}</h2>
           <p class="text-sm text-base-content/70">
             {gettext(
-              "How leaders call them in their reports (comma-separated) and whether they add to the attendance on the map and weekly summary. Money categories don't count."
+              "Other names for each one (comma-separated) and whether it adds to the attendance on the map and weekly summary. Money categories don't count."
             )}
           </p>
           <ul class="divide-y divide-base-300 rounded-lg border border-base-300">

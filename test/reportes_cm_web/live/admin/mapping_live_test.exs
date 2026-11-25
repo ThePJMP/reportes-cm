@@ -436,25 +436,49 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     end
 
     test "approving adds the synonym to the category", %{conn: conn, cat: cat, s: s} do
-      {:ok, view, _} = live(conn, "/admin/review")
+      {:ok, view, _} = live(conn, "/admin/config")
       assert has_element?(view, "#synonym-#{s.id}")
 
-      view |> element("#synonym-#{s.id} button", "Approve") |> render_click()
+      view |> form("#synonym-#{s.id}", %{category_id: cat.id}) |> render_submit()
 
       refute has_element?(view, "#synonym-#{s.id}")
-      assert has_element?(view, "#review-empty")
       assert %{synonyms: ["liderer"]} = Ash.get!(Category, cat.id, authorize?: false)
 
       assert %{status: :approved} =
                Ash.get!(ReportesCm.Setup.SynonymSuggestion, s.id, authorize?: false)
     end
 
-    test "dismissing leaves the role untouched", %{conn: conn, cat: cat, s: s} do
-      {:ok, view, _} = live(conn, "/admin/review")
+    test "a name the assistant could not place needs a category chosen by the admin", %{
+      conn: conn,
+      cat: cat
+    } do
+      org = hd(Ash.read!(ReportesCm.Setup.Organization, authorize?: false))
+      :ok = ReportesCm.Reports.Learning.unrecognized(org, "Lideres de célula")
+
+      [s] =
+        Enum.filter(
+          ReportesCm.Setup.SynonymSuggestion |> Ash.read!(authorize?: false),
+          &is_nil(&1.category_key)
+        )
+
+      {:ok, view, _} = live(conn, "/admin/config")
+      assert has_element?(view, "#nav-config-count")
+      view |> form("#synonym-#{s.id}", %{category_id: cat.id}) |> render_submit()
+
+      assert %{synonyms: ["lideres de célula"]} = Ash.get!(Category, cat.id, authorize?: false)
+    end
+
+    test "dismissing leaves the category untouched", %{conn: conn, cat: cat, s: s} do
+      {:ok, view, _} = live(conn, "/admin/config")
       view |> element("#synonym-#{s.id} button", "Dismiss") |> render_click()
 
       refute has_element?(view, "#synonym-#{s.id}")
       assert %{synonyms: []} = Ash.get!(Category, cat.id, authorize?: false)
+    end
+
+    test "suggestions do not clutter the WhatsApp review", %{conn: conn, s: s} do
+      {:ok, view, _} = live(conn, "/admin/review")
+      refute has_element?(view, "#synonym-#{s.id}")
     end
   end
 end
