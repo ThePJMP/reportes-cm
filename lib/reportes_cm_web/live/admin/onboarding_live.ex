@@ -308,7 +308,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} counts={assigns[:nav_counts] || %{}}>
+    <Layouts.app flash={@flash} menu={false}>
       <div id="onboarding" class="">
         <header class="mb-8">
           <h1 class="text-2xl font-semibold tracking-tight">{gettext("Set up your bot")}</h1>

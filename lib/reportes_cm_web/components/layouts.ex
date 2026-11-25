@@ -34,6 +34,7 @@ defmodule ReportesCmWeb.Layouts do
   attr :active, :atom, default: nil, doc: "menu section to highlight"
   attr :counts, :map, default: %{}, doc: "pending counts shown next to the menu"
   attr :admin, :boolean, default: true, doc: "false: assistant-only menu (pastors)"
+  attr :menu, :boolean, default: true, doc: "false: focused page (wizard) without the side menu"
   attr :title, :string, default: nil
   attr :subtitle, :string, default: nil
 
@@ -79,8 +80,9 @@ defmodule ReportesCmWeb.Layouts do
     assigns = assign(assigns, :nav, nav)
 
     ~H"""
-    <div class="min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div class={["min-h-screen", @menu && "lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]"]}>
       <aside
+        :if={@menu}
         id="admin-nav"
         class="bg-[#0F2E2A] text-white/80 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col"
       >
@@ -144,8 +146,15 @@ defmodule ReportesCmWeb.Layouts do
         </div>
       </aside>
 
-      <main class="min-w-0 bg-base-200/50 px-4 py-6 sm:px-8 lg:py-10">
+      <main class={["min-w-0 px-4 py-6 sm:px-8 lg:py-10", @menu && "bg-base-200/50"]}>
         <div class="mx-auto max-w-3xl space-y-6">
+          <.link
+            :if={!@menu}
+            navigate={~p"/admin"}
+            class="flex items-center gap-2.5 font-semibold"
+          >
+            <img src={~p"/images/logo.svg"} width="26" alt="" /> SG Attendance
+          </.link>
           <div
             :if={@in_config?}
             id="config-tabs"
