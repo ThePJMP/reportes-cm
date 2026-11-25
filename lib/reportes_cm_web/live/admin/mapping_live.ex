@@ -216,7 +216,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
       do:
         Setup.classify_category!(
           category,
-          %{metric: metric, supervision: params["supervision"] == "true"},
+          %{metric: metric},
           authorize?: false
         )
 
@@ -976,17 +976,6 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                       {label}
                     </option>
                   </select>
-                  <label class="flex items-center gap-2 text-xs text-base-content/70">
-                    <input type="hidden" name="supervision" value="false" />
-                    <input
-                      type="checkbox"
-                      name="supervision"
-                      value="true"
-                      checked={c.supervision}
-                      class="toggle toggle-xs"
-                    />
-                    {gettext("Measures supervision")}
-                  </label>
                 </form>
                 <span :if={c.format == "currency"} class="text-xs text-base-content/50">
                   {gettext("Money: never adds to attendance")}

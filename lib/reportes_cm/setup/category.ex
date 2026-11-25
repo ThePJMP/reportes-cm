@@ -18,7 +18,7 @@ defmodule ReportesCm.Setup.Category do
 
     # How metrics count this category (chosen by the admin; the sync leaves it alone).
     update :classify do
-      accept [:metric, :supervision]
+      accept [:metric]
     end
 
     # What leaders call it in their reports (the bot understands these names).
@@ -54,7 +54,6 @@ defmodule ReportesCm.Setup.Category do
         :active,
         :parent_cm_id,
         :metric,
-        :supervision,
         :synonyms
       ]
 
@@ -76,8 +75,6 @@ defmodule ReportesCm.Setup.Category do
     # How it counts in metrics (chosen by the admin; the sync leaves it alone):
     # :suma = adds to attendance, :total = already the full attendance, :none/nil = does not count.
     attribute :metric, :atom, public?: true, constraints: [one_of: [:suma, :total, :none]]
-    # Its value measures meeting supervision (feeds "without constant supervision").
-    attribute :supervision, :boolean, allow_nil?: false, default: false, public?: true
 
     attribute :synonyms, {:array, :string}, allow_nil?: false, default: [], public?: true
 

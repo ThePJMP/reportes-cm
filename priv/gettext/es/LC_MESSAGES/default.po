@@ -478,11 +478,6 @@ msgstr "Es la asistencia total"
 msgid "Load sessions and groups from WAHA"
 msgstr "Cargar sesiones y grupos desde WAHA"
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:988
-#, elixir-autogen, elixir-format
-msgid "Measures supervision"
-msgstr "Mide supervisión"
-
 #: lib/reportes_cm_web/live/admin/organization_live.ex:305
 #, elixir-autogen, elixir-format
 msgid "Minimum weeks of history for that check"
@@ -1787,7 +1782,7 @@ msgstr "Categoría"
 msgid "How it counts"
 msgstr "Cómo cuenta"
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:992
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:981
 #, elixir-autogen, elixir-format
 msgid "Money: never adds to attendance"
 msgstr "Dinero: nunca suma a la asistencia"

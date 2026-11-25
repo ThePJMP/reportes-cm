@@ -5,10 +5,10 @@ defmodule ReportesCm.MetricsTest do
 
   @tz "America/Bogota"
   @cats [
-    %{cm_id: 1, name: "Líderes", metric: :suma, supervision: false},
-    %{cm_id: 2, name: "Supervisores", metric: :suma, supervision: true},
-    %{cm_id: 3, name: "Invitados", metric: :suma, supervision: false},
-    %{cm_id: 9, name: "Otra cosa", metric: :none, supervision: false}
+    %{cm_id: 1, name: "Líderes", metric: :suma},
+    %{cm_id: 2, name: "Supervisores", metric: :suma},
+    %{cm_id: 3, name: "Invitados", metric: :suma},
+    %{cm_id: 9, name: "Otra cosa", metric: :none}
   ]
 
   defp rec(campus, cat, day, value, hour \\ 15),
@@ -20,7 +20,7 @@ defmodule ReportesCm.MetricsTest do
     }
 
   # n weeks of attendance ending on Monday 2026-11-16, most recent first.
-  defp weeks(values, sup \\ 1) do
+  defp weeks(values) do
     values
     |> Enum.reverse()
     |> Enum.with_index()
@@ -28,7 +28,6 @@ defmodule ReportesCm.MetricsTest do
       %{
         monday: Date.add(~D[2026-11-16], -7 * i),
         asistencia: v,
-        supervision: sup,
         parts: %{},
         captured: true
       }
@@ -48,7 +47,7 @@ defmodule ReportesCm.MetricsTest do
 
     assert %{10 => [a, b]} = Metrics.weekly(records, @cats, @tz)
 
-    assert %{monday: ~D[2026-11-16], asistencia: 22, supervision: 2, parts: %{1 => 20, 2 => 2}} =
+    assert %{monday: ~D[2026-11-16], asistencia: 22, parts: %{1 => 20, 2 => 2}} =
              a
 
     assert %{monday: ~D[2026-11-09], asistencia: 14, parts: %{3 => 4}} = b
@@ -56,8 +55,8 @@ defmodule ReportesCm.MetricsTest do
 
   test "money categories are kept in parts but never add to attendance" do
     cats = [
-      %{cm_id: 1, metric: :suma, supervision: false, format: "number"},
-      %{cm_id: 5, metric: nil, supervision: false, format: "currency"}
+      %{cm_id: 1, metric: :suma, format: "number"},
+      %{cm_id: 5, metric: nil, format: "currency"}
     ]
 
     recs = [rec(10, 1, ~D[2026-11-12], 30), rec(10, 5, ~D[2026-11-12], 900)]
@@ -70,8 +69,8 @@ defmodule ReportesCm.MetricsTest do
 
   test "a week with only money is not captured: no zero attendance, no reporting campus" do
     cats = [
-      %{cm_id: 1, metric: :suma, supervision: false, format: "number"},
-      %{cm_id: 5, metric: nil, supervision: false, format: "currency"}
+      %{cm_id: 1, metric: :suma, format: "number"},
+      %{cm_id: 5, metric: nil, format: "currency"}
     ]
 
     recs = [
@@ -103,8 +102,8 @@ defmodule ReportesCm.MetricsTest do
 
   test "a category marked total is the attendance; the others stay as parts" do
     cats = [
-      %{cm_id: 1, name: "Attendance", metric: :total, supervision: false},
-      %{cm_id: 2, name: "Líderes", metric: :suma, supervision: false}
+      %{cm_id: 1, name: "Attendance", metric: :total},
+      %{cm_id: 2, name: "Líderes", metric: :suma}
     ]
 
     recs = [rec(10, 1, ~D[2026-11-12], 30), rec(10, 2, ~D[2026-11-12], 5)]
@@ -139,12 +138,6 @@ defmodule ReportesCm.MetricsTest do
     assert %{change: %{strong?: true, diff: 4}} = Metrics.campus(weeks([10, 14]))
     assert %{change: %{strong?: false}} = Metrics.campus(weeks([4, 6]))
     assert %{change: %{strong?: false}} = Metrics.campus(weeks([20, 22]))
-  end
-
-  test "supervision is consistent when most weeks have supervisors" do
-    assert %{supervision: %{status: :consistent}} = Metrics.campus(weeks(Enum.to_list(1..8), 2))
-    assert %{supervision: %{status: :low}} = Metrics.campus(weeks(Enum.to_list(1..8), 0))
-    assert %{supervision: %{status: :short}} = Metrics.campus(weeks([1, 2, 3]))
   end
 
   test "network totals only the chosen week" do

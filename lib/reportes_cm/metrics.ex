@@ -19,8 +19,6 @@ defmodule ReportesCm.Metrics do
   @tolerance_days 3
   @sustained_pct -25
   @sustained_weeks 8
-  @sup_window 8
-  @min_sup 6
   @signal_pct 20
   @min_abs 3
 
@@ -32,8 +30,8 @@ defmodule ReportesCm.Metrics do
 
   @doc """
   Groups records into weeks per campus: `%{campus_cm_id => [week]}`, the most
-  recent first. `categories` = `[%{cm_id:, metric:, supervision:, format:}]`.
-  Each week: `%{monday, asistencia, supervision, captured, parts: %{category_cm_id => value}}`
+  recent first. `categories` = `[%{cm_id:, metric:, format:}]`.
+  Each week: `%{monday, asistencia, captured, parts: %{category_cm_id => value}}`
   (sums the week's services; `parts` carries the categories that count plus money ones, which never add to `asistencia`).
   """
   def weekly(records, categories, tz) do
@@ -62,7 +60,6 @@ defmodule ReportesCm.Metrics do
             monday: monday,
             # A "total" category already carries the full attendance: it overrides the sum.
             asistencia: if(totals?, do: sum.(:total), else: sum.(:suma)),
-            supervision: for({id, v} <- parts, by_id[id].supervision, do: v) |> Enum.sum(),
             parts: parts,
             # Money alone is not a meeting's figure: such a week is not a week of attendance.
             captured: Enum.any?(parts, fn {id, _} -> keys[id] end)
@@ -104,7 +101,6 @@ defmodule ReportesCm.Metrics do
       avg_diff_pct: with(%{diff_pct: d} <- avg, do: d),
       avg_gap?: avg == :gap,
       trend: trend,
-      supervision: supervision(weeks),
       health: health(weeks, trend, avg)
     }
   end
@@ -138,7 +134,6 @@ defmodule ReportesCm.Metrics do
       captured: Enum.map(current, &elem(&1, 0)),
       totals: %{
         asistencia: sum.(cw, :asistencia),
-        supervision: sum.(cw, :supervision),
         parts:
           Enum.reduce(cw, %{}, fn w, acc -> Map.merge(acc, w.parts, fn _, a, b -> a + b end) end)
       },
@@ -245,22 +240,6 @@ defmodule ReportesCm.Metrics do
     else
       _ -> nil
     end
-  end
-
-  defp supervision(weeks) do
-    window = Enum.take(weeks, @sup_window)
-    n = length(window)
-    pct = if n > 0, do: Enum.count(window, &(&1.supervision > 0)) * 100 / n, else: 0
-
-    status =
-      cond do
-        n < @min_sup -> :short
-        pct >= 75 -> :consistent
-        pct >= 50 -> :partial
-        true -> :low
-      end
-
-    %{pct: pct, status: status}
   end
 
   # Streak of consecutive increases at the start (approximates `streak` in CM's report).

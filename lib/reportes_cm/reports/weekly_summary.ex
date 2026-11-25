@@ -68,8 +68,7 @@ defmodule ReportesCm.Reports.WeeklySummary do
       group("🔴", dgettext("bot", "Deteriorating"), states[:deteriorating]),
       group("🟠", dgettext("bot", "Under watch"), states[:watch]),
       group("🔵", dgettext("bot", "Recovering"), states[:recovering]),
-      group("🟢", dgettext("bot", "Strong"), states[:strong]),
-      supervision(net, names)
+      group("🟢", dgettext("bot", "Strong"), states[:strong])
     ]
     |> Enum.reject(&is_nil/1)
     |> Enum.join("\n\n")
@@ -102,16 +101,6 @@ defmodule ReportesCm.Reports.WeeklySummary do
     do: " (#{if diff > 0, do: "▲", else: "▼"} #{n(abs(diff))})"
 
   defp delta(_), do: ""
-
-  defp supervision(net, names) do
-    low = for {id, %{supervision: %{status: :low}}} <- net.campuses, do: names[id]
-
-    section(
-      "👀",
-      dgettext("bot", "Without constant supervision"),
-      low |> Enum.sort() |> Enum.map(&"- #{&1}")
-    )
-  end
 
   defp vs(_now, prev) when prev in [0, 0.0], do: ""
 

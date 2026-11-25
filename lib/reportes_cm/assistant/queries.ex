@@ -24,7 +24,7 @@ defmodule ReportesCm.Assistant.Queries do
          monday: ctx.monday,
          sin_datos: net.captured == [],
          captured: Enum.map(net.captured, &ctx.names[&1]),
-         totals: Map.take(net.totals, [:asistencia, :supervision]),
+         totals: Map.take(net.totals, [:asistencia]),
          previous_total: net.previous_total,
          campuses:
            for({id, m} <- net.campuses, do: summary(ctx.names[id], m) |> put_value(ctx, id, key))
