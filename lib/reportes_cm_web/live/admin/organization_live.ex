@@ -12,7 +12,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
   alias ReportesCm.Setup.Organization
   alias ReportesCm.WhatsApp.Waha
 
-  @plain ~w(name language timezone cm_email waha_url waha_session report_chat_id summary_day
+  @plain ~w(name language currency timezone cm_email waha_url waha_session report_chat_id summary_day
     correction_window_days outlier_factor outlier_min_weeks publish_notes)
   @days [
     gettext_noop("Sunday"),
@@ -123,7 +123,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
     values =
       if org,
         do: Map.new(@plain, &{&1, Map.get(org, String.to_existing_atom(&1))}),
-        else: %{"timezone" => "America/Mexico_City", "language" => "en"}
+        else: %{"timezone" => "America/Mexico_City", "language" => "en", "currency" => "MXN"}
 
     socket
     |> assign(:org, org)
@@ -178,6 +178,11 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
             type="select"
             label={gettext("Language")}
             options={[{"English", "en"}, {"Español", "es"}]}
+          />
+          <.input
+            field={@form[:currency]}
+            label={gettext("Currency (ISO code, e.g. MXN)")}
+            maxlength="3"
           />
           <.input field={@form[:timezone]} label={gettext("Time zone (IANA)")} />
           <.input field={@form[:waha_url]} label={gettext("WAHA URL")} />

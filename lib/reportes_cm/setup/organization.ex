@@ -37,7 +37,8 @@ defmodule ReportesCm.Setup.Organization do
         :outlier_factor,
         :outlier_min_weeks,
         :publish_notes,
-        :language
+        :language,
+        :currency
       ]
     end
 
@@ -60,7 +61,8 @@ defmodule ReportesCm.Setup.Organization do
         :outlier_factor,
         :outlier_min_weeks,
         :publish_notes,
-        :language
+        :language,
+        :currency
       ]
     end
   end
@@ -112,6 +114,13 @@ defmodule ReportesCm.Setup.Organization do
       default: "en",
       public?: true,
       constraints: [match: ~r/\A(en|es)\z/]
+
+    # ISO 4217 code used to format money categories (assistant).
+    attribute :currency, :string,
+      allow_nil?: false,
+      default: "MXN",
+      public?: true,
+      constraints: [match: ~r/\A[A-Z]{3}\z/]
 
     timestamps()
   end
