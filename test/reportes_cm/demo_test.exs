@@ -41,6 +41,50 @@ defmodule ReportesCm.DemoTest do
              Parser.parse("GP 7\n1 líder\n3 jóvenes", mapping)
   end
 
+  describe "characterization (pre-NYC)" do
+    test "a seeded campus carries alias, Thursday 20:00 service time and every detail field" do
+      org = organization!()
+      ReportesCm.Demo.seed!(org, 5)
+
+      campus =
+        Campus |> Ash.read!(authorize?: false) |> Enum.find(&(&1.aliases == ["GP 001", "GP 1"]))
+
+      assert %{
+               cm_timezone: "America/Cancun",
+               address: "Puerto Juárez, Cancún, Q.R.",
+               city: "Cancún",
+               postal_code: "77500",
+               notes: "Dato de prueba"
+             } = campus
+
+      assert is_float(campus.latitude) and is_float(campus.longitude)
+      assert is_binary(campus.host_name)
+      assert campus.host_phone =~ ~r/^998\d{7}$/
+
+      [st | _] = Ash.read!(ReportesCm.Setup.ServiceTime, authorize?: false)
+      assert st.day_of_week == 4
+      assert to_string(st.time_of_day) =~ "20:00"
+      assert st.cm_timezone == "America/Cancun"
+
+      before = {campus.latitude, campus.longitude}
+      ReportesCm.Demo.seed!(org, 5)
+      again = Ash.get!(Campus, campus.id, authorize?: false)
+      assert before == {again.latitude, again.longitude}
+    end
+
+    test "categories are seeded only when the org has none, and are not overwritten" do
+      org = organization!()
+      assert %{categories_and_roles: true} = ReportesCm.Demo.seed!(org, 1)
+
+      assert Category
+             |> Ash.read!(authorize?: false)
+             |> Enum.all?(&(&1.kind == "Attendance" and &1.format == "number"))
+
+      assert %{categories_and_roles: false} = ReportesCm.Demo.seed!(org, 1)
+      assert length(Ash.read!(Category, authorize?: false)) == 4
+    end
+  end
+
   describe "in a Church Metrics demo account" do
     @creds %{email: "demo@iglesia.mx", api_key: "k"}
 
@@ -141,6 +185,41 @@ defmodule ReportesCm.DemoTest do
       dates = bodies |> Enum.map(& &1["service_date_time"]) |> Enum.sort()
       assert hd(dates) == "2026-10-01T20:00:00Z"
       assert List.last(dates) == "2026-11-19T20:00:00Z"
+    end
+
+    test "history backfill tolerates records that already exist (422)" do
+      org = organization!(%{cm_email: "demo@iglesia.mx"})
+
+      Req.Test.stub(Client, fn conn ->
+        conn
+        |> Plug.Conn.put_status(422)
+        |> Req.Test.json(%{"errors" => %{"base" => ["A record already exists with id 1"]}})
+      end)
+
+      ReportesCm.Setup.upsert_service_time!(
+        %{
+          organization_id: org.id,
+          cm_id: 77,
+          campus_cm_id: 5,
+          day_of_week: 4,
+          time_of_day: "20:00:00",
+          cm_timezone: "Bogota"
+        },
+        authorize?: false
+      )
+
+      ReportesCm.Setup.upsert_campus!(
+        %{organization_id: org.id, cm_id: 5, name: "GP 003 SM 23", cm_timezone: "Bogota"},
+        authorize?: false
+      )
+      |> ReportesCm.Setup.map_campus!(%{service_time_cm_id: 77}, authorize?: false)
+
+      ReportesCm.Setup.upsert_category!(
+        %{organization_id: org.id, cm_id: 9, name: "Attendance", format: "number", active: true},
+        authorize?: false
+      )
+
+      assert {:ok, 0} = ReportesCm.Demo.backfill_history(org, 8, ~D[2026-11-23])
     end
 
     test "decorates synced campuses by name" do
