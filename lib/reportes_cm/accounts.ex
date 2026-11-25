@@ -43,7 +43,7 @@ defmodule ReportesCm.Accounts do
   """
   def ensure_user(email, password, role, campus_ids)
       when is_binary(password) and byte_size(password) >= 8 and is_list(campus_ids) and
-             role in [:admin, :coordinator, :viewer] do
+             role in [:admin, :viewer] do
     hashed = Bcrypt.hash_pwd_salt(password)
     # Running this for an admin is the recovery path, so it also reactivates them.
     flags = if role == :admin, do: %{role: :admin, active: true}, else: %{role: role}

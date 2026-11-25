@@ -248,7 +248,7 @@ defmodule ReportesCm.Accounts.User do
       allow_nil?: false,
       default: :viewer,
       public?: false,
-      constraints: [one_of: [:admin, :coordinator, :viewer]]
+      constraints: [one_of: [:admin, :viewer]]
 
     attribute :active, :boolean, allow_nil?: false, default: true, public?: false
 

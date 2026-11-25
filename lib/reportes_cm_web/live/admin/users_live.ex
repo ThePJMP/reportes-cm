@@ -9,7 +9,6 @@ defmodule ReportesCmWeb.Admin.UsersLive do
 
   @roles [
     {gettext_noop("Administrator"), "admin"},
-    {gettext_noop("Coordinator"), "coordinator"},
     {gettext_noop("Viewer"), "viewer"}
   ]
 
@@ -162,7 +161,6 @@ defmodule ReportesCmWeb.Admin.UsersLive do
       Enum.find_value(role_options(), to_string(role), fn {l, v} -> v == to_string(role) && l end)
 
   defp role_class(:admin), do: "badge-primary"
-  defp role_class(:coordinator), do: "badge-info"
   defp role_class(_), do: "badge-ghost"
 
   @impl true

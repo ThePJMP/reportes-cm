@@ -17,7 +17,8 @@ defmodule ReportesCm.Accounts.RoleTest do
     attr = Ash.Resource.Info.attribute(User, :role)
     assert {:error, _} = Ash.Type.apply_constraints(attr.type, :root, attr.constraints)
 
-    assert {:ok, :coordinator} =
-             Ash.Type.apply_constraints(attr.type, :coordinator, attr.constraints)
+    # `coordinator` was folded into `viewer`: scope comes from campus_ids, not from the role.
+    assert {:error, _} = Ash.Type.apply_constraints(attr.type, :coordinator, attr.constraints)
+    assert {:ok, :viewer} = Ash.Type.apply_constraints(attr.type, :viewer, attr.constraints)
   end
 end

@@ -28,8 +28,8 @@ defmodule ReportesCm.Accounts.ManageTest do
 
   describe "authorization" do
     test "admin lists, creates and updates users", %{admin: admin} do
-      assert {:ok, user} = Accounts.create_user(admin, new_params("p@x.mx", "coordinator"))
-      assert user.role == :coordinator
+      assert {:ok, user} = Accounts.create_user(admin, new_params("p@x.mx", "viewer"))
+      assert user.role == :viewer
       assert user.campus_ids == [@campus]
       assert user.confirmed_at
       assert Bcrypt.verify_pass("secreto123", user.hashed_password)
@@ -49,7 +49,6 @@ defmodule ReportesCm.Accounts.ManageTest do
       target = seed("t@x.mx")
 
       for actor <- [
-            seed("c@x.mx", %{role: :coordinator}),
             seed("v@x.mx"),
             seed("old@x.mx", %{role: :admin, active: false}),
             nil
@@ -119,7 +118,6 @@ defmodule ReportesCm.Accounts.ManageTest do
   describe "last active admin guard" do
     test "the only active admin cannot be demoted or deactivated", %{admin: admin} do
       for params <- [
-            %{"role" => "coordinator"},
             %{"role" => "viewer"},
             %{"active" => "false"},
             %{"role" => "viewer", "active" => "false"}
@@ -130,7 +128,7 @@ defmodule ReportesCm.Accounts.ManageTest do
 
       # a stale struct (loaded before a promotion) must not bypass the guard
       stale = %{admin | role: :viewer}
-      assert {:error, _} = Accounts.update_user(admin, stale, %{"role" => "coordinator"})
+      assert {:error, _} = Accounts.update_user(admin, stale, %{"role" => "viewer"})
       assert Accounts.admin_exists?()
 
       # an inactive admin does not count as a remaining admin
