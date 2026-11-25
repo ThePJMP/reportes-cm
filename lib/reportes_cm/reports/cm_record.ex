@@ -14,7 +14,7 @@ defmodule ReportesCm.Reports.CmRecord do
   end
 
   actions do
-    defaults [:read]
+    defaults [:read, :destroy]
 
     create :upsert do
       primary? true

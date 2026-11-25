@@ -4,16 +4,16 @@ defmodule ReportesCm.ChurchMetrics.HistoryTest do
   import ReportesCm.SetupFixtures
 
   alias ReportesCm.ChurchMetrics.{Client, History}
-  alias ReportesCm.Reports.CmRecord
+  alias ReportesCm.Reports.{CmRecord, CmRecordChange}
 
-  defp record(id, value, at \\ "2026-11-19T00:00:00.000Z") do
+  defp record(id, value, at \\ "2026-11-19T00:00:00.000Z", week \\ 2967) do
     %{
       "id" => id,
       "value" => value,
       "service_date_time" => at,
       "service_timezone" => "Bogota",
       "service_time_id" => 7,
-      "week_reference" => 2967,
+      "week_reference" => week,
       "campus" => %{"id" => 518},
       "category" => %{"id" => 102}
     }
@@ -35,7 +35,12 @@ defmodule ReportesCm.ChurchMetrics.HistoryTest do
       send(test_pid, {:week, query["week_reference"]})
 
       Req.Test.json(conn, [
-        record(String.to_integer(query["week_reference"]) * 10, 12),
+        record(
+          String.to_integer(query["week_reference"]) * 10,
+          12,
+          "2026-11-19T00:00:00.000Z",
+          String.to_integer(query["week_reference"])
+        ),
         %{"id" => 1, "value" => 3}
       ])
     end)
@@ -70,5 +75,79 @@ defmodule ReportesCm.ChurchMetrics.HistoryTest do
     org = organization!()
     Req.Test.stub(Client, &Plug.Conn.send_resp(&1, 401, "no"))
     assert {:error, :unauthorized} = History.sync(org, ~D[2026-11-10], ~D[2026-11-23])
+  end
+
+  describe "reconciliation" do
+    defp stub_week(records), do: Req.Test.stub(Client, &Req.Test.json(&1, records))
+    defp sync_week(org), do: History.sync(org, ~D[2026-11-16], ~D[2026-11-19])
+    defp changes, do: Ash.read!(CmRecordChange, authorize?: false)
+
+    test "a record CM no longer returns is removed and logged", %{} do
+      org = organization!()
+      stub_week([record(1, 5), record(2, 6)])
+      assert {:ok, 2} = sync_week(org)
+
+      stub_week([record(1, 5)])
+      assert {:ok, 1} = sync_week(org)
+
+      assert [%{cm_id: 1}] = Ash.read!(CmRecord, authorize?: false)
+      assert [%{kind: :deleted, cm_id: 2, old_value: 6.0, new_value: nil}] = changes()
+    end
+
+    test "a changed value is updated and logged; an unchanged one logs nothing" do
+      org = organization!()
+      stub_week([record(1, 5), record(2, 6)])
+      sync_week(org)
+
+      stub_week([record(1, 5), record(2, 9)])
+      sync_week(org)
+      sync_week(org)
+
+      assert [%{kind: :updated, cm_id: 2, old_value: 6.0, new_value: 9.0}] = changes()
+
+      assert Enum.map(Ash.read!(CmRecord, authorize?: false), & &1.value) |> Enum.sort() == [
+               5.0,
+               9.0
+             ]
+    end
+
+    test "an empty answer for a week with local records deletes nothing" do
+      org = organization!()
+      stub_week([record(1, 5)])
+      sync_week(org)
+
+      stub_week([])
+      assert {:ok, 0} = sync_week(org)
+
+      assert [%{cm_id: 1}] = Ash.read!(CmRecord, authorize?: false)
+      assert changes() == []
+    end
+
+    test "an API error deletes nothing" do
+      org = organization!()
+      stub_week([record(1, 5)])
+      sync_week(org)
+
+      Req.Test.stub(Client, &Plug.Conn.send_resp(&1, 500, "x"))
+      assert {:error, _} = sync_week(org)
+      assert [%{cm_id: 1}] = Ash.read!(CmRecord, authorize?: false)
+    end
+
+    test "records before the start date are never deleted" do
+      org = organization!()
+
+      stub_week([
+        record(1, 5, "2026-11-17T00:00:00.000Z"),
+        record(2, 6, "2026-11-19T00:00:00.000Z")
+      ])
+
+      sync_week(org)
+
+      stub_week([record(2, 6, "2026-11-19T00:00:00.000Z")])
+      History.sync(org, ~D[2026-11-18], ~D[2026-11-19])
+
+      assert [1, 2] =
+               Ash.read!(CmRecord, authorize?: false) |> Enum.map(& &1.cm_id) |> Enum.sort()
+    end
   end
 end
