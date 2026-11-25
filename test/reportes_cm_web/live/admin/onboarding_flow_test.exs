@@ -43,6 +43,8 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
 
     {:ok, view, _} = live(conn, "/admin/onboarding")
 
+    # A focused page: no side menu while setting up.
+    refute has_element?(view, "#admin-nav")
     assert has_element?(view, "#panel-5")
     assert has_element?(view, "#summary li", "Optional")
     refute has_element?(view, "#summary li", "Pending")
