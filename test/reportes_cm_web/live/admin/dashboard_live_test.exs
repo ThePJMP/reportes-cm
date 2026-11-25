@@ -114,6 +114,9 @@ defmodule ReportesCmWeb.Admin.DashboardLiveTest do
       assert has_element?(view, "#accompany", "Sur")
       assert has_element?(view, "#network-missing", "Este")
       assert has_element?(view, "#ask-assistant")
+      assert has_element?(view, "#network-trend circle", "")
+      assert has_element?(view, "#network-trend-table tr:nth-child(8)")
+      refute has_element?(view, "#network-trend-table tr:nth-child(13)")
       refute has_element?(view, "#setup-warning")
     end
 

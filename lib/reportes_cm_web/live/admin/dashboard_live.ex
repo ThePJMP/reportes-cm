@@ -25,6 +25,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
        net: net,
        missing: missing,
        ov: if(!net.sin_datos, do: Overview.build(net, missing)),
+       trend: if(!net.sin_datos, do: trend(socket.assigns.current_user)),
        no_totals?: no_totals?(),
        history: SyncHistory.status()
      )}
@@ -43,6 +44,28 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
         Ash.read!(ReportesCm.Setup.Category, authorize?: false),
         &(&1.active and &1.metric in [:suma, :total])
       )
+  end
+
+  # Points of the 12-week line in a 600x120 box (y from the lowest to the highest total).
+  defp trend(user) do
+    t = Queries.network_trend(user)
+    totals = Enum.map(t.weeks, & &1.total)
+    {lo, hi} = Enum.min_max(totals)
+    span = max(hi - lo, 1)
+    step = 560 / max(length(t.weeks) - 1, 1)
+
+    points =
+      t.weeks
+      |> Enum.with_index()
+      |> Enum.map(fn {w, i} ->
+        Map.merge(w, %{
+          x: Float.round(20 + i * step, 1),
+          y: Float.round(100 - (w.total - lo) / span * 80, 1),
+          partial?: w.covered < t.campuses
+        })
+      end)
+
+    %{campuses: t.campuses, points: points, shown?: Enum.count(points, &(&1.covered > 0)) >= 2}
   end
 
   defp signed(n), do: "#{if n >= 0, do: "+"}#{Float.round(n * 1.0, 1)}"
@@ -169,6 +192,65 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
               total: @ov.headline.reported + @ov.headline.missing
             )}
           </p>
+        </div>
+      </section>
+
+      <section
+        :if={@trend && @trend.shown?}
+        id="network-trend"
+        class="overflow-hidden rounded-xl border border-base-300 bg-base-100"
+      >
+        <h2 class="border-b border-base-300 px-4 py-3 text-sm font-semibold">
+          {gettext("Last 12 weeks")}
+        </h2>
+        <div class="px-4 py-3">
+          <svg
+            viewBox="0 0 600 120"
+            class="w-full text-primary"
+            role="img"
+            aria-label={gettext("Network attendance over the last 12 weeks")}
+          >
+            <line x1="20" y1="100" x2="580" y2="100" class="stroke-base-300" stroke-width="1" />
+            <polyline
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+              points={Enum.map_join(@trend.points, " ", &"#{&1.x},#{&1.y}")}
+            />
+            <circle
+              :for={p <- @trend.points}
+              cx={p.x}
+              cy={p.y}
+              r="4"
+              stroke="currentColor"
+              stroke-width="2"
+              class={if(p.partial?, do: "fill-base-100", else: "fill-current")}
+            >
+              <title>
+                {gettext("Week of %{date}: %{total} people, %{n} of %{all} campuses",
+                  date: p.monday,
+                  total: p.total,
+                  n: p.covered,
+                  all: @trend.campuses
+                )}
+              </title>
+            </circle>
+          </svg>
+          <p class="mt-1 text-xs text-base-content/60">
+            {gettext(
+              "Always the same %{n} campuses that reported last week. Hollow dots: some of them did not report that week.",
+              n: @trend.campuses
+            )}
+          </p>
+          <table class="sr-only" id="network-trend-table">
+            <tr :for={p <- @trend.points}>
+              <th>{p.monday}</th>
+              <td>{p.total}</td>
+              <td>{p.covered}/{@trend.campuses}</td>
+            </tr>
+          </table>
         </div>
       </section>
 
