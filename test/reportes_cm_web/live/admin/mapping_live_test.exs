@@ -85,6 +85,35 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     refute has_element?(view, "#campus-aliases")
   end
 
+  test "campus list starts with the campuses that have names; the rest are found by search", %{
+    conn: conn
+  } do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    org = ReportesCm.SetupFixtures.organization!()
+
+    for {id, name, aliases} <- [{1, "GP 001 Norte", ["norte"]}, {2, "GP 002 Sur", []}] do
+      Setup.upsert_campus!(%{organization_id: org.id, cm_id: id, name: name}, authorize?: false)
+      c = Enum.find(Ash.read!(Campus, authorize?: false), &(&1.name == name))
+      Setup.map_campus!(c, %{aliases: aliases}, authorize?: false)
+    end
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/config")
+    assert has_element?(view, "#campus-aliases li", "GP 001 Norte")
+    refute has_element?(view, "#campus-aliases li", "GP 002 Sur")
+
+    view |> form("#campus-filter", %{q: "SUR"}) |> render_change()
+    assert has_element?(view, "#campus-aliases li", "GP 002 Sur")
+    refute has_element?(view, "#campus-aliases li", "GP 001 Norte")
+
+    view |> form("#campus-filter", %{q: "zzz"}) |> render_change()
+    assert has_element?(view, "#campus-none")
+
+    view |> form("#campus-filter", %{q: ""}) |> render_change()
+    view |> element("#campus-show-all") |> render_click()
+    assert has_element?(view, "#campus-aliases li", "GP 002 Sur")
+    assert has_element?(view, "#campus-aliases li", "GP 001 Norte")
+  end
+
   test "an alias already naming another campus is rejected", %{conn: conn} do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     org = ReportesCm.SetupFixtures.organization!()
@@ -97,6 +126,8 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
 
     centro = Enum.find(Ash.read!(Campus, authorize?: false), &(&1.name == "SG Centro"))
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/config")
+
+    view |> form("#campus-filter", %{q: "centro"}) |> render_change()
 
     view
     |> form("#add-name-campus-#{centro.id}", %{name: "sg oák"})
@@ -129,6 +160,7 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
 
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/config")
 
+    view |> form("#campus-filter", %{q: "oak"}) |> render_change()
     view |> form("#add-name-campus-#{campus.id}", %{name: " oak "}) |> render_submit()
     view |> form("#add-name-campus-#{campus.id}", %{name: "SG Oa"}) |> render_submit()
     assert [%{aliases: ["oak", "SG Oa"]}] = Ash.read!(Campus, authorize?: false)

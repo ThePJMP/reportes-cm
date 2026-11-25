@@ -25,7 +25,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    socket = load(socket)
+    socket = socket |> assign(q: "", show_all: false) |> load()
 
     # Leaders and Review only exist while WhatsApp is on.
     if socket.assigns.live_action in [:leaders, :review] and
@@ -47,6 +47,12 @@ defmodule ReportesCmWeb.Admin.MappingLive do
       name -> change_names(socket, kind, id, &Enum.uniq(&1 ++ [name]))
     end
   end
+
+  def handle_event("filter_campuses", %{"q" => q}, socket),
+    do: {:noreply, socket |> assign(:q, q) |> assign_visible()}
+
+  def handle_event("toggle_all", _, socket),
+    do: {:noreply, socket |> update(:show_all, &(not &1)) |> assign_visible()}
 
   def handle_event("remove_name", %{"kind" => kind, "id" => id, "name" => name}, socket),
     do: change_names(socket, kind, id, &List.delete(&1, name))
@@ -319,6 +325,32 @@ defmodule ReportesCmWeb.Admin.MappingLive do
     {:noreply, socket |> load() |> put_flash(:info, gettext("Saved"))}
   end
 
+  # Most campuses have no other names, so the list starts with those that do; the rest are found by searching.
+  @search_limit 12
+
+  defp assign_visible(socket) do
+    %{campuses: campuses, q: q, show_all: all?} = socket.assigns
+    needle = Resolver.normalize(q)
+
+    visible =
+      cond do
+        needle != "" ->
+          campuses
+          |> Enum.filter(fn c ->
+            Enum.any?([c.name | c.aliases], &String.contains?(Resolver.normalize(&1), needle))
+          end)
+          |> Enum.take(@search_limit)
+
+        all? ->
+          campuses
+
+        true ->
+          Enum.filter(campuses, &(&1.aliases != []))
+      end
+
+    assign(socket, :visible_campuses, visible)
+  end
+
   defp suggestion(socket, id),
     do: Enum.find(socket.assigns.synonyms ++ socket.assigns.campus_synonyms, &(&1.id == id))
 
@@ -401,6 +433,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
       pending_groups: unresolved_groups(pending, campuses),
       pending_roles: unresolved_roles(pending, roles)
     )
+    |> assign_visible()
   end
 
   defp metric_options do
@@ -852,9 +885,44 @@ defmodule ReportesCmWeb.Admin.MappingLive do
               "Other names for each campus, comma-separated. Accents, spaces and case don't matter."
             )}
           </p>
+          <form
+            id="campus-filter"
+            phx-change="filter_campuses"
+            phx-submit="filter_campuses"
+            class="flex items-center gap-2"
+          >
+            <label class="input input-sm flex-1">
+              <.icon name="hero-magnifying-glass" class="size-4 opacity-50" />
+              <input
+                type="search"
+                name="q"
+                value={@q}
+                autocomplete="off"
+                phx-debounce="200"
+                placeholder={gettext("Search a campus to add names…")}
+                aria-label={gettext("Search a campus")}
+                class="grow"
+              />
+            </label>
+            <button
+              id="campus-show-all"
+              type="button"
+              phx-click="toggle_all"
+              class="btn btn-sm btn-ghost"
+            >
+              {if @show_all,
+                do: gettext("Only with names"),
+                else: gettext("Show all %{n}", n: length(@campuses))}
+            </button>
+          </form>
+          <p :if={@visible_campuses == []} id="campus-none" class="py-4 text-sm text-base-content/60">
+            {if @q == "",
+              do: gettext("No campus has other names yet. Search one to add."),
+              else: gettext("No campus matches «%{q}».", q: @q)}
+          </p>
           <ul class="grid gap-x-8 lg:grid-cols-2">
             <li
-              :for={c <- @campuses}
+              :for={c <- @visible_campuses}
               id={"campus-#{c.id}"}
               class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-base-300 py-1.5"
             >
