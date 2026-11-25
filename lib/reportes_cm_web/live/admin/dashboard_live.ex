@@ -85,14 +85,14 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
     >
       <section id="network" class="overflow-hidden rounded-xl border border-base-300 bg-base-100">
         <h2 class="border-b border-base-300 px-4 py-3 text-sm font-semibold">
-          {gettext("Last week in Church Metrics")}
+          {gettext("Network, last complete week")}
         </h2>
         <p :if={@net.sin_datos} id="network-empty" class="px-4 py-6 text-sm text-base-content/60">
           {gettext("No data for this week yet. It syncs from Church Metrics every day.")}
         </p>
         <div :if={!@net.sin_datos} class="space-y-2 px-4 py-4 text-sm">
           <p id="network-captured">
-            {gettext("%{n} of %{total} campuses reported",
+            {gettext("Campuses with numbers: %{n} of %{total}",
               n: length(@net.captured),
               total: length(@net.captured) + length(@missing)
             )}

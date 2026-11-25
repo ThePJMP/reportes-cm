@@ -1627,16 +1627,6 @@ msgstr ""
 msgid "Optional — connect"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:95
-#, elixir-autogen, elixir-format
-msgid "%{n} of %{total} campuses reported"
-msgstr ""
-
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:88
-#, elixir-autogen, elixir-format
-msgid "Last week in Church Metrics"
-msgstr ""
-
 #: lib/reportes_cm_web/live/admin/dashboard_live.ex:107
 #, elixir-autogen, elixir-format
 msgid "Missing"
@@ -1655,4 +1645,14 @@ msgstr ""
 #: lib/reportes_cm_web/live/admin/dashboard_live.ex:103
 #, elixir-autogen, elixir-format
 msgid "previous week"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:95
+#, elixir-autogen, elixir-format
+msgid "Campuses with numbers: %{n} of %{total}"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:88
+#, elixir-autogen, elixir-format
+msgid "Network, last complete week"
 msgstr ""
