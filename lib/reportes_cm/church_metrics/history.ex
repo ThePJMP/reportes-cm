@@ -16,14 +16,17 @@ defmodule ReportesCm.ChurchMetrics.History do
   @doc "CM `week_reference` that contains `date`."
   def week_reference(%Date{} = date), do: @epoch_week + div(Date.diff(date, @epoch_date), 7)
 
-  # Earlier history is irrelevant: only import from this date on.
-  @since ~D[2026-06-07]
+  @history_weeks 26
+
+  @doc "Start of a full sync: the last #{@history_weeks} weeks."
+  def default_since(today \\ Date.utc_today()), do: Date.add(today, -7 * @history_weeks)
 
   @doc "Start for a short sync: the last 4 weeks (what changes after a report)."
   def recent, do: Date.add(Date.utc_today(), -28)
 
   @doc "Fetches and stores records from `since` until today. `{:ok, n_records}`."
-  def sync(org, since \\ @since, today \\ Date.utc_today()) do
+  def sync(org, since \\ nil, today \\ Date.utc_today()) do
+    since = since || default_since(today)
     org = Ash.load!(org, [:cm_api_key], authorize?: false)
     creds = %{email: org.cm_email, api_key: org.cm_api_key}
 

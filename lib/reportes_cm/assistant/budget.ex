@@ -2,13 +2,18 @@ defmodule ReportesCm.Assistant.Budget do
   @moduledoc """
   Assistant usage limits. Config in `config :reportes_cm, #{inspect(__MODULE__)}`:
   `user_daily_questions` (30), `iteration_cap` (4), `question_input_tokens` (40_000) and
-  `global_monthly_tokens` (no default: without it the assistant is off).
+  `global_monthly_tokens` (1_000_000; the admin can change it in Settings).
   """
   require Ash.Query
 
   alias ReportesCm.Assistant.Usage
 
-  @defaults [user_daily_questions: 30, iteration_cap: 4, question_input_tokens: 40_000]
+  @defaults [
+    user_daily_questions: 30,
+    iteration_cap: 4,
+    question_input_tokens: 40_000,
+    global_monthly_tokens: 1_000_000
+  ]
 
   def config(key), do: Keyword.get(config(), key)
 
@@ -32,12 +37,11 @@ defmodule ReportesCm.Assistant.Budget do
     end
   end
 
-  @doc "`:ok` o `{:error, :disabled | :user_daily | :global_monthly}`."
+  @doc "`:ok` o `{:error, :user_daily | :global_monthly}`."
   def check(user, today \\ Date.utc_today()) do
     month_start = Date.beginning_of_month(today)
 
     cond do
-      !config(:global_monthly_tokens) -> {:error, :disabled}
       tokens_since(month_start) >= config(:global_monthly_tokens) -> {:error, :global_monthly}
       questions_today(user, today) >= config(:user_daily_questions) -> {:error, :user_daily}
       true -> :ok

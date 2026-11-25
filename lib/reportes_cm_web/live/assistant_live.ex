@@ -84,9 +84,6 @@ defmodule ReportesCmWeb.AssistantLive do
   defp error_text(:user_daily),
     do: gettext("You've reached today's question limit. Come back tomorrow.")
 
-  defp error_text(:disabled),
-    do: gettext("The assistant is turned off. An administrator can enable it in Settings.")
-
   defp error_text(:global_monthly),
     do: gettext("The assistant has reached its monthly usage limit.")
 

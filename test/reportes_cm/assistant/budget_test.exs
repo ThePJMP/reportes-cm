@@ -41,8 +41,9 @@ defmodule ReportesCm.Assistant.BudgetTest do
     assert Budget.check(u, ~D[2026-12-01]) == :ok
   end
 
-  test "without a configured monthly pool the assistant is off", %{user: u} do
+  test "without configuration the monthly pool defaults to 1M tokens", %{user: u} do
     Application.put_env(:reportes_cm, Budget, [])
-    assert Budget.check(u, @today) == {:error, :disabled}
+    assert Budget.config(:global_monthly_tokens) == 1_000_000
+    assert Budget.check(u, @today) == :ok
   end
 end
