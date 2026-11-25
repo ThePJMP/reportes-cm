@@ -12,7 +12,14 @@ defmodule ReportesCm.Setup.Leader do
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer]
 
-  @lists [:chat_ids, :phones, :campus_ids, :requested_campus_ids]
+  @lists [
+    :chat_ids,
+    :phones,
+    :campus_ids,
+    :requested_campus_ids,
+    :last_event_action,
+    :last_event_at
+  ]
 
   postgres do
     table "leaders"
@@ -104,12 +111,23 @@ defmodule ReportesCm.Setup.Leader do
     belongs_to :organization, ReportesCm.Setup.Organization, allow_nil?: false
     has_many :identifiers, ReportesCm.Setup.LeaderIdentifier
     has_many :campus_links, ReportesCm.Setup.LeaderCampus
+    has_many :events, ReportesCm.Setup.LeaderEvent
   end
 
   # Lists read from `leader_identifiers` (chat ids as sent by WAHA, phones) and `leader_campuses`
   # (`campus_ids`: where the leader can report; `requested_campus_ids`: what they said on first
   # contact, which the admin confirms when authorizing).
   aggregates do
+    first :last_event_action, :events, :action do
+      sort inserted_at: :desc
+      public? true
+    end
+
+    first :last_event_at, :events, :inserted_at do
+      sort inserted_at: :desc
+      public? true
+    end
+
     list :chat_ids, :identifiers, :value do
       filter expr(kind == :chat)
       sort inserted_at: :asc
