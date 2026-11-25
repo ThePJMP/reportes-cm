@@ -83,6 +83,42 @@ defmodule ReportesCm.Assistant.InsightsReportsTest do
     refute Enum.any?(reports, &(&1.text =~ "conjunto"))
   end
 
+  defp note!(org, cm_id, campus, text, days_ago \\ 1) do
+    Ash.create!(
+      ReportesCm.Reports.CmNote,
+      %{
+        organization_id: org.id,
+        cm_id: cm_id,
+        campus_cm_id: campus,
+        service_at:
+          DateTime.utc_now() |> DateTime.add(-days_ago, :day) |> DateTime.truncate(:second),
+        text: text
+      },
+      authorize?: false
+    )
+  end
+
+  test "CM notes show up as leader text, without a leader name, once", %{pastor: pastor, org: org} do
+    note!(org, 100, 1, "Visited a family in the hospital")
+    note!(org, 101, 2, "Sur only note")
+    # A note that already contains a stored report's text is the same words, not a second item.
+    note!(org, 102, 1, "Buen servicio, 12 personas")
+
+    assert {:ok, %{reports: reports}} = Assistant.recent_reports("Norte", 10, actor: pastor)
+    texts = Enum.map(reports, & &1.text)
+    assert "Visited a family in the hospital" in texts
+    refute "Sur only note" in texts
+    assert Enum.count(texts, &(&1 =~ "Buen servicio")) == 1
+    note = Enum.find(reports, &(&1.text =~ "hospital"))
+    assert note.leader_name == nil and note.kind == "texto_de_terceros"
+  end
+
+  test "old CM notes are outside the window", %{pastor: pastor, org: org} do
+    note!(org, 103, 1, "Ancient note", 200)
+    assert {:ok, %{reports: reports}} = Assistant.recent_reports("Norte", 10, actor: pastor)
+    refute Enum.any?(reports, &(&1.text =~ "Ancient"))
+  end
+
   test "a foreign campus is not found for a pastor", %{pastor: pastor} do
     assert {:error, e} = Assistant.recent_reports("Sur", 10, actor: pastor)
     assert Exception.message(e) =~ "no encontrado o sin acceso"

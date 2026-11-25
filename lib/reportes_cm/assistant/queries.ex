@@ -7,7 +7,7 @@ defmodule ReportesCm.Assistant.Queries do
 
   alias ReportesCm.{Metrics, Reports.CmRecord}
   alias ReportesCm.Assistant.Scope
-  alias ReportesCm.Reports.{Learning, Report}
+  alias ReportesCm.Reports.{CmNote, Learning, Report}
   alias ReportesCm.Setup.{Campus, Category, Leader, Organization}
 
   @window_weeks 40
@@ -115,20 +115,39 @@ defmodule ReportesCm.Assistant.Queries do
 
       names = leader_names(Enum.map(reports, & &1.chat_id))
 
+      from_reports =
+        for r <- reports,
+            do: %{
+              received_at: r.received_at,
+              leader_name: names[r.chat_id],
+              text: r.text,
+              kind: "texto_de_terceros"
+            }
+
       {:ok,
        %{
          campus: ctx.names[id],
          reports:
-           for r <- reports do
-             %{
-               received_at: r.received_at,
-               leader_name: names[r.chat_id],
-               text: r.text,
-               kind: "texto_de_terceros"
-             }
-           end
+           (from_reports ++ cm_notes(ctx.org.id, id, since, from_reports))
+           |> Enum.sort_by(& &1.received_at, {:desc, DateTime})
+           |> Enum.take(min(limit, @max_reports))
        }}
     end
+  end
+
+  # Notes typed in CM (or published from here). One that repeats a stored report's words is skipped.
+  defp cm_notes(org_id, campus_id, since, reports) do
+    texts = Enum.map(reports, &String.trim(&1.text))
+
+    CmNote
+    |> Ash.Query.filter(
+      organization_id == ^org_id and campus_cm_id == ^campus_id and service_at >= ^since
+    )
+    |> Ash.read!(authorize?: false)
+    |> Enum.reject(fn n -> Enum.any?(texts, &(&1 != "" and String.contains?(n.text, &1))) end)
+    |> Enum.map(
+      &%{received_at: &1.service_at, leader_name: nil, text: &1.text, kind: "texto_de_terceros"}
+    )
   end
 
   defp hidden_campus_ids(ctx), do: ctx.all_ids -- Map.keys(ctx.names)

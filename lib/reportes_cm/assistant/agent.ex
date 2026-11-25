@@ -37,15 +37,7 @@ defmodule ReportesCm.Assistant.Agent do
     end
   end
 
-  # Without WhatsApp and without any stored report there are no report texts to read.
-  defp tools do
-    org = ReportesCm.Setup.Organization |> Ash.read!(authorize?: false) |> List.first()
-
-    if ReportesCm.Setup.Organization.whatsapp?(org) or
-         Ash.exists?(ReportesCm.Reports.Report, authorize?: false),
-       do: @tools,
-       else: @tools -- [:recent_reports]
-  end
+  defp tools, do: @tools
 
   # En test se reemplaza por uno que falla: ningún test debe llegar al modelo real sin pedirlo.
   defp default_runner,
