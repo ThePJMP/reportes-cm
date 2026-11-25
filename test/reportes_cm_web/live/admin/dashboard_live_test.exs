@@ -129,4 +129,30 @@ defmodule ReportesCmWeb.Admin.DashboardLiveTest do
       assert has_element?(view, "#setup-warning")
     end
   end
+
+  describe "history import failure" do
+    alias ReportesCm.Reports.Workers.SyncHistory
+
+    setup %{conn: conn} do
+      Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+      %{conn: log_in(conn, "admin@iglesia.mx")}
+    end
+
+    test "a discarded import shows the reason and can be retried", %{conn: conn} do
+      Oban.insert!(SyncHistory.new(%{}))
+      |> Ecto.Changeset.change(state: "discarded", errors: [%{"error" => "unauthorized"}])
+      |> ReportesCm.Repo.update!()
+
+      {:ok, view, _} = live(conn, "/admin")
+      assert has_element?(view, "#history-failed", "unauthorized")
+
+      view |> element("#retry-history") |> render_click()
+      refute has_element?(view, "#history-failed")
+    end
+
+    test "no failure, no warning", %{conn: conn} do
+      {:ok, view, _} = live(conn, "/admin")
+      refute has_element?(view, "#history-failed")
+    end
+  end
 end

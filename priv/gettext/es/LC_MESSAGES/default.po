@@ -11,37 +11,37 @@ msgstr ""
 "Language: es\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:88
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:96
 #, elixir-autogen, elixir-format
 msgid "%{n} d ago"
 msgstr "hace %{n} d"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:87
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:95
 #, elixir-autogen, elixir-format
 msgid "%{n} h ago"
 msgstr "hace %{n} h"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:229
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:252
 #, elixir-autogen, elixir-format
 msgid "%{n} leader(s) awaiting authorization"
 msgstr "%{n} líder(es) esperan autorización"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:86
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:94
 #, elixir-autogen, elixir-format
 msgid "%{n} min ago"
 msgstr "hace %{n} min"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:102
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:110
 #, elixir-autogen, elixir-format
 msgid "%{n} report(s) in the last 7 days"
 msgstr "%{n} reporte(s) en los últimos 7 días"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:242
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:265
 #, elixir-autogen, elixir-format
 msgid "%{n} report(s) to review"
 msgstr "%{n} reporte(s) por revisar"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:242
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:265
 #, elixir-autogen, elixir-format
 msgid "(%{n} failed)"
 msgstr "(%{n} con error)"
@@ -61,7 +61,7 @@ msgstr "Acciones"
 msgid "Administration"
 msgstr "Administración"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:255
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:278
 #, elixir-autogen, elixir-format
 msgid "All caught up."
 msgstr "Todo al día."
@@ -83,7 +83,7 @@ msgstr "Asistente"
 msgid "Attempting to reconnect"
 msgstr "Intentando reconectar"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:68
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:76
 #, elixir-autogen, elixir-format
 msgid "Awaiting confirmation"
 msgstr "Esperando confirmación"
@@ -99,7 +99,7 @@ msgstr "Configuración"
 msgid "Could not save: check the model"
 msgstr "No se pudo guardar: revisa el modelo"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:73
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:81
 #, elixir-autogen, elixir-format
 msgid "Failed"
 msgstr "Falló"
@@ -109,7 +109,7 @@ msgstr "Falló"
 msgid "I couldn't answer right now. Please try again in a moment."
 msgstr "No pude responder ahora. Intenta de nuevo en un momento."
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:72
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:80
 #, elixir-autogen, elixir-format
 msgid "Ignored"
 msgstr "Ignorado"
@@ -137,12 +137,12 @@ msgstr "Líderes"
 msgid "Model"
 msgstr "Modelo"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:218
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:241
 #, elixir-autogen, elixir-format
 msgid "Needs attention"
 msgstr "Necesita atención"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:71
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:79
 #, elixir-autogen, elixir-format
 msgid "Needs review"
 msgstr "Por revisar"
@@ -157,7 +157,7 @@ msgstr "Aún no hay llave configurada"
 msgid "No messages yet. Try: \"How are my campuses doing this week?\""
 msgstr "Aún no hay mensajes. Prueba: «¿Cómo van mis campus esta semana?»"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:269
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:292
 #, elixir-autogen, elixir-format
 msgid "No reports yet. When an authorized leader messages the bot, it will show up here."
 msgstr "Aún no llega ningún reporte. Cuando un líder autorizado le escriba al bot, aparecerá aquí."
@@ -169,27 +169,27 @@ msgid "Organization"
 msgstr "Organización"
 
 #: lib/reportes_cm_web/components/layouts.ex:44
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:99
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:107
 #, elixir-autogen, elixir-format
 msgid "Overview"
 msgstr "Resumen"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:70
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:78
 #, elixir-autogen, elixir-format
 msgid "Posted"
 msgstr "Registrado"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:69
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:77
 #, elixir-autogen, elixir-format
 msgid "Processed"
 msgstr "Procesado"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:66
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:74
 #, elixir-autogen, elixir-format
 msgid "Received"
 msgstr "Recibido"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:266
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:289
 #, elixir-autogen, elixir-format
 msgid "Recent reports"
 msgstr "Reportes recientes"
@@ -254,7 +254,7 @@ msgstr "Consultando…"
 msgid "Type your question"
 msgstr "Escribe tu pregunta"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:67
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:75
 #, elixir-autogen, elixir-format
 msgid "Unauthorized"
 msgstr "Sin autorizar"
@@ -274,7 +274,7 @@ msgstr "Llegaste al límite de preguntas de hoy. Vuelve mañana."
 msgid "close"
 msgstr "cerrar"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:85
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:93
 #, elixir-autogen, elixir-format
 msgid "now"
 msgstr "ahora"
@@ -1036,7 +1036,7 @@ msgid "Week"
 msgstr "Semana"
 
 #: lib/reportes_cm_web/live/admin/campuses_live.ex:417
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:103
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:111
 #, elixir-autogen, elixir-format
 msgid "Week of %{date}"
 msgstr "Semana del %{date}"
@@ -1507,17 +1507,17 @@ msgstr "Pregunta al asistente por las cifras de tus campus."
 msgid "Optional — connect"
 msgstr "Opcional — conectar"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:123
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:146
 #, elixir-autogen, elixir-format
 msgid "No data for this week yet. It syncs from Church Metrics every day."
 msgstr "Aún no hay datos de esta semana. Se sincroniza con Church Metrics todos los días."
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:144
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:167
 #, elixir-autogen, elixir-format
 msgid "Campuses with numbers: %{n} of %{total}"
 msgstr "Campus con cifras: %{n} de %{total}"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:120
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:143
 #, elixir-autogen, elixir-format
 msgid "Network, last complete week"
 msgstr "Red, última semana completa"
@@ -1593,11 +1593,13 @@ msgstr "Abrir el asistente"
 msgid "Past reports are importing in the background; the assistant may need a few minutes to see them."
 msgstr "Los reportes anteriores se están importando en segundo plano; el asistente puede tardar unos minutos en verlos."
 
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:133
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:794
 #, elixir-autogen, elixir-format
 msgid "Could not import past reports. It will retry tonight."
 msgstr "No se pudieron importar los reportes anteriores. Se reintentará esta noche."
 
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:137
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:797
 #, elixir-autogen, elixir-format
 msgid "Retry"
@@ -1618,62 +1620,62 @@ msgstr "Elige cómo suma cada una en el total de una reunión. Puedes cambiarlo 
 msgid "Which categories make up the total?"
 msgstr "¿Qué categorías forman el total?"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:199
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:222
 #, elixir-autogen, elixir-format
 msgid "%{n} campus(es) do not have enough weeks yet to judge a trend."
 msgstr "%{n} campus aún no tienen suficientes semanas para juzgar una tendencia."
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:138
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:161
 #, elixir-autogen, elixir-format
 msgid "%{pct}% vs the previous week"
 msgstr "%{pct}% frente a la semana anterior"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:184
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:207
 #, elixir-autogen, elixir-format
 msgid "%{pct}% vs their average"
 msgstr "%{pct}% frente a su promedio"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:165
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:188
 #, elixir-autogen, elixir-format
 msgid "+%{n} people"
 msgstr "+%{n} personas"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:113
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:121
 #, elixir-autogen, elixir-format
 msgid "Choose which categories make up the total to see attendance."
 msgstr "Elige qué categorías forman el total para ver la asistencia."
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:196
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:219
 #, elixir-autogen, elixir-format, fuzzy
 msgid "No report this week"
 msgstr "Sin reporte"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:177
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:200
 #, elixir-autogen, elixir-format
 msgid "To accompany"
 msgstr "Para acompañar"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:158
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:181
 #, elixir-autogen, elixir-format
 msgid "To celebrate"
 msgstr "Para celebrar"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:46
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:54
 #, elixir-autogen, elixir-format
 msgid "and %{n} more"
 msgstr "y %{n} más"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:140
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:163
 #, elixir-autogen, elixir-format
 msgid "campuses that reported both weeks: %{n}"
 msgstr "campuses que reportaron las dos semanas: %{n}"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:128
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:151
 #, elixir-autogen, elixir-format
 msgid "people"
 msgstr "personas"
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:208
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:231
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Ask the assistant a question"
 msgstr "Hazle una pregunta al asistente"
