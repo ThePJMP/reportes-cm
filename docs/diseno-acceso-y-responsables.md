@@ -49,12 +49,11 @@ Regla: dos roles solo existen si difieren en capacidad. Si `coordinator` y `view
 diferir, se unifica en uno (migración de datos: update de enum, sin cambio de columnas).
 
 ### 3.2 Alcance (un solo punto)
-`ReportesCm.Accounts.Scope.campus_ids(user)` → `:all | [campus_id]`. Todos los consumidores lo
-usan. Hoy devuelve `:all` para admin y `user.campus_ids` para el resto.
-- La política de `Campus` (expresión Ash) no puede llamar funciones: mientras `campus_ids` sea una
-  columna, sigue usando `actor(:campus_ids)`. Cuando lleguen los grupos, `campus_ids` efectivo se
-  vuelve un cálculo de `User` (unión de directos + grupos) y la política pasa a
-  `actor(:visible_campus_ids)`. Es un cambio en un lugar.
+El punto único es el atributo `User.campus_ids`. Consumidores actuales: `assistant/scope.ex`,
+`assistant/prompt.ex`, y las políticas de `Campus` y `Leader` (expresiones Ash, que no pueden
+llamar funciones). No se crea una función intermedia: no centralizaría las políticas. Cuando
+lleguen los grupos, `campus_ids` efectivo pasa a ser un cálculo de `User` (directos ∪ grupos) y
+los cuatro consumidores no cambian.
 
 ### 3.3 Grupos de campuses (futuro, no ahora)
 `CampusGroup(name)` + tabla de unión `campus_group_campuses`, y `User` con `group_ids`.
@@ -73,7 +72,6 @@ rompe el flujo de primer contacto. Una vinculación opcional `Leader.user_id` qu
 
 | Cambio | Archivos |
 |---|---|
-| Punto único de alcance | nuevo `accounts/scope.ex`; `assistant/scope.ex` y `assistant/prompt.ex` lo usan; `Scope` actual del asistente se queda con la parte cm_ids |
 | Responsables de campus | `campuses_live.ex` (carga y render de "Líderes", filtro `no_leader`) |
 | Rol sin función | `user.ex` (constraint del enum), `users_live.ex` (@roles), `accounts.ex:46`, gettext |
 | Pruebas | caracterización del alcance (admin/viewer/coordinator, inactivo, sin campuses) antes de cambiar |
@@ -86,7 +84,7 @@ Sin migraciones de esquema salvo, si se decide unificar roles, un `UPDATE users 
   pruebas de caracterización van primero, incluida la política de `Campus`).
 - Cambiar el significado de `no_leader` cambia lo que ve el admin en el filtro de campuses.
 
-## 6. Decisiones abiertas (usuario)
-1. ¿Qué distingue `coordinator` de `viewer`? Original: coordinator = asistente + grupo de campuses.
-   ¿Y viewer? Si no hay diferencia de capacidad, unificar.
-2. ¿Grupos ahora o después? Propuesta: después, con el punto único de alcance ya listo.
+## 6. Decisiones (resueltas)
+1. `coordinator` se une a `viewer` (migración `20261125030000`, reversible). Nuevo rol cuando haya
+   una capacidad distinta.
+2. Grupos de campuses: después.

@@ -42,6 +42,32 @@ defmodule ReportesCmWeb.Admin.CampusesLiveTest do
     assert has_element?(view, "#sync-campuses")
   end
 
+  test "without WhatsApp the responsible people are the users with the campus", %{conn: conn} do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+
+    org =
+      ReportesCm.SetupFixtures.organization!(%{
+        waha_url: nil,
+        waha_session: nil,
+        waha_api_key: nil,
+        waha_webhook_secret: nil,
+        report_chat_id: nil
+      })
+
+    covered = ReportesCm.SetupFixtures.campus!(org, %{cm_id: 1, name: "Norte"})
+    bare = ReportesCm.SetupFixtures.campus!(org, %{cm_id: 2, name: "Sur"})
+    Accounts.ensure_pastor!("pastor@iglesia.mx", "supersecreta1", [covered.id])
+
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/campuses")
+
+    assert has_element?(view, "#campus-users-#{covered.id}", "pastor@iglesia.mx")
+    refute has_element?(view, "#campus-users-#{bare.id}")
+
+    view |> form("#campus-filter", %{filter: "no_leader"}) |> render_change()
+    refute has_element?(view, "#campus-row-#{covered.id}")
+    assert has_element?(view, "#campus-row-#{bare.id}")
+  end
+
   test "an empty system explains where campuses come from", %{conn: conn} do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/campuses")
