@@ -11,6 +11,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   alias ReportesCm.Accounts
   alias ReportesCm.AI.Anthropic
   alias ReportesCm.ChurchMetrics.Sync
+  alias ReportesCm.Reports.Workers.SyncHistory
   alias ReportesCm.Setup.{Campus, Organization, Settings}
   alias ReportesCm.WhatsApp.Waha
 
@@ -42,11 +43,13 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
             Application.get_env(:reportes_cm, :public_url) || ReportesCmWeb.Endpoint.url()
           ),
         login: nil,
-        account_error: nil
+        account_error: nil,
+        history: :idle,
+        polling?: false
       )
 
     if socket.assigns.current_user do
-      socket = load(socket)
+      socket = socket |> load() |> watch_history()
       {:ok, assign(socket, :step, Enum.find([1, 3], 5, &(not socket.assigns.done[&1])))}
     else
       # Without a session we only get here if there is no admin yet: time to create the account.
@@ -148,14 +151,19 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     end
   end
 
+  def handle_event("retry_history", _, socket) do
+    Oban.insert!(SyncHistory.new(%{}))
+    {:noreply, watch_history(socket)}
+  end
+
   def handle_event("save_cm", %{"cm" => params}, socket) do
     attrs = params |> Map.take(~w(cm_email cm_api_key)) |> present() |> with_timezone(socket)
 
     with {:ok, org} <- save_org(socket.assigns.org, attrs),
          {:ok, counts} <- sync(org) do
       # The history is many requests: it runs in the background, not inside this step.
-      Oban.insert!(ReportesCm.Reports.Workers.SyncHistory.new(%{}))
-      {:noreply, socket |> load() |> assign(sync: counts, step: 2)}
+      Oban.insert!(SyncHistory.new(%{}))
+      {:noreply, socket |> load() |> watch_history() |> assign(sync: counts, step: 2)}
     else
       {:error, message} ->
         {:noreply, socket |> load() |> put_flash(:error, message)}
@@ -240,6 +248,23 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   end
 
   defp upsert(org, attrs), do: org |> Ash.Changeset.for_update(:update, attrs) |> Ash.update()
+
+  @impl true
+  def handle_info(:poll_history, socket),
+    do: {:noreply, socket |> assign(:polling?, false) |> watch_history()}
+
+  # Refreshes the import status and, while it runs, checks again every few seconds.
+  defp watch_history(socket) do
+    history = SyncHistory.status()
+    socket = assign(socket, :history, history)
+
+    if history == :importing and connected?(socket) and not socket.assigns.polling? do
+      Process.send_after(self(), :poll_history, 3_000)
+      assign(socket, :polling?, true)
+    else
+      socket
+    end
+  end
 
   defp load(socket) do
     org = Ash.read!(Organization) |> List.first()
@@ -696,11 +721,26 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         <% end %>
       </p>
     </div>
-    <p :if={@done[3]} id="history-note" class="mt-2 text-center text-xs text-base-content/50">
+    <p
+      :if={@history == :importing}
+      id="history-note"
+      class="mt-2 text-center text-xs text-base-content/50"
+    >
       {gettext(
         "Past reports are importing in the background; the assistant may need a few minutes to see them."
       )}
     </p>
+    <div
+      :if={match?({:failed, _}, @history)}
+      id="history-failed"
+      class="mt-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-center text-xs"
+    >
+      <p>{gettext("Could not import past reports. It will retry tonight.")}</p>
+      <p class="mt-1 text-base-content/60">{elem(@history, 1)}</p>
+      <button type="button" id="retry-history" phx-click="retry_history" class="btn btn-xs mt-2">
+        {gettext("Retry")}
+      </button>
+    </div>
     <.link
       id="open-assistant"
       navigate={~p"/assistant"}
