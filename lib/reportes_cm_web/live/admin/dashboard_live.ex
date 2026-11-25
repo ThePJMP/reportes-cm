@@ -1,15 +1,45 @@
 defmodule ReportesCmWeb.Admin.DashboardLive do
-  @moduledoc "Admin overview: what needs action and recent reports."
+  @moduledoc """
+  Admin overview. Always: last week's network status from the Church Metrics mirror.
+  With WhatsApp on, also what needs action and the recent bot reports.
+  """
   use ReportesCmWeb, :live_view
 
   on_mount {ReportesCmWeb.LiveUserAuth, :live_admin_required}
 
   alias ReportesCm.AdminSummary
+  alias ReportesCm.Assistant.Queries
 
   @impl true
   def mount(_params, _session, socket) do
     %{week: week, recent: recent} = AdminSummary.activity()
-    {:ok, assign(socket, week: week, recent: recent, counts: socket.assigns.nav_counts)}
+    {net, missing} = network(socket.assigns.current_user)
+
+    {:ok,
+     assign(socket,
+       week: week,
+       recent: recent,
+       counts: socket.assigns.nav_counts,
+       net: net,
+       missing: missing
+     )}
+  end
+
+  # Before the wizard creates the organization there is nothing to read (the queries need it).
+  defp network(user) do
+    if Ash.count!(ReportesCm.Setup.Organization, authorize?: false) == 0 do
+      {%{
+         monday: Date.utc_today(),
+         sin_datos: true,
+         captured: [],
+         totals: %{},
+         previous_total: nil
+       }, []}
+    else
+      {:ok, net} = Queries.network_status(user, nil)
+      {:ok, missing} = Queries.missing_reports(user, nil)
+      {net, missing.campuses}
+    end
   end
 
   @statuses %{
@@ -47,9 +77,43 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
       active={:dashboard}
       counts={@counts}
       title={gettext("Overview")}
-      subtitle={gettext("%{n} report(s) in the last 7 days", n: @week)}
+      subtitle={
+        if @counts.whatsapp,
+          do: gettext("%{n} report(s) in the last 7 days", n: @week),
+          else: gettext("Week of %{date}", date: @net.monday)
+      }
     >
-      <section id="attention" class="overflow-hidden rounded-xl border border-base-300 bg-base-100">
+      <section id="network" class="overflow-hidden rounded-xl border border-base-300 bg-base-100">
+        <h2 class="border-b border-base-300 px-4 py-3 text-sm font-semibold">
+          {gettext("Last week in Church Metrics")}
+        </h2>
+        <p :if={@net.sin_datos} id="network-empty" class="px-4 py-6 text-sm text-base-content/60">
+          {gettext("No data for this week yet. It syncs from Church Metrics every day.")}
+        </p>
+        <div :if={!@net.sin_datos} class="space-y-2 px-4 py-4 text-sm">
+          <p id="network-captured">
+            {gettext("%{n} of %{total} campuses reported",
+              n: length(@net.captured),
+              total: length(@net.captured) + length(@missing)
+            )}
+          </p>
+          <p :if={@net.totals[:asistencia]} id="network-total">
+            {gettext("Total attendance")}: <strong>{@net.totals[:asistencia]}</strong>
+            <span :if={@net.previous_total} class="text-base-content/60">
+              ({gettext("previous week")}: {@net.previous_total})
+            </span>
+          </p>
+          <p :if={@missing != []} id="network-missing" class="text-base-content/70">
+            {gettext("Missing")}: {Enum.join(@missing, ", ")}
+          </p>
+        </div>
+      </section>
+
+      <section
+        :if={@counts.whatsapp}
+        id="attention"
+        class="overflow-hidden rounded-xl border border-base-300 bg-base-100"
+      >
         <h2 class="border-b border-base-300 px-4 py-3 text-sm font-semibold">
           {gettext("Needs attention")}
         </h2>
@@ -93,7 +157,11 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
         </ul>
       </section>
 
-      <section id="recent" class="overflow-hidden rounded-xl border border-base-300 bg-base-100">
+      <section
+        :if={@counts.whatsapp}
+        id="recent"
+        class="overflow-hidden rounded-xl border border-base-300 bg-base-100"
+      >
         <h2 class="border-b border-base-300 px-4 py-3 text-sm font-semibold">
           {gettext("Recent reports")}
         </h2>
