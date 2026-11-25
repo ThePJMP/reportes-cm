@@ -1,8 +1,9 @@
 defmodule ReportesCm.Setup.SynonymSuggestion do
   @moduledoc """
-  How a leader wrote a role the parser did not know and Claude resolved
-  ("liderer" → líder). It stays pending until the admin approves it (it becomes a
-  synonym of the role) or discards it. `count` = how many times it was seen.
+  A name the system did not know: how a leader wrote a role the parser missed and
+  Claude resolved ("liderer" → líder), or a category someone asked the assistant
+  about and it could not match (`category_key` nil). It stays pending until the admin
+  approves it (it becomes a synonym of a category) or discards it. `count` = times seen.
   """
   use Ash.Resource,
     otp_app: :reportes_cm,
@@ -34,7 +35,9 @@ defmodule ReportesCm.Setup.SynonymSuggestion do
 
   attributes do
     uuid_primary_key :id
-    attribute :category_key, :string, allow_nil?: false, public?: true
+
+    # nil: the assistant heard a name it could not place; the admin picks the category when approving.
+    attribute :category_key, :string, public?: true
     attribute :text, :string, allow_nil?: false, public?: true
     attribute :count, :integer, allow_nil?: false, default: 1, public?: true
 
@@ -52,6 +55,6 @@ defmodule ReportesCm.Setup.SynonymSuggestion do
   end
 
   identities do
-    identity :unique_suggestion, [:organization_id, :category_key, :text]
+    identity :unique_suggestion, [:organization_id, :category_key, :text], nils_distinct?: false
   end
 end

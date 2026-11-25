@@ -7,16 +7,15 @@ defmodule ReportesCm.AdminSummary do
   alias ReportesCm.Setup.{Leader, SynonymSuggestion}
 
   @doc """
-  Menu data: leaders to authorize, reports to review (review + failed), suggested synonyms
+  Menu data: leaders to authorize, reports to review (review + failed), suggested names (`names`)
   and whether WhatsApp is on (without it the Leaders and Review entries are hidden).
   """
   def counts do
     %{
       whatsapp: ReportesCm.Setup.Organization.whatsapp?(org()),
       leaders: count(Leader |> Ash.Query.filter(status == :pending)),
-      review:
-        count(Report |> Ash.Query.filter(status in [:needs_review, :failed])) +
-          count(SynonymSuggestion |> Ash.Query.filter(status == :pending)),
+      review: count(Report |> Ash.Query.filter(status in [:needs_review, :failed])),
+      names: count(SynonymSuggestion |> Ash.Query.filter(status == :pending)),
       failed: count(Report |> Ash.Query.filter(status == :failed))
     }
   end

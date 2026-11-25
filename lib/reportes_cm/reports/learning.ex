@@ -32,11 +32,27 @@ defmodule ReportesCm.Reports.Learning do
     length(pairs)
   end
 
+  @doc """
+  A category name someone asked the assistant about and it could not match. Only the
+  term is kept (never the question); the admin chooses the category when approving.
+  """
+  def unrecognized(org, text) when is_binary(text) do
+    text = text |> String.trim() |> String.downcase()
+    if text != "" and String.length(text) <= @max_length, do: record(org, {nil, text})
+    :ok
+  end
+
   defp record(org, {key, text}) do
-    existing =
+    query =
       SynonymSuggestion
-      |> Ash.Query.filter(organization_id == ^org.id and category_key == ^key and text == ^text)
-      |> Ash.read_one!(authorize?: false)
+      |> Ash.Query.filter(organization_id == ^org.id and text == ^text)
+
+    query =
+      if key,
+        do: Ash.Query.filter(query, category_key == ^key),
+        else: Ash.Query.filter(query, is_nil(category_key))
+
+    existing = Ash.read_one!(query, authorize?: false)
 
     case existing do
       nil ->
