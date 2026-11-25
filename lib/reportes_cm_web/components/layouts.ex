@@ -48,6 +48,9 @@ defmodule ReportesCmWeb.Layouts do
     users: {gettext_noop("Users"), "/admin/users", "hero-users", nil}
   ]
 
+  # Entries that only make sense with WhatsApp (see `AdminSummary.counts/0`).
+  @whatsapp_only ~w(leaders review)a
+
   # Pages grouped under the single "Configuration" menu entry, shown as tabs.
   @config_tabs [
     config: {gettext_noop("Report names"), "/admin/config"},
@@ -64,8 +67,16 @@ defmodule ReportesCmWeb.Layouts do
       assign(assigns, :config_tabs, @config_tabs)
       |> assign(:in_config?, Keyword.has_key?(@config_tabs, assigns.active))
 
-    assigns =
-      assign(assigns, :nav, if(assigns.admin, do: @nav ++ @assistant_nav, else: @assistant_nav))
+    whatsapp? = assigns.counts[:whatsapp] == true
+
+    nav =
+      if assigns.admin,
+        do:
+          Enum.reject(@nav, fn {key, _} -> key in @whatsapp_only and not whatsapp? end) ++
+            @assistant_nav,
+        else: @assistant_nav
+
+    assigns = assign(assigns, :nav, nav)
 
     ~H"""
     <div class="min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">

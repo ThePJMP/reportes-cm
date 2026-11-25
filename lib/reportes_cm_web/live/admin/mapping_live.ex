@@ -24,7 +24,15 @@ defmodule ReportesCmWeb.Admin.MappingLive do
   }
 
   @impl true
-  def mount(_params, _session, socket), do: {:ok, load(socket)}
+  def mount(_params, _session, socket) do
+    socket = load(socket)
+
+    # Leaders and Review only exist while WhatsApp is on.
+    if socket.assigns.live_action in [:leaders, :review] and
+         not socket.assigns.nav_counts.whatsapp,
+       do: {:ok, push_navigate(socket, to: ~p"/admin")},
+       else: {:ok, socket}
+  end
 
   @impl true
   def handle_event("save_aliases", %{"campus" => %{"id" => id, "aliases" => text}}, socket) do

@@ -6,9 +6,13 @@ defmodule ReportesCm.AdminSummary do
   alias ReportesCm.Reports.Report
   alias ReportesCm.Setup.{Leader, SynonymSuggestion}
 
-  @doc "Menu counters: leaders to authorize, reports to review (review + failed) and suggested synonyms."
+  @doc """
+  Menu data: leaders to authorize, reports to review (review + failed), suggested synonyms
+  and whether WhatsApp is on (without it the Leaders and Review entries are hidden).
+  """
   def counts do
     %{
+      whatsapp: ReportesCm.Setup.Organization.whatsapp?(org()),
       leaders: count(Leader |> Ash.Query.filter(status == :pending)),
       review:
         count(Report |> Ash.Query.filter(status in [:needs_review, :failed])) +
@@ -41,6 +45,8 @@ defmodule ReportesCm.AdminSummary do
       recent: Enum.map(recent, &{&1, names[&1.chat_id]})
     }
   end
+
+  defp org, do: ReportesCm.Setup.Organization |> Ash.read!(authorize?: false) |> List.first()
 
   defp count(query), do: Ash.count!(query, authorize?: false)
 end

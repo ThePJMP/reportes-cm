@@ -366,8 +366,25 @@ defmodule ReportesCmWeb.Admin.MappingLiveTest do
     assert_enqueued(worker: ReportesCm.Reports.Workers.ParseReport, args: %{report_id: held.id})
   end
 
+  test "without WhatsApp, Leaders and Review are hidden and redirect to the overview", %{
+    conn: conn
+  } do
+    Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/config")
+
+    refute has_element?(view, "#nav-leaders")
+    refute has_element?(view, "#nav-review")
+    assert has_element?(view, "#nav-campuses")
+
+    for path <- ["/admin/leaders", "/admin/review"] do
+      assert {:error, {:live_redirect, %{to: "/admin"}}} =
+               live(log_in(conn, "admin@iglesia.mx"), path)
+    end
+  end
+
   test "the nav links every admin section and highlights the current one", %{conn: conn} do
     Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    ReportesCm.SetupFixtures.organization!()
     {:ok, view, _} = live(log_in(conn, "admin@iglesia.mx"), "/admin/review")
 
     for key <- ~w(leaders campuses review config) do
