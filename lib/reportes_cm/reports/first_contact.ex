@@ -23,7 +23,7 @@ defmodule ReportesCm.Reports.FirstContact do
       campuses = campuses_in(org, message.text)
 
       with {:ok, _} <- Reports.hold_message(org, message) do
-        leader = leader |> load_asked() |> remember(campuses) |> load_asked()
+        leader = remember(leader, campuses)
         Lang.run(org, fn -> reply(org, leader, message, campuses) end)
       end
     end
@@ -54,15 +54,12 @@ defmodule ReportesCm.Reports.FirstContact do
       |> Ash.Query.filter(organization_id == ^org.id and active == true)
       |> Ash.read!(authorize?: false)
 
-  defp load_asked(leader),
-    do: Ash.load!(leader, [:asked_campus_ids], authorize?: false)
-
   defp remember(leader, []), do: leader
 
   defp remember(leader, campuses) do
     ids = Enum.map(campuses, & &1.id)
 
-    if Enum.sort(ids) == Enum.sort(leader.asked_campus_ids),
+    if Enum.sort(ids) == Enum.sort(leader.requested_campus_ids),
       do: leader,
       else:
         Setup.request_leader_campuses!(leader, %{requested_campus_ids: ids}, authorize?: false)
@@ -83,7 +80,7 @@ defmodule ReportesCm.Reports.FirstContact do
   end
 
   # Already gave their group before: nothing is repeated.
-  defp reply(_org, %{asked_campus_ids: [_ | _]}, _message, []), do: :ok
+  defp reply(_org, %{requested_campus_ids: [_ | _]}, _message, []), do: :ok
 
   defp reply(org, _leader, message, []) do
     say(

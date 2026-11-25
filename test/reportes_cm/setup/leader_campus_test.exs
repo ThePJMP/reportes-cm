@@ -1,5 +1,5 @@
 defmodule ReportesCm.Setup.LeaderCampusTest do
-  @moduledoc "`leader_campuses` mirrors the leader's campus arrays and cascades with their FKs."
+  @moduledoc "`leader_campuses` holds the leader campuses and cascades with its FKs."
   use ReportesCm.DataCase, async: true
 
   import ReportesCm.SetupFixtures
