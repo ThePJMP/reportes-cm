@@ -74,5 +74,6 @@ defmodule ReportesCm.Setup.Leader do
 
   relationships do
     belongs_to :organization, ReportesCm.Setup.Organization, allow_nil?: false
+    has_many :identifiers, ReportesCm.Setup.LeaderIdentifier
   end
 end

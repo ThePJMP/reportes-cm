@@ -8,19 +8,17 @@ defmodule ReportesCm.Setup.Leaders do
   alias ReportesCm.Setup
   alias ReportesCm.Setup.Leader
 
-  def find_by_chat(org_id, chat_id) do
-    Leader
-    |> Ash.Query.filter(organization_id == ^org_id and fragment("? = ANY(?)", ^chat_id, chat_ids))
-    |> Ash.read_one!(authorize?: false)
-  end
+  def find_by_chat(org_id, chat_id), do: find(org_id, :chat, chat_id)
 
   def find_by_phone(_org_id, nil), do: nil
+  def find_by_phone(org_id, phone), do: find(org_id, :phone, phone)
 
-  def find_by_phone(org_id, phone) do
+  # The unique index on (org, kind, value) guarantees at most one leader.
+  defp find(org_id, kind, value) do
     Leader
-    |> Ash.Query.filter(organization_id == ^org_id and fragment("? = ANY(?)", ^phone, phones))
-    |> Ash.Query.sort(inserted_at: :asc)
-    |> Ash.Query.limit(1)
+    |> Ash.Query.filter(
+      organization_id == ^org_id and exists(identifiers, kind == ^kind and value == ^value)
+    )
     |> Ash.read_one!(authorize?: false)
   end
 
