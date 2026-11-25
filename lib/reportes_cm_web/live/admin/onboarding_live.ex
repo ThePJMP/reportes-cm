@@ -694,9 +694,22 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         <% end %>
       </p>
     </div>
-    <ul id="summary" class="my-6 divide-y divide-base-300 rounded-xl border border-base-300">
+    <.link
+      id="open-assistant"
+      navigate={~p"/assistant"}
+      class="btn btn-primary mt-6 w-full"
+    >
+      {gettext("Open the assistant")}
+    </.link>
+    <%!-- Only what is still missing: finished steps are already shown in the stepper. --%>
+    <ul
+      :if={Enum.any?(@steps, fn {n, _, _} -> n != 0 and not @done[n] end)}
+      id="summary"
+      class="mt-4 divide-y divide-base-300 rounded-xl border border-base-300"
+    >
       <li
         :for={{n, label, _} <- Enum.slice(@steps, 1, 3)}
+        :if={not @done[n]}
         class="flex items-center justify-between px-4 py-3 text-sm"
       >
         <span>{Gettext.gettext(ReportesCmWeb.Gettext, label)}</span>
@@ -731,7 +744,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         </button>
       </li>
     </ul>
-    <.link navigate={~p"/admin/organization"} class="btn btn-soft w-full">
+    <.link navigate={~p"/admin/organization"} class="btn btn-ghost mt-2 w-full">
       {gettext("Advanced settings")}
     </.link>
     """

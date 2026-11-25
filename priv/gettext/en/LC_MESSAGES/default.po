@@ -1062,7 +1062,7 @@ msgstr ""
 msgid "Account"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:735
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:748
 #, elixir-autogen, elixir-format
 msgid "Advanced settings"
 msgstr ""
@@ -1079,7 +1079,7 @@ msgstr ""
 msgid "Already configured — leave blank to keep"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:759
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:772
 #, elixir-autogen, elixir-format
 msgid "Back"
 msgstr ""
@@ -1157,7 +1157,7 @@ msgid "Create your administrator account"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:25
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:727
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:740
 #, elixir-autogen, elixir-format
 msgid "Done"
 msgstr ""
@@ -1179,7 +1179,7 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:729
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:742
 #, elixir-autogen, elixir-format
 msgid "Pending — complete"
 msgstr ""
@@ -1205,7 +1205,7 @@ msgstr ""
 msgid "Save and sync"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:766
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:779
 #, elixir-autogen, elixir-format
 msgid "Saving…"
 msgstr ""
@@ -1502,7 +1502,7 @@ msgstr ""
 msgid "Ask the assistant about your campuses' numbers."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/onboarding_live.ex:728
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:741
 #, elixir-autogen, elixir-format
 msgid "Optional — connect"
 msgstr ""
@@ -1596,4 +1596,9 @@ msgstr ""
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:526
 #, elixir-autogen, elixir-format
 msgid "Use the assistant with Church Metrics data."
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/onboarding_live.ex:702
+#, elixir-autogen, elixir-format
+msgid "Open the assistant"
 msgstr ""
