@@ -47,10 +47,6 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
     assert has_element?(view, "#summary li", "Optional")
     refute has_element?(view, "#summary li", "Pending")
 
-    # The webhook is unreachable without WhatsApp: it lands on the WhatsApp step.
-    view |> element("#step-4") |> render_click()
-    assert has_element?(view, "#panel-2")
-
     # WhatsApp comes after Church Metrics, and can be skipped straight to Done.
     ids =
       view
@@ -59,8 +55,9 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
       |> LazyHTML.query("[id^=step-]")
       |> Enum.map(&LazyHTML.attribute(&1, "id"))
 
-    assert List.flatten(ids) == ["step-0", "step-1", "step-3", "step-2", "step-4", "step-5"]
+    assert List.flatten(ids) == ["step-0", "step-1", "step-3", "step-2", "step-5"]
     # Without WhatsApp configured the step is a choice; the form appears only on request.
+    view |> element("#step-2") |> render_click()
     refute has_element?(view, "#waha-form")
     view |> element("#skip-optional") |> render_click()
     assert has_element?(view, "#panel-5")
@@ -70,7 +67,7 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
     assert has_element?(view, "#waha-form")
   end
 
-  test "everything configured: the wizard opens at Done and the summary lists 4 steps", %{
+  test "everything configured: the wizard opens at Done and the summary lists 3 steps", %{
     conn: conn
   } do
     org = SetupFixtures.organization!()
@@ -80,6 +77,5 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
 
     assert has_element?(view, "#panel-5")
     assert has_element?(view, "#summary li", "WhatsApp")
-    assert has_element?(view, "#summary li", "Webhook")
   end
 end
