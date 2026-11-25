@@ -14,6 +14,9 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   alias ReportesCm.Setup.{Campus, Organization, Settings}
   alias ReportesCm.WhatsApp.Waha
 
+  # WhatsApp and its webhook never block the wizard.
+  @optional [2, 4]
+
   @steps [
     {0, gettext_noop("Account"), "hero-user-circle"},
     {1, "Claude", "hero-sparkles"},
@@ -28,6 +31,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     socket =
       assign(socket,
         steps: @steps,
+        optional: @optional,
         new_secret: nil,
         webhook_ok: false,
         sync: nil,
@@ -41,7 +45,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
 
     if socket.assigns.current_user do
       socket = load(socket)
-      {:ok, assign(socket, :step, Enum.find(1..4, 5, &(not socket.assigns.done[&1])))}
+      {:ok, assign(socket, :step, Enum.find([1, 3], 5, &(not socket.assigns.done[&1])))}
     else
       # Without a session we only get here if there is no admin yet: time to create the account.
       {:ok, assign(socket, step: 0, done: %{}, org: nil)}
@@ -75,7 +79,9 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   def handle_event(_, _, %{assigns: %{current_user: nil}} = socket), do: {:noreply, socket}
 
   def handle_event("go", %{"step" => step}, socket) do
+    # The webhook only makes sense once WhatsApp is connected.
     step = String.to_integer(step)
+    step = if step == 4 and not socket.assigns.done[2], do: 2, else: step
     socket = if step == 2, do: discover(socket), else: socket
     {:noreply, assign(socket, :step, step)}
   end
@@ -85,7 +91,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
            Map.take(params, ["anthropic_api_key", "anthropic_model"]),
            socket.assigns.current_user
          ) do
-      {:ok, _} -> {:noreply, socket |> load() |> assign(:step, 2) |> discover()}
+      {:ok, _} -> {:noreply, socket |> load() |> assign(:step, 3)}
       {:error, _} -> {:noreply, put_flash(socket, :error, gettext("Check the chosen model"))}
     end
   end
@@ -112,7 +118,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
 
   def handle_event("save_group", %{"waha" => %{"report_chat_id" => chat}}, socket) do
     {:ok, _} = upsert(socket.assigns.org, %{report_chat_id: blank_nil(chat)})
-    {:noreply, socket |> load() |> assign(:step, 3)}
+    {:noreply, socket |> load() |> assign(:step, 4)}
   end
 
   def handle_event("save_cm", %{"cm" => params}, socket) do
@@ -120,7 +126,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
 
     with {:ok, org} <- save_org(socket.assigns.org, attrs),
          {:ok, counts} <- sync(org) do
-      {:noreply, socket |> load() |> assign(sync: counts, step: 4)}
+      {:noreply, socket |> load() |> assign(sync: counts, step: 5)}
     else
       {:error, message} ->
         {:noreply, socket |> load() |> put_flash(:error, message)}
@@ -556,10 +562,10 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
             "This number is not in any group right now. Add it in WhatsApp to the group where you want the bot to post and press «Reconnect and load lists», or paste the chat id by hand."
           )}
         </p>
-        <.nav back={1} next={gettext("Save and continue")} />
+        <.nav back={5} next={gettext("Save and continue")} />
       </.form>
     </div>
-    <.nav :if={!(@org && @org.waha_session)} back={1} />
+    <.nav :if={!(@org && @org.waha_session)} back={5} />
     """
   end
 
@@ -609,7 +615,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         }
         autocomplete="off"
       />
-      <.nav back={2} next={gettext("Save and sync")} />
+      <.nav back={1} next={gettext("Save and sync")} />
     </.form>
     """
   end
@@ -693,7 +699,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           </p>
         </div>
       </details>
-      <.nav back={3} next={gettext("Continue")} click="go" value={5} />
+      <.nav back={2} next={gettext("Continue")} click="go" value={5} />
     </div>
     """
   end
@@ -706,7 +712,11 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
       </span>
       <h2 class="text-xl font-semibold">{gettext("All set!")}</h2>
       <p class="mt-1 text-sm text-base-content/60">
-        {gettext("Send a report to the WhatsApp group to test the bot.")}
+        <%= if Organization.whatsapp?(@org) do %>
+          {gettext("Send a report to the WhatsApp group to test the bot.")}
+        <% else %>
+          {gettext("Ask the assistant about your campuses' numbers.")}
+        <% end %>
       </p>
     </div>
     <ul id="summary" class="my-6 divide-y divide-base-300 rounded-xl border border-base-300">
@@ -719,13 +729,30 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           type="button"
           phx-click="go"
           phx-value-step={n}
-          class={["flex items-center gap-1", if(@done[n], do: "text-success", else: "text-warning")]}
+          class={[
+            "flex items-center gap-1",
+            cond do
+              @done[n] -> "text-success"
+              n in @optional -> "text-base-content/50"
+              true -> "text-warning"
+            end
+          ]}
         >
           <.icon
-            name={if @done[n], do: "hero-check-circle", else: "hero-exclamation-circle"}
+            name={
+              cond do
+                @done[n] -> "hero-check-circle"
+                n in @optional -> "hero-minus-circle"
+                true -> "hero-exclamation-circle"
+              end
+            }
             class="size-5"
           />
-          {if @done[n], do: gettext("Done"), else: gettext("Pending — complete")}
+          {cond do
+            @done[n] -> gettext("Done")
+            n in @optional -> gettext("Optional — connect")
+            true -> gettext("Pending — complete")
+          end}
         </button>
       </li>
     </ul>

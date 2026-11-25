@@ -27,7 +27,9 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
     %{conn: log_in(conn, "admin@iglesia.mx")}
   end
 
-  test "Claude + CM done but no WAHA: the wizard still opens at the WhatsApp step", %{conn: conn} do
+  test "Claude + CM done but no WAHA: the wizard opens at Done, WhatsApp is optional", %{
+    conn: conn
+  } do
     org =
       SetupFixtures.organization!(%{
         waha_url: nil,
@@ -41,6 +43,12 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
 
     {:ok, view, _} = live(conn, "/admin/onboarding")
 
+    assert has_element?(view, "#panel-5")
+    assert has_element?(view, "#summary li", "Optional")
+    refute has_element?(view, "#summary li", "Pending")
+
+    # The webhook is unreachable without WhatsApp: it lands on the WhatsApp step.
+    view |> element("#step-4") |> render_click()
     assert has_element?(view, "#panel-2")
   end
 
