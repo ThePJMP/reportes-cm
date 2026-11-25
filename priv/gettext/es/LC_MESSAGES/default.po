@@ -1676,4 +1676,4 @@ msgstr "personas"
 #: lib/reportes_cm_web/live/admin/dashboard_live.ex:208
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Ask the assistant a question"
-msgstr "Pregunta al asistente por las cifras de tus campus."
+msgstr "Hazle una pregunta al asistente"
