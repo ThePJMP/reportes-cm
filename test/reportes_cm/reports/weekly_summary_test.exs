@@ -2,6 +2,8 @@ defmodule ReportesCm.Reports.WeeklySummaryTest do
   use ReportesCm.DataCase, async: true
   use Oban.Testing, repo: ReportesCm.Repo
 
+  import Swoosh.TestAssertions
+
   import ReportesCm.SetupFixtures
 
   alias ReportesCm.ChurchMetrics.Client
@@ -98,5 +100,29 @@ defmodule ReportesCm.Reports.WeeklySummaryTest do
     assert :ok = perform_job(Worker, %{}, scheduled_at: ~U[2026-11-23 15:00:00Z])
     refute_received {:waha, _}
     assert [_] = all_enqueued(worker: Worker)
+  end
+
+  test "without a WhatsApp group the summary goes by email to the active admins only", %{org: org} do
+    {:ok, org} =
+      org
+      |> Ash.Changeset.for_update(:update, %{summary_day: 1, report_chat_id: nil})
+      |> Ash.update()
+
+    Req.Test.stub(Client, &Req.Test.json(&1, []))
+    ReportesCm.Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+    ReportesCm.Accounts.ensure_pastor!("pastor@iglesia.mx", "supersecreta1", [])
+
+    assert :ok = perform_job(Worker, %{}, scheduled_at: ~U[2026-11-23 13:00:00Z])
+    assert_enqueued(worker: Worker, args: %{"org_id" => org.id})
+
+    assert :ok =
+             perform_job(Worker, %{"org_id" => org.id}, scheduled_at: ~U[2026-11-23 13:00:00Z])
+
+    assert_email_sent(fn email ->
+      email.to == [{"", "admin@iglesia.mx"}] and email.text_body =~ "Asistencia total: 17" and
+        not (email.text_body =~ "*")
+    end)
+
+    refute_email_sent(to: "pastor@iglesia.mx")
   end
 end

@@ -202,7 +202,7 @@ msgstr "Revisión"
 
 #: lib/reportes_cm_web/live/admin/campuses_live.ex:601
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:779
-#: lib/reportes_cm_web/live/admin/organization_live.ex:318
+#: lib/reportes_cm_web/live/admin/organization_live.ex:322
 #: lib/reportes_cm_web/live/admin/settings_live.ex:97
 #, elixir-autogen, elixir-format
 msgid "Save"
@@ -333,7 +333,7 @@ msgstr "Todo al día: no hay nada por revisar."
 msgid "Approve"
 msgstr "Aprobar"
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:310
+#: lib/reportes_cm_web/live/admin/organization_live.ex:314
 #, elixir-autogen, elixir-format
 msgid "Ask for confirmation if a figure exceeds N times the campus's usual"
 msgstr "Pedir confirmación si una cifra supera N veces lo habitual del campus"
@@ -411,7 +411,7 @@ msgstr "Correo de Church Metrics"
 msgid "Comma-separated. The exact name is compared (ignoring accents, spaces and case)."
 msgstr "Separados por coma. Se compara el nombre exacto (sin acentos, espacios ni mayúsculas)."
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:357
+#: lib/reportes_cm_web/live/admin/organization_live.ex:361
 #, elixir-autogen, elixir-format
 msgid "Configured (blank = keep)"
 msgstr "Configurada (vacío = conservar)"
@@ -431,17 +431,12 @@ msgstr "No se pudo guardar: revisa el modelo"
 msgid "Could not sync (%{reason})"
 msgstr "No se pudo sincronizar (%{reason})"
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:283
-#, elixir-autogen, elixir-format
-msgid "Day of the weekly summary in the group (8:00)"
-msgstr "Día del resumen semanal en el grupo (8:00)"
-
-#: lib/reportes_cm_web/live/admin/organization_live.ex:294
+#: lib/reportes_cm_web/live/admin/organization_live.ex:298
 #, elixir-autogen, elixir-format
 msgid "Days to correct an already published report"
 msgstr "Días para corregir un reporte ya publicado"
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:285
+#: lib/reportes_cm_web/live/admin/organization_live.ex:289
 #, elixir-autogen, elixir-format
 msgid "Disabled"
 msgstr "Desactivado"
@@ -507,7 +502,7 @@ msgstr "Cargar sesiones y grupos desde WAHA"
 msgid "Measures supervision"
 msgstr "Mide supervisión"
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:301
+#: lib/reportes_cm_web/live/admin/organization_live.ex:305
 #, elixir-autogen, elixir-format
 msgid "Minimum weeks of history for that check"
 msgstr "Semanas de historial mínimas para esa comprobación"
@@ -540,7 +535,7 @@ msgstr "Aún no hay campus. Sincroniza con Church Metrics en el asistente."
 msgid "Nobody has messaged the bot yet. Whoever messages it privately will show up here."
 msgstr "Todavía nadie le ha escrito al bot. Quien le escriba por privado aparecerá aquí."
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:357
+#: lib/reportes_cm_web/live/admin/organization_live.ex:361
 #, elixir-autogen, elixir-format
 msgid "Not configured"
 msgstr "Sin configurar"
@@ -1757,3 +1752,8 @@ msgstr "Asistencia de la red en las últimas 12 semanas"
 #, elixir-autogen, elixir-format
 msgid "Week of %{date}: %{total} people, %{n} of %{all} campuses"
 msgstr "Semana del %{date}: %{total} personas, %{n} de %{all} campuses"
+
+#: lib/reportes_cm_web/live/admin/organization_live.ex:284
+#, elixir-autogen, elixir-format
+msgid "Day of the weekly summary (8:00). To the WhatsApp group, or by email to the admins if there is none"
+msgstr "Día del resumen semanal (8:00). Al grupo de WhatsApp o, si no hay, por correo a los administradores"

@@ -202,7 +202,7 @@ msgstr ""
 
 #: lib/reportes_cm_web/live/admin/campuses_live.ex:601
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:779
-#: lib/reportes_cm_web/live/admin/organization_live.ex:318
+#: lib/reportes_cm_web/live/admin/organization_live.ex:322
 #: lib/reportes_cm_web/live/admin/settings_live.ex:97
 #, elixir-autogen, elixir-format
 msgid "Save"
@@ -333,7 +333,7 @@ msgstr ""
 msgid "Approve"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:310
+#: lib/reportes_cm_web/live/admin/organization_live.ex:314
 #, elixir-autogen, elixir-format
 msgid "Ask for confirmation if a figure exceeds N times the campus's usual"
 msgstr ""
@@ -411,7 +411,7 @@ msgstr ""
 msgid "Comma-separated. The exact name is compared (ignoring accents, spaces and case)."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:357
+#: lib/reportes_cm_web/live/admin/organization_live.ex:361
 #, elixir-autogen, elixir-format
 msgid "Configured (blank = keep)"
 msgstr ""
@@ -431,17 +431,12 @@ msgstr ""
 msgid "Could not sync (%{reason})"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:283
-#, elixir-autogen, elixir-format
-msgid "Day of the weekly summary in the group (8:00)"
-msgstr ""
-
-#: lib/reportes_cm_web/live/admin/organization_live.ex:294
+#: lib/reportes_cm_web/live/admin/organization_live.ex:298
 #, elixir-autogen, elixir-format
 msgid "Days to correct an already published report"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:285
+#: lib/reportes_cm_web/live/admin/organization_live.ex:289
 #, elixir-autogen, elixir-format
 msgid "Disabled"
 msgstr ""
@@ -507,7 +502,7 @@ msgstr ""
 msgid "Measures supervision"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:301
+#: lib/reportes_cm_web/live/admin/organization_live.ex:305
 #, elixir-autogen, elixir-format
 msgid "Minimum weeks of history for that check"
 msgstr ""
@@ -540,7 +535,7 @@ msgstr ""
 msgid "Nobody has messaged the bot yet. Whoever messages it privately will show up here."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:357
+#: lib/reportes_cm_web/live/admin/organization_live.ex:361
 #, elixir-autogen, elixir-format
 msgid "Not configured"
 msgstr ""
@@ -1756,4 +1751,9 @@ msgstr ""
 #: lib/reportes_cm_web/live/admin/dashboard_live.ex:232
 #, elixir-autogen, elixir-format
 msgid "Week of %{date}: %{total} people, %{n} of %{all} campuses"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/organization_live.ex:284
+#, elixir-autogen, elixir-format
+msgid "Day of the weekly summary (8:00). To the WhatsApp group, or by email to the admins if there is none"
 msgstr ""
