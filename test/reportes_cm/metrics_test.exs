@@ -54,6 +54,20 @@ defmodule ReportesCm.MetricsTest do
     assert %{monday: ~D[2026-11-09], asistencia: 14, parts: %{3 => 4}} = b
   end
 
+  test "money categories are kept in parts but never add to attendance" do
+    cats = [
+      %{cm_id: 1, metric: :suma, supervision: false, format: "number"},
+      %{cm_id: 5, metric: nil, supervision: false, format: "currency"}
+    ]
+
+    recs = [rec(10, 1, ~D[2026-11-12], 30), rec(10, 5, ~D[2026-11-12], 900)]
+
+    assert %{10 => [%{asistencia: 30, parts: %{1 => 30, 5 => 900}} = w]} =
+             Metrics.weekly(recs, cats, @tz)
+
+    assert Metrics.value(w, 5) == 900
+  end
+
   test "only what the admin marked counts; money never does" do
     assert Metrics.bucket(%{metric: :suma}) == :suma
     assert Metrics.bucket(%{metric: :total}) == :total

@@ -34,14 +34,16 @@ defmodule ReportesCm.Metrics do
   Groups records into weeks per campus: `%{campus_cm_id => [week]}`, the most
   recent first. `categories` = `[%{cm_id:, metric:, supervision:, format:}]`.
   Each week: `%{monday, asistencia, supervision, parts: %{category_cm_id => value}}`
-  (sums the week's services; `parts` only carries the categories that count).
+  (sums the week's services; `parts` carries the categories that count plus money ones, which never add to `asistencia`).
   """
   def weekly(records, categories, tz) do
     by_id = Map.new(categories, &{&1.cm_id, &1})
     keys = Map.new(categories, &{&1.cm_id, bucket(&1)})
 
     records
-    |> Enum.filter(&keys[&1.category_cm_id])
+    |> Enum.filter(
+      &(keys[&1.category_cm_id] || match?(%{format: "currency"}, by_id[&1.category_cm_id]))
+    )
     |> Enum.group_by(& &1.campus_cm_id)
     |> Map.new(fn {campus, recs} ->
       weeks =
