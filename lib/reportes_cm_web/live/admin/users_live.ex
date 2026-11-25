@@ -85,13 +85,24 @@ defmodule ReportesCmWeb.Admin.UsersLive do
   # form (the search box stays outside it so typing never fires a change event).
   defp campus_picker(assigns) do
     ~H"""
-    <div id={"#{@id}-picker"} phx-hook=".CampusFilter" class="rounded-lg border border-base-300 p-2">
-      <input
-        type="search"
-        placeholder={gettext("Search campus")}
-        aria-label={gettext("Search campus")}
-        class="input input-sm w-full"
-      />
+    <div id={"#{@id}-picker"} phx-hook=".CampusFilter" class="rounded-lg bg-base-200/40 p-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <input
+          type="search"
+          placeholder={gettext("Search campus")}
+          aria-label={gettext("Search campus")}
+          class="input input-sm min-w-40 flex-1"
+        />
+        <span class="text-xs text-base-content/70" aria-live="polite">
+          <span data-campus-count>{length(@selected)}</span> {gettext("selected")}
+        </span>
+        <button type="button" data-campus-bulk="check" class="btn btn-xs btn-ghost">
+          {gettext("Select shown")}
+        </button>
+        <button type="button" data-campus-bulk="clear" class="btn btn-xs btn-ghost">
+          {gettext("Clear all")}
+        </button>
+      </div>
       <.campus_options {assigns} />
     </div>
     """
@@ -176,8 +187,13 @@ defmodule ReportesCmWeb.Admin.UsersLive do
           {@error}
         </p>
 
-        <details id="new-user" class="rounded-xl border border-base-300 p-3">
-          <summary class="cursor-pointer text-sm font-medium text-primary">
+        <details
+          id="new-user"
+          phx-mounted={JS.ignore_attributes(["open"])}
+          class="group rounded-xl border border-base-300 p-3"
+        >
+          <summary class="btn btn-sm btn-outline list-none [&::-webkit-details-marker]:hidden">
+            <.icon name="hero-plus" class="size-4 transition-transform group-open:rotate-45" />
             {gettext("New user")}
           </summary>
           <.form for={@form} id="new-user-form" phx-submit="create" class="mt-3 space-y-2">
@@ -198,7 +214,7 @@ defmodule ReportesCmWeb.Admin.UsersLive do
               />
             </div>
             <fieldset>
-              <legend class="mb-1 text-sm font-medium">{gettext("Campuses")}</legend>
+              <legend class="label mb-1">{gettext("Campuses")}</legend>
               <.campus_picker
                 id="new-user-campuses"
                 name="user[campus_ids][]"
@@ -316,13 +332,33 @@ defmodule ReportesCmWeb.Admin.UsersLive do
             mounted() {
               this.input = this.el.querySelector("input[type=search]")
               this.input.addEventListener("input", () => this.apply())
+              this.el.addEventListener("change", () => this.count())
+              this.el.querySelectorAll("[data-campus-bulk]").forEach((btn) =>
+                btn.addEventListener("click", () => this.bulk(btn.dataset.campusBulk))
+              )
+              this.apply()
             },
             updated() { this.apply() },
+            boxes() { return [...this.el.querySelectorAll("input[type=checkbox]")] },
             apply() {
               const q = this.input.value.trim().toLowerCase()
               this.el.querySelectorAll("[data-campus-name]").forEach((l) => {
                 l.classList.toggle("hidden", !l.dataset.campusName.includes(q))
               })
+              this.count()
+            },
+            count() {
+              this.el.querySelector("[data-campus-count]").textContent =
+                this.boxes().filter((b) => b.checked).length
+            },
+            bulk(kind) {
+              const targets = this.boxes().filter((b) =>
+                kind === "clear" ? true : !b.closest("[data-campus-name]").classList.contains("hidden")
+              )
+              targets.forEach((b) => (b.checked = kind === "check"))
+              // One change event so phx-change (per-user form) saves the whole selection at once.
+              targets[0]?.dispatchEvent(new Event("input", {bubbles: true}))
+              this.count()
             }
           }
         </script>
