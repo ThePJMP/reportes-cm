@@ -72,7 +72,10 @@ defmodule ReportesCmWeb.WahaWebhookController do
     end
   end
 
-  # 1) known id; 2) same phone as someone already registered (the id is added);
+  # 1) known id; 2) same phone as someone already registered: the id is added whatever their
+  # status (a revoked leader stays revoked). Deliberate: people switch between @c.us and @lid
+  # all the time, and a recycled number can only send reports, which still go through review.
+  # Audit of these joins: phase 4 of docs/superpowers/plans/2026-11-24-leader-identity.md.
   # 3) first time: stays pending (`FirstContact` stores their message and replies).
   defp leader(org, message) do
     case Leaders.find_by_chat(org.id, message.chat_id) do
@@ -87,15 +90,11 @@ defmodule ReportesCmWeb.WahaWebhookController do
             Leaders.attach(leader, message.chat_id, phone)
 
           nil ->
-            Setup.request_leader!(
-              %{
-                organization_id: org.id,
-                chat_ids: [message.chat_id],
-                name: message.name,
-                phones: List.wrap(phone)
-              },
-              authorize?: false
-            )
+            Leaders.request(org.id, %{
+              chat_ids: [message.chat_id],
+              name: message.name,
+              phones: List.wrap(phone)
+            })
         end
     end
   end
