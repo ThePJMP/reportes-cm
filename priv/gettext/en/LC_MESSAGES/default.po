@@ -119,7 +119,7 @@ msgstr ""
 msgid "Key configured (%{hint})"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:179
+#: lib/reportes_cm_web/live/admin/organization_live.ex:177
 #, elixir-autogen, elixir-format
 msgid "Language"
 msgstr ""
@@ -202,7 +202,7 @@ msgstr ""
 
 #: lib/reportes_cm_web/live/admin/campuses_live.ex:601
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:707
-#: lib/reportes_cm_web/live/admin/organization_live.ex:267
+#: lib/reportes_cm_web/live/admin/organization_live.ex:318
 #: lib/reportes_cm_web/live/admin/settings_live.ex:97
 #, elixir-autogen, elixir-format
 msgid "Save"
@@ -332,7 +332,7 @@ msgstr ""
 msgid "Approve"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:242
+#: lib/reportes_cm_web/live/admin/organization_live.ex:310
 #, elixir-autogen, elixir-format
 msgid "Ask for confirmation if a figure exceeds N times the campus's usual"
 msgstr ""
@@ -381,13 +381,13 @@ msgid "Choose a category"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:677
-#: lib/reportes_cm_web/live/admin/organization_live.ex:220
+#: lib/reportes_cm_web/live/admin/organization_live.ex:259
 #, elixir-autogen, elixir-format
 msgid "Choose a group"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:724
-#: lib/reportes_cm_web/live/admin/organization_live.ex:264
+#: lib/reportes_cm_web/live/admin/organization_live.ex:196
 #, elixir-autogen, elixir-format
 msgid "Church Metrics API key"
 msgstr ""
@@ -399,7 +399,7 @@ msgid "Church Metrics credentials rejected"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:717
-#: lib/reportes_cm_web/live/admin/organization_live.ex:256
+#: lib/reportes_cm_web/live/admin/organization_live.ex:193
 #, elixir-autogen, elixir-format
 msgid "Church Metrics email"
 msgstr ""
@@ -409,7 +409,7 @@ msgstr ""
 msgid "Comma-separated. The exact name is compared (ignoring accents, spaces and case)."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:300
+#: lib/reportes_cm_web/live/admin/organization_live.ex:357
 #, elixir-autogen, elixir-format
 msgid "Configured (blank = keep)"
 msgstr ""
@@ -429,17 +429,17 @@ msgstr ""
 msgid "Could not sync (%{reason})"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:227
+#: lib/reportes_cm_web/live/admin/organization_live.ex:283
 #, elixir-autogen, elixir-format
 msgid "Day of the weekly summary in the group (8:00)"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:235
+#: lib/reportes_cm_web/live/admin/organization_live.ex:294
 #, elixir-autogen, elixir-format
 msgid "Days to correct an already published report"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:228
+#: lib/reportes_cm_web/live/admin/organization_live.ex:285
 #, elixir-autogen, elixir-format
 msgid "Disabled"
 msgstr ""
@@ -472,13 +472,13 @@ msgid "Friday"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:686
-#: lib/reportes_cm_web/live/admin/organization_live.ex:214
+#: lib/reportes_cm_web/live/admin/organization_live.ex:253
 #, elixir-autogen, elixir-format
 msgid "Group chat (…@g.us)"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:676
-#: lib/reportes_cm_web/live/admin/organization_live.ex:219
+#: lib/reportes_cm_web/live/admin/organization_live.ex:258
 #, elixir-autogen, elixir-format
 msgid "Group where the bot posts reports"
 msgstr ""
@@ -494,7 +494,7 @@ msgstr ""
 msgid "Is the total attendance"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:201
+#: lib/reportes_cm_web/live/admin/organization_live.ex:273
 #, elixir-autogen, elixir-format
 msgid "Load sessions and groups from WAHA"
 msgstr ""
@@ -504,7 +504,7 @@ msgstr ""
 msgid "Measures supervision"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:249
+#: lib/reportes_cm_web/live/admin/organization_live.ex:301
 #, elixir-autogen, elixir-format
 msgid "Minimum weeks of history for that check"
 msgstr ""
@@ -517,7 +517,7 @@ msgstr ""
 
 #: lib/reportes_cm_web/live/admin/campuses_live.ex:377
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:420
-#: lib/reportes_cm_web/live/admin/organization_live.ex:175
+#: lib/reportes_cm_web/live/admin/organization_live.ex:173
 #, elixir-autogen, elixir-format
 msgid "Name"
 msgstr ""
@@ -537,7 +537,7 @@ msgstr ""
 msgid "Nobody has messaged the bot yet. Whoever messages it privately will show up here."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:300
+#: lib/reportes_cm_web/live/admin/organization_live.ex:357
 #, elixir-autogen, elixir-format
 msgid "Not configured"
 msgstr ""
@@ -563,7 +563,7 @@ msgstr ""
 msgid "Pending"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:254
+#: lib/reportes_cm_web/live/admin/organization_live.ex:204
 #, elixir-autogen, elixir-format
 msgid "Publish report notes to Church Metrics (no phone numbers or emails)"
 msgstr ""
@@ -637,7 +637,7 @@ msgstr ""
 msgid "Sunday"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:277
+#: lib/reportes_cm_web/live/admin/organization_live.ex:218
 #, elixir-autogen, elixir-format
 msgid "Sync with Church Metrics"
 msgstr ""
@@ -647,7 +647,7 @@ msgstr ""
 msgid "Synced: %{campuses} campuses, %{categories} categories, %{times} service times"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:274
+#: lib/reportes_cm_web/live/admin/organization_live.ex:214
 #, elixir-autogen, elixir-format
 msgid "Syncing…"
 msgstr ""
@@ -673,7 +673,7 @@ msgstr ""
 msgid "Thursday"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:187
+#: lib/reportes_cm_web/live/admin/organization_live.ex:186
 #, elixir-autogen, elixir-format
 msgid "Time zone (IANA)"
 msgstr ""
@@ -690,29 +690,29 @@ msgid "Tuesday"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:621
-#: lib/reportes_cm_web/live/admin/organization_live.ex:191
+#: lib/reportes_cm_web/live/admin/organization_live.ex:231
 #, elixir-autogen, elixir-format
 msgid "WAHA API key"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:613
-#: lib/reportes_cm_web/live/admin/organization_live.ex:188
+#: lib/reportes_cm_web/live/admin/organization_live.ex:228
 #, elixir-autogen, elixir-format
 msgid "WAHA URL"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:204
-#: lib/reportes_cm_web/live/admin/organization_live.ex:209
+#: lib/reportes_cm_web/live/admin/organization_live.ex:240
+#: lib/reportes_cm_web/live/admin/organization_live.ex:245
 #, elixir-autogen, elixir-format
 msgid "WAHA session"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:171
+#: lib/reportes_cm_web/live/admin/organization_live.ex:224
 #, elixir-autogen, elixir-format
 msgid "Webhook URL for WAHA:"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:259
+#: lib/reportes_cm_web/live/admin/organization_live.ex:236
 #, elixir-autogen, elixir-format
 msgid "Webhook secret (HMAC)"
 msgstr ""
@@ -1361,7 +1361,7 @@ msgstr ""
 msgid "Assistant: questions per user per day"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/organization_live.ex:184
+#: lib/reportes_cm_web/live/admin/organization_live.ex:182
 #, elixir-autogen, elixir-format
 msgid "Currency (ISO code, e.g. MXN)"
 msgstr ""
@@ -1676,4 +1676,24 @@ msgstr ""
 #: lib/reportes_cm_web/live/admin/dashboard_live.ex:208
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Ask the assistant a question"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/organization_live.ex:191
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Church Metrics"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/organization_live.ex:171
+#, elixir-autogen, elixir-format
+msgid "General"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/organization_live.ex:277
+#, elixir-autogen, elixir-format
+msgid "Reports"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/organization_live.ex:222
+#, elixir-autogen, elixir-format
+msgid "WhatsApp (WAHA)"
 msgstr ""
