@@ -32,7 +32,9 @@ defmodule ReportesCm.Setup.Leader do
     end
 
     update :request_campuses do
+      require_atomic? false
       accept [:requested_campus_ids]
+      change __MODULE__.SyncCampuses
     end
 
     update :authorize do
@@ -40,7 +42,9 @@ defmodule ReportesCm.Setup.Leader do
     end
 
     update :edit do
+      require_atomic? false
       accept [:name, :notes, :campus_ids]
+      change __MODULE__.SyncCampuses
     end
 
     update :revoke do
@@ -88,5 +92,6 @@ defmodule ReportesCm.Setup.Leader do
   relationships do
     belongs_to :organization, ReportesCm.Setup.Organization, allow_nil?: false
     has_many :identifiers, ReportesCm.Setup.LeaderIdentifier
+    has_many :campus_links, ReportesCm.Setup.LeaderCampus
   end
 end
