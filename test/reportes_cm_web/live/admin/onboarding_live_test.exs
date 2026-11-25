@@ -73,6 +73,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLiveTest do
     end)
 
     view |> element("#step-2") |> render_click()
+    view |> element("#open-waha") |> render_click()
 
     view
     |> form("#waha-form", waha: %{waha_url: "https://waha.test", waha_api_key: "k"})
