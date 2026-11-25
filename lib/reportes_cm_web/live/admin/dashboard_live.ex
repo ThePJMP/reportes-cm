@@ -10,6 +10,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
   alias ReportesCm.AdminSummary
   alias ReportesCm.Overview
   alias ReportesCm.Assistant.Queries
+  alias ReportesCm.Reports.Workers.SyncHistory
 
   @impl true
   def mount(_params, _session, socket) do
@@ -24,8 +25,15 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
        net: net,
        missing: missing,
        ov: if(!net.sin_datos, do: Overview.build(net, missing)),
-       no_totals?: no_totals?()
+       no_totals?: no_totals?(),
+       history: SyncHistory.status()
      )}
+  end
+
+  @impl true
+  def handle_event("retry_history", _, socket) do
+    Oban.insert!(SyncHistory.new(%{}))
+    {:noreply, assign(socket, :history, SyncHistory.status())}
   end
 
   # Without any category counting toward the total, every attendance figure is 0 and misleading.
@@ -113,6 +121,21 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
           {gettext("Choose which categories make up the total to see attendance.")}
           <.icon name="hero-chevron-right" class="ml-auto size-4 text-base-content/40" />
         </.link>
+      </section>
+
+      <section
+        :if={match?({:failed, _}, @history)}
+        id="history-failed"
+        class="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm"
+      >
+        <p class="flex items-center gap-2 font-medium">
+          <.icon name="hero-exclamation-triangle" class="size-5 text-warning" />
+          {gettext("Could not import past reports. It will retry tonight.")}
+        </p>
+        <p class="mt-1 text-base-content/60">{elem(@history, 1)}</p>
+        <button type="button" id="retry-history" phx-click="retry_history" class="btn btn-xs mt-2">
+          {gettext("Retry")}
+        </button>
       </section>
 
       <section id="network" class="overflow-hidden rounded-xl border border-base-300 bg-base-100">
