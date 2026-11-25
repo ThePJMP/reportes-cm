@@ -478,7 +478,7 @@ msgstr "Es la asistencia total"
 msgid "Load sessions and groups from WAHA"
 msgstr "Cargar sesiones y grupos desde WAHA"
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:911
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:920
 #, elixir-autogen, elixir-format
 msgid "Measures supervision"
 msgstr "Mide supervisión"
@@ -1750,11 +1750,6 @@ msgstr "Nombres"
 msgid "Other names for each campus, comma-separated. Accents, spaces and case don't matter."
 msgstr "Otros nombres de cada campus, separados por comas. No importan acentos, espacios ni mayúsculas."
 
-#: lib/reportes_cm_web/live/admin/mapping_live.ex:873
-#, elixir-autogen, elixir-format
-msgid "Other names for each category (comma-separated) and whether it adds to the attendance on the map and weekly summary. Money categories don't count."
-msgstr "Otros nombres de cada categoría (separados por comas) y si suma a la asistencia del mapa y del resumen semanal. Las de dinero no suman."
-
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:456
 #, elixir-autogen, elixir-format
 msgid "Add name"
@@ -1775,3 +1770,29 @@ msgstr "Guardado"
 #, elixir-autogen, elixir-format
 msgid "+ Add"
 msgstr "+ Agregar"
+
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:880
+#, elixir-autogen, elixir-format
+msgid "Also called"
+msgstr "También se le llama"
+
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:879
+#, elixir-autogen, elixir-format
+msgid "Category"
+msgstr "Categoría"
+
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:881
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:900
+#, elixir-autogen, elixir-format
+msgid "How it counts"
+msgstr "Cómo cuenta"
+
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:924
+#, elixir-autogen, elixir-format
+msgid "Money: never adds to attendance"
+msgstr "Dinero: nunca suma a la asistencia"
+
+#: lib/reportes_cm_web/live/admin/mapping_live.ex:873
+#, elixir-autogen, elixir-format
+msgid "Other names for each category, and whether it adds to the attendance on the map and weekly summary."
+msgstr "Otros nombres de cada categoría y si suma a la asistencia del mapa y del resumen semanal."

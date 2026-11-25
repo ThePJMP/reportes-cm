@@ -869,50 +869,63 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           id="metric-categories"
           class="space-y-3"
         >
-          <p class="text-sm text-base-content/70">
+          <p class="text-sm text-base-content/60">
             {gettext(
-              "Other names for each category (comma-separated) and whether it adds to the attendance on the map and weekly summary. Money categories don't count."
+              "Other names for each category, and whether it adds to the attendance on the map and weekly summary."
             )}
           </p>
-          <ul class="divide-y divide-base-300 rounded-lg border border-base-300">
-            <li
-              :for={c <- Category.leaves(@categories)}
-              id={"metric-category-#{c.id}"}
-              class="flex items-center justify-between gap-3 p-3"
-            >
-              <span class="text-sm font-medium">{c.name}</span>
-              <div class="flex-1">
-                <.names_field kind="category" id={c.id} names={c.synonyms} />
-              </div>
-              <form
-                :if={c.format != "currency"}
-                id={"metric-form-#{c.id}"}
-                phx-change="classify_category"
-                class="flex items-center gap-3"
+          <div class="rounded-xl border border-base-300">
+            <div class="hidden gap-4 rounded-t-xl bg-base-200/60 px-4 py-2 text-xs text-base-content/60 md:grid md:grid-cols-[10rem_1fr_16rem]">
+              <span>{gettext("Category")}</span>
+              <span>{gettext("Also called")}</span>
+              <span>{gettext("How it counts")}</span>
+            </div>
+            <ul class="divide-y divide-base-300">
+              <li
+                :for={c <- Category.leaves(@categories)}
+                id={"metric-category-#{c.id}"}
+                class="grid gap-x-4 gap-y-2 px-4 py-2.5 md:grid-cols-[10rem_1fr_16rem] md:items-center"
               >
-                <input type="hidden" name="category_id" value={c.id} />
-                <select name="metric" class="select select-bordered select-sm">
-                  <option
-                    :for={{value, label} <- metric_options()}
-                    value={value}
-                    selected={to_string(ReportesCm.Metrics.bucket(c) || :none) == value}
+                <span class="text-sm font-medium">{c.name}</span>
+                <.names_field kind="category" id={c.id} names={c.synonyms} />
+                <form
+                  :if={c.format != "currency"}
+                  id={"metric-form-#{c.id}"}
+                  phx-change="classify_category"
+                  class="flex flex-col gap-1"
+                >
+                  <input type="hidden" name="category_id" value={c.id} />
+                  <select
+                    name="metric"
+                    aria-label={gettext("How it counts")}
+                    class="select select-sm w-full"
                   >
-                    {label}
-                  </option>
-                </select>
-                <label class="flex items-center gap-1 text-xs text-base-content/70">
-                  <input type="hidden" name="supervision" value="false" />
-                  <input
-                    type="checkbox"
-                    name="supervision"
-                    value="true"
-                    checked={c.supervision}
-                    class="checkbox checkbox-xs"
-                  /> {gettext("Measures supervision")}
-                </label>
-              </form>
-            </li>
-          </ul>
+                    <option
+                      :for={{value, label} <- metric_options()}
+                      value={value}
+                      selected={to_string(ReportesCm.Metrics.bucket(c) || :none) == value}
+                    >
+                      {label}
+                    </option>
+                  </select>
+                  <label class="flex items-center gap-2 text-xs text-base-content/70">
+                    <input type="hidden" name="supervision" value="false" />
+                    <input
+                      type="checkbox"
+                      name="supervision"
+                      value="true"
+                      checked={c.supervision}
+                      class="toggle toggle-xs"
+                    />
+                    {gettext("Measures supervision")}
+                  </label>
+                </form>
+                <span :if={c.format == "currency"} class="text-xs text-base-content/50">
+                  {gettext("Money: never adds to attendance")}
+                </span>
+              </li>
+            </ul>
+          </div>
         </section>
       </div>
     </Layouts.app>
