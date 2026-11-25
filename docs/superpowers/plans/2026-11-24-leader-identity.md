@@ -56,7 +56,7 @@ Hoy, un chat nuevo cuyo teléfono coincide con un líder existente se fusiona so
 - Cambiar `Leader.edit`, `Leaders.authorize`, `FirstContact.remember`, `Reports.release_held`/resolver (`own_campuses`) y `MappingLive`. Tests de la Tarea 1 como red.
 - Coordinar con el plan de roles: las políticas por campus de `Leader` usarán este join.
 
-## Fase 3 — Limpieza (solo tras verificar en producción)
+## Fase 3 — Limpieza (hecha antes del primer despliegue: aún no había producción)
 
 ### Tarea 8
 - Migración que elimina `chat_ids`, `phones`, `campus_ids`, `requested_campus_ids` de `leaders`. `down` los recrea y repuebla desde las tablas nuevas. Probar up/down en copia.
