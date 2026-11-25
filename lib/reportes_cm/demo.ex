@@ -50,6 +50,39 @@ defmodule ReportesCm.Demo do
     %{groups: groups, categories_and_roles: categories?, reports: reports}
   end
 
+  @doc """
+  Destroys this org's campuses, service times, CM records, reports (and their records/photos),
+  leaders (with identifiers, links, events). Categories stay. One transaction. → `%{campuses: n}`.
+  """
+  def reset_local!(org) do
+    import Ecto.Query
+    alias ReportesCm.Repo
+
+    {:ok, result} =
+      Repo.transaction(fn ->
+        reports =
+          from(r in "reports",
+            where: r.organization_id == type(^org.id, :binary_id),
+            select: r.id
+          )
+
+        Repo.delete_all(from(rr in "report_records", where: rr.report_id in subquery(reports)))
+
+        for table <- ~w(report_photos reports cm_records leaders service_times) do
+          Repo.delete_all(from(t in table, where: t.organization_id == type(^org.id, :binary_id)))
+        end
+
+        {n, _} =
+          Repo.delete_all(
+            from(c in "campuses", where: c.organization_id == type(^org.id, :binary_id))
+          )
+
+        %{campuses: n}
+      end)
+
+    result
+  end
+
   defp seed_group!(org, n) do
     group = group(n)
     cm_id = @first_campus + n - 1

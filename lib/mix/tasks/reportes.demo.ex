@@ -1,18 +1,19 @@
 defmodule Mix.Tasks.Reportes.Demo do
-  @shortdoc "Creates small test groups in Cancún (5 by default, 100 with --demo)"
+  @shortdoc "Creates NYC Small Groups demo data (20 by default, 40 with --demo)"
   @moduledoc """
-  Loads test data into the already configured organization (after the wizard):
-  small groups in Cancún with aliases «GP 001»… Safe to repeat without duplicating.
-  By default 5 (quick tests, few tokens); with `--demo` the 100 of the final demo.
+  Loads demo data into the already configured organization (after the wizard): New York
+  Small Groups named «SG 001 Harlem»… with 14 weeks of history, leaders and leader notes.
+  Safe to repeat without duplicating. By default 20 groups (quick tests); with `--demo`, all 40.
 
-      mix reportes.demo              # 5 groups, local only, fake ids (doesn't touch Church Metrics)
-      mix reportes.demo --demo       # same with all 100 groups
+      mix reportes.demo              # 20 groups, local only, fake ids (doesn't touch Church Metrics)
+      mix reportes.demo --demo       # same with all 40 groups
+      mix reportes.demo --reset --yes    # deletes this org's LOCAL campuses, reports, leaders and records
       mix reportes.demo --cm         # shows what it would create in the CM account (writes nothing)
-      mix reportes.demo --cm --yes   # creates the groups in CM, syncs and sets their aliases
-      mix reportes.demo --history --yes  # publishes 8 weeks of attendance to CM and syncs them
+      mix reportes.demo --cm --yes   # creates the groups (and missing categories) in CM, syncs, sets aliases
+      mix reportes.demo --history --yes  # publishes 14 weeks of numbers to CM and syncs them
 
-  `--cm --yes` writes to the organization's Church Metrics account: use it
-  only with a demo account.
+  `--cm --yes` and `--history --yes` write to the organization's Church Metrics account: use
+  them only with a demo account. `--reset` never touches CM.
   """
   use Mix.Task
 
@@ -24,7 +25,7 @@ defmodule Mix.Tasks.Reportes.Demo do
 
     {opts, _, _} =
       OptionParser.parse(args,
-        strict: [cm: :boolean, yes: :boolean, history: :boolean, demo: :boolean]
+        strict: [cm: :boolean, yes: :boolean, history: :boolean, demo: :boolean, reset: :boolean]
       )
 
     case Ash.read!(ReportesCm.Setup.Organization, authorize?: false) do
@@ -39,6 +40,7 @@ defmodule Mix.Tasks.Reportes.Demo do
 
   defp run(org, opts, n) do
     cond do
+      opts[:reset] -> reset(org, opts[:yes])
       opts[:history] -> history(org, opts[:yes])
       opts[:cm] -> cm(org, opts[:yes], n)
       true -> local(org, n)
@@ -58,7 +60,18 @@ defmodule Mix.Tasks.Reportes.Demo do
 
   defp history(org, _yes) do
     Mix.shell().info(
-      "Would publish ~8 weeks × the already-synced «GP» groups × up to 4 categories to #{org.cm_email}. Add --yes."
+      "Would publish 14 weeks × the already-synced «SG» groups × up to 7 categories to #{org.cm_email}. Add --yes."
+    )
+  end
+
+  defp reset(org, true) do
+    %{campuses: n} = Demo.reset_local!(org)
+    Mix.shell().info("#{n} local campuses (and their reports, leaders and records) deleted.")
+  end
+
+  defp reset(org, _yes) do
+    Mix.shell().info(
+      "Would delete every local campus, service time, report, leader and CM record of «#{org.name}». Add --yes."
     )
   end
 
@@ -81,16 +94,17 @@ defmodule Mix.Tasks.Reportes.Demo do
 
   defp cm(org, _yes, n) do
     Mix.shell().info("""
-    Would create #{n} campuses «GP 001 SM 22»… with their service time (Thursday 20:00) in the
+    Would create #{n} campuses «SG 001 Harlem»… with their service time (Thursday 20:00) in the
     Church Metrics account #{org.cm_email}. Nothing was written: add --yes to run it.
     """)
   end
 
   defp local(org, n) do
-    %{groups: groups, categories_and_roles: roles?} = Demo.seed!(org, n)
+    %{groups: groups, categories_and_roles: roles?, reports: r} = Demo.seed!(org, n)
 
     Mix.shell().info(
-      "#{groups} local groups ready in «#{org.name}»#{if roles?, do: " (with roles)"}."
+      "#{groups} local groups ready in «#{org.name}»#{if roles?, do: " (with roles)"}: " <>
+        "#{r.leaders} leaders, #{r.reports} reports, #{r.records} report records."
     )
   end
 end

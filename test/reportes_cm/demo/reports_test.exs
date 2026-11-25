@@ -96,4 +96,23 @@ defmodule ReportesCm.Demo.ReportsTest do
     assert length(reports) >= 3
     assert Enum.all?(reports, & &1.leader_name)
   end
+
+  test "reset_local! wipes this org's demo rows, keeps categories and other orgs" do
+    org = seeded_org!()
+    other = seeded_org!()
+    Reports.seed!(org, 14, @today)
+    ReportesCm.Demo.seed_history!(org, 14, @today)
+
+    assert %{campuses: 40} = ReportesCm.Demo.reset_local!(org)
+
+    for r <- [ReportesCm.Setup.Campus, Report, Leader, ReportesCm.Reports.CmRecord] do
+      assert Ash.count!(from_org(r, org), authorize?: false) == 0
+    end
+
+    assert Ash.count!(ReportRecord, authorize?: false) == 0
+    assert Ash.count!(from_org(ReportesCm.Setup.Category, org), authorize?: false) == 7
+    assert Ash.count!(from_org(ReportesCm.Setup.Campus, other), authorize?: false) == 40
+  end
+
+  defp from_org(resource, org), do: Ash.Query.filter(resource, organization_id == ^org.id)
 end
