@@ -69,7 +69,7 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
     assert has_element?(view, "#waha-form")
   end
 
-  test "everything configured: the wizard opens at Done and the summary lists only what is missing",
+  test "everything configured: the wizard opens at Done and no summary is shown",
        %{
          conn: conn
        } do
@@ -79,10 +79,8 @@ defmodule ReportesCmWeb.Admin.OnboardingFlowTest do
     {:ok, view, _} = live(conn, "/admin/onboarding")
 
     assert has_element?(view, "#panel-5")
-    # Church Metrics and WhatsApp are done, so only the missing Claude key is listed.
-    assert has_element?(view, "#summary li", "Claude")
-    refute has_element?(view, "#summary li", "WhatsApp")
-    refute has_element?(view, "#summary li", "Church Metrics")
+    # Every step is done, so nothing is listed.
+    refute has_element?(view, "#summary")
     assert has_element?(view, "#open-assistant")
   end
 end
