@@ -8,6 +8,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
   on_mount {ReportesCmWeb.LiveUserAuth, :live_admin_required}
 
   alias ReportesCm.AdminSummary
+  alias ReportesCm.Overview
   alias ReportesCm.Assistant.Queries
 
   @impl true
@@ -21,9 +22,28 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
        recent: recent,
        counts: socket.assigns.nav_counts,
        net: net,
-       missing: missing
+       missing: missing,
+       ov: if(!net.sin_datos, do: Overview.build(net, missing)),
+       no_totals?: no_totals?()
      )}
   end
+
+  # Without any category counting toward the total, every attendance figure is 0 and misleading.
+  defp no_totals? do
+    ReportesCm.Setup.Organization |> Ash.count!(authorize?: false) > 0 and
+      not Enum.any?(
+        Ash.read!(ReportesCm.Setup.Category, authorize?: false),
+        &(&1.active and &1.metric in [:suma, :total])
+      )
+  end
+
+  defp signed(n), do: "#{if n >= 0, do: "+"}#{Float.round(n * 1.0, 1)}"
+
+  defp names(list) when length(list) <= 6, do: Enum.join(list, ", ")
+
+  defp names(list),
+    do:
+      Enum.join(Enum.take(list, 6), ", ") <> " " <> gettext("and %{n} more", n: length(list) - 6)
 
   # Before the wizard creates the organization there is nothing to read (the queries need it).
   defp network(user) do
@@ -83,6 +103,18 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
           else: gettext("Week of %{date}", date: @net.monday)
       }
     >
+      <section
+        :if={@no_totals?}
+        id="setup-warning"
+        class="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm"
+      >
+        <.link navigate={~p"/admin/config"} class="flex items-center gap-2 font-medium">
+          <.icon name="hero-exclamation-triangle" class="size-5 text-warning" />
+          {gettext("Choose which categories make up the total to see attendance.")}
+          <.icon name="hero-chevron-right" class="ml-auto size-4 text-base-content/40" />
+        </.link>
+      </section>
+
       <section id="network" class="overflow-hidden rounded-xl border border-base-300 bg-base-100">
         <h2 class="border-b border-base-300 px-4 py-3 text-sm font-semibold">
           {gettext("Network, last complete week")}
@@ -90,23 +122,91 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
         <p :if={@net.sin_datos} id="network-empty" class="px-4 py-6 text-sm text-base-content/60">
           {gettext("No data for this week yet. It syncs from Church Metrics every day.")}
         </p>
-        <div :if={!@net.sin_datos} class="space-y-2 px-4 py-4 text-sm">
-          <p id="network-captured">
-            {gettext("Campuses with numbers: %{n} of %{total}",
-              n: length(@net.captured),
-              total: length(@net.captured) + length(@missing)
-            )}
+        <div :if={!@net.sin_datos} class="space-y-1 px-4 py-4">
+          <p id="network-total" class="text-3xl font-semibold tabular-nums">
+            {@ov.headline.total}
+            <span class="text-base font-normal text-base-content/60">{gettext("people")}</span>
           </p>
-          <p :if={@net.totals[:asistencia]} id="network-total">
-            {gettext("Total attendance")}: <strong>{@net.totals[:asistencia]}</strong>
-            <span :if={@net.previous_total} class="text-base-content/60">
-              ({gettext("previous week")}: {@net.previous_total})
+          <p
+            :if={@ov.headline.delta_pct}
+            id="network-delta"
+            class={[
+              "text-sm",
+              if(@ov.headline.delta >= 0, do: "text-success", else: "text-warning")
+            ]}
+          >
+            {gettext("%{pct}% vs the previous week", pct: signed(@ov.headline.delta_pct))}
+            <span class="text-base-content/60">
+              · {gettext("campuses that reported both weeks: %{n}", n: @ov.headline.compared)}
             </span>
           </p>
-          <p :if={@missing != []} id="network-missing" class="text-base-content/70">
-            {gettext("Missing")}: {Enum.join(@missing, ", ")}
+          <p id="network-captured" class="text-sm text-base-content/70">
+            {gettext("Campuses with numbers: %{n} of %{total}",
+              n: @ov.headline.reported,
+              total: @ov.headline.reported + @ov.headline.missing
+            )}
           </p>
         </div>
+      </section>
+
+      <section
+        :if={!@net.sin_datos and @ov.celebrate != []}
+        id="celebrate"
+        class="overflow-hidden rounded-xl border border-base-300 bg-base-100"
+      >
+        <h2 class="border-b border-base-300 px-4 py-3 text-sm font-semibold">
+          {gettext("To celebrate")}
+        </h2>
+        <ul class="divide-y divide-base-300">
+          <li :for={c <- @ov.celebrate} class="flex items-center gap-3 px-4 py-3 text-sm">
+            <.icon name="hero-arrow-trending-up" class="size-5 text-success" />
+            <span class="flex-1 truncate">{c.name}</span>
+            <span class="text-base-content/60">
+              {gettext("+%{n} people", n: c.change.diff)}
+            </span>
+          </li>
+        </ul>
+      </section>
+
+      <section
+        :if={!@net.sin_datos and @ov.accompany != []}
+        id="accompany"
+        class="overflow-hidden rounded-xl border border-base-300 bg-base-100"
+      >
+        <h2 class="border-b border-base-300 px-4 py-3 text-sm font-semibold">
+          {gettext("To accompany")}
+        </h2>
+        <ul class="divide-y divide-base-300">
+          <li :for={c <- @ov.accompany} class="flex items-center gap-3 px-4 py-3 text-sm">
+            <.icon name="hero-heart" class="size-5 text-warning" />
+            <span class="flex-1 truncate">{c.name}</span>
+            <span :if={c[:avg_diff_pct]} class="text-base-content/60">
+              {gettext("%{pct}% vs their average", pct: signed(c.avg_diff_pct))}
+            </span>
+          </li>
+        </ul>
+      </section>
+
+      <section
+        :if={!@net.sin_datos and (@ov.missing != [] or @ov.few_data > 0)}
+        id="network-notes"
+        class="space-y-1 rounded-xl border border-base-300 bg-base-100 px-4 py-3 text-sm text-base-content/70"
+      >
+        <p :if={@ov.missing != []} id="network-missing">
+          {gettext("No report this week")}: {names(@ov.missing)}
+        </p>
+        <p :if={@ov.few_data > 0} id="network-few-data">
+          {gettext("%{n} campus(es) do not have enough weeks yet to judge a trend.",
+            n: @ov.few_data
+          )}
+        </p>
+      </section>
+
+      <section :if={!@net.sin_datos} id="ask-assistant">
+        <.link navigate={~p"/assistant"} class="btn btn-primary btn-soft w-full">
+          <.icon name="hero-sparkles" class="size-5" />
+          {gettext("Ask the assistant about these numbers")}
+        </.link>
       </section>
 
       <section

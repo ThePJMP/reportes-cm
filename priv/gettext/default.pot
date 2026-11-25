@@ -11,37 +11,37 @@
 msgid ""
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:68
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:88
 #, elixir-autogen, elixir-format
 msgid "%{n} d ago"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:67
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:87
 #, elixir-autogen, elixir-format
 msgid "%{n} h ago"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:129
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:229
 #, elixir-autogen, elixir-format
 msgid "%{n} leader(s) awaiting authorization"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:66
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:86
 #, elixir-autogen, elixir-format
 msgid "%{n} min ago"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:82
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:102
 #, elixir-autogen, elixir-format
 msgid "%{n} report(s) in the last 7 days"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:142
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:242
 #, elixir-autogen, elixir-format
 msgid "%{n} report(s) to review"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:142
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:242
 #, elixir-autogen, elixir-format
 msgid "(%{n} failed)"
 msgstr ""
@@ -61,7 +61,7 @@ msgstr ""
 msgid "Administration"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:155
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:255
 #, elixir-autogen, elixir-format
 msgid "All caught up."
 msgstr ""
@@ -83,7 +83,7 @@ msgstr ""
 msgid "Attempting to reconnect"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:48
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:68
 #, elixir-autogen, elixir-format
 msgid "Awaiting confirmation"
 msgstr ""
@@ -99,7 +99,7 @@ msgstr ""
 msgid "Could not save: check the model"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:53
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:73
 #, elixir-autogen, elixir-format
 msgid "Failed"
 msgstr ""
@@ -109,7 +109,7 @@ msgstr ""
 msgid "I couldn't answer right now. Please try again in a moment."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:52
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:72
 #, elixir-autogen, elixir-format
 msgid "Ignored"
 msgstr ""
@@ -137,12 +137,12 @@ msgstr ""
 msgid "Model"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:118
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:218
 #, elixir-autogen, elixir-format
 msgid "Needs attention"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:51
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:71
 #, elixir-autogen, elixir-format
 msgid "Needs review"
 msgstr ""
@@ -157,7 +157,7 @@ msgstr ""
 msgid "No messages yet. Try: \"How are my campuses doing this week?\""
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:169
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:269
 #, elixir-autogen, elixir-format
 msgid "No reports yet. When an authorized leader messages the bot, it will show up here."
 msgstr ""
@@ -169,27 +169,27 @@ msgid "Organization"
 msgstr ""
 
 #: lib/reportes_cm_web/components/layouts.ex:44
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:79
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:99
 #, elixir-autogen, elixir-format
 msgid "Overview"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:50
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:70
 #, elixir-autogen, elixir-format
 msgid "Posted"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:49
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:69
 #, elixir-autogen, elixir-format
 msgid "Processed"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:46
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:66
 #, elixir-autogen, elixir-format
 msgid "Received"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:166
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:266
 #, elixir-autogen, elixir-format
 msgid "Recent reports"
 msgstr ""
@@ -254,7 +254,7 @@ msgstr ""
 msgid "Type your question"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:47
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:67
 #, elixir-autogen, elixir-format
 msgid "Unauthorized"
 msgstr ""
@@ -274,7 +274,7 @@ msgstr ""
 msgid "close"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:65
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:85
 #, elixir-autogen, elixir-format
 msgid "now"
 msgstr ""
@@ -1036,7 +1036,7 @@ msgid "Week"
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/campuses_live.ex:417
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:83
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:103
 #, elixir-autogen, elixir-format
 msgid "Week of %{date}"
 msgstr ""
@@ -1507,32 +1507,17 @@ msgstr ""
 msgid "Optional — connect"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:107
-#, elixir-autogen, elixir-format
-msgid "Missing"
-msgstr ""
-
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:91
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:123
 #, elixir-autogen, elixir-format
 msgid "No data for this week yet. It syncs from Church Metrics every day."
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:101
-#, elixir-autogen, elixir-format
-msgid "Total attendance"
-msgstr ""
-
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:103
-#, elixir-autogen, elixir-format
-msgid "previous week"
-msgstr ""
-
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:95
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:144
 #, elixir-autogen, elixir-format
 msgid "Campuses with numbers: %{n} of %{total}"
 msgstr ""
 
-#: lib/reportes_cm_web/live/admin/dashboard_live.ex:88
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:120
 #, elixir-autogen, elixir-format
 msgid "Network, last complete week"
 msgstr ""
@@ -1631,4 +1616,64 @@ msgstr ""
 #: lib/reportes_cm_web/live/admin/onboarding_live.ex:738
 #, elixir-autogen, elixir-format
 msgid "Which categories make up the total?"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:199
+#, elixir-autogen, elixir-format
+msgid "%{n} campus(es) do not have enough weeks yet to judge a trend."
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:138
+#, elixir-autogen, elixir-format
+msgid "%{pct}% vs the previous week"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:184
+#, elixir-autogen, elixir-format
+msgid "%{pct}% vs their average"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:165
+#, elixir-autogen, elixir-format
+msgid "+%{n} people"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:208
+#, elixir-autogen, elixir-format
+msgid "Ask the assistant about these numbers"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:113
+#, elixir-autogen, elixir-format
+msgid "Choose which categories make up the total to see attendance."
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:196
+#, elixir-autogen, elixir-format
+msgid "No report this week"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:177
+#, elixir-autogen, elixir-format
+msgid "To accompany"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:158
+#, elixir-autogen, elixir-format
+msgid "To celebrate"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:46
+#, elixir-autogen, elixir-format
+msgid "and %{n} more"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:140
+#, elixir-autogen, elixir-format
+msgid "campuses that reported both weeks: %{n}"
+msgstr ""
+
+#: lib/reportes_cm_web/live/admin/dashboard_live.ex:128
+#, elixir-autogen, elixir-format
+msgid "people"
 msgstr ""

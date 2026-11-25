@@ -19,3 +19,6 @@ Pendiente, en este orden:
    preselección por nombre (cada cuenta de CM es distinta). Pendiente aparte: "campuses con números" cuenta
    también por categorías de dinero (`Metrics.weekly`); debería exigir una cifra que entre al total. Y el núcleo
    usa el concepto "asistencia"; una cuenta sin cifra de asistencia necesitaría una métrica principal configurable.
+9. Overview (hecho, ver `docs/analisis-overview.md`): cifra con comparación homogénea, para celebrar, para
+   acompañar, sin reporte, aviso de categorías sin clasificar y entrada al asistente. Falta: gráfica de 12
+   semanas de la red y preguntas sugeridas clicables en el asistente.
