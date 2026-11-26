@@ -298,7 +298,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
         class="space-y-1 rounded-xl border border-base-300 bg-base-100 px-4 py-3 text-sm text-base-content/70"
       >
         <p :if={@ov.missing != []} id="network-missing">
-          {gettext("No report this week")}: {names(@ov.missing)}
+          {gettext("No attendance record this week")}: {names(@ov.missing)}
         </p>
         <p :if={@ov.few_data > 0} id="network-few-data">
           {gettext("%{n} campus(es) do not have enough weeks yet to judge a trend.",

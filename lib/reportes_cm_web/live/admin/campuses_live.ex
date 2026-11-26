@@ -35,7 +35,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
     stable: {"#64748b", gettext_noop("Stable")},
     no_history: {"#94a3b8", gettext_noop("Not enough history")}
   }
-  @no_report {"#cbd5e1", gettext_noop("No report")}
+  @no_report {"#cbd5e1", gettext_noop("No attendance record")}
 
   @impl true
   def mount(_params, _session, socket),
@@ -500,7 +500,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
               {gettext("No leader")}
             </option>
             <option value="no_report" selected={@filter == "no_report"}>
-              {gettext("No report")}
+              {gettext("No attendance record")}
             </option>
           </select>
         </form>

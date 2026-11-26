@@ -228,4 +228,67 @@ defmodule ReportesCm.MetricsTest do
       assert [%{asistencia: 10, captured: true, parts: %{1 => 10, 5 => 50}}] = weeks[11]
     end
   end
+
+  describe "nullable access and like-for-like comparison" do
+    defp wk(monday, asistencia, parts \\ %{}, captured \\ true),
+      do: %{monday: monday, asistencia: asistencia, parts: parts, captured: captured}
+
+    @m ~D[2026-11-16]
+    @p ~D[2026-11-09]
+
+    test "recorded/2 tells a recorded zero from an absent value" do
+      w = wk(@m, 0, %{7 => 0})
+      assert Metrics.recorded(w, :asistencia) == 0
+      assert Metrics.recorded(w, 7) == 0
+      assert Metrics.recorded(w, 8) == nil
+      assert Metrics.recorded(nil, 7) == nil
+      # A week with only independent or money parts has no attendance record.
+      assert Metrics.recorded(wk(@m, 0, %{5 => 900}, false), :asistencia) == nil
+      assert Metrics.recorded(wk(@m, 0, %{5 => 900}, false), 5) == 900
+    end
+
+    test "the comparison only uses campuses with a record in both weeks" do
+      weeks = %{
+        1 => [wk(@m, 15), wk(@p, 12)],
+        2 => [wk(@p, 8)],
+        3 => [wk(@m, 40)]
+      }
+
+      assert Metrics.comparison(weeks, @m) ==
+               %{campuses: 1, current: 15, previous: 12, diff: 3, pct: 25.0}
+
+      # Recorded totals are not the comparison: 15 now vs 20 before is not a 25% drop.
+      assert Metrics.network(weeks, @m).previous_total == 20
+    end
+
+    test "no comparable cohort means no comparison; a zero base means no percentage" do
+      assert Metrics.comparison(%{}, @m) == nil
+      assert Metrics.comparison(%{1 => [wk(@m, 5)], 2 => [wk(@p, 5)]}, @m) == nil
+
+      assert %{campuses: 1, diff: 5, pct: nil} =
+               Metrics.comparison(%{1 => [wk(@m, 5), wk(@p, 0)]}, @m)
+    end
+
+    test "a category compares only campuses that recorded it, independently of attendance" do
+      weeks = %{
+        1 => [wk(@m, 10, %{9 => 3}), wk(@p, 10, %{9 => 0})],
+        2 => [wk(@m, 10, %{}), wk(@p, 10, %{9 => 4})]
+      }
+
+      assert %{campuses: 1, current: 3, previous: 0, pct: nil} = Metrics.comparison(weeks, @m, 9)
+      assert %{campuses: 2, current: 20, previous: 20, pct: pct} = Metrics.comparison(weeks, @m)
+      assert pct == 0.0
+    end
+
+    test "recency separates the requested week from the last recorded one" do
+      m = weeks([10, 11, 12, 13]) |> Metrics.campus()
+      assert %{recorded_this_week: true, weeks_since_record: 0} = Metrics.recency(m, @m)
+
+      assert %{recorded_this_week: false, weeks_since_record: 3} =
+               Metrics.recency(m, Date.add(@m, 21))
+
+      assert %{recorded_this_week: false, weeks_since_record: nil} =
+               Metrics.recency(Metrics.campus([]), @m)
+    end
+  end
 end

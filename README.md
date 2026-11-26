@@ -44,7 +44,7 @@ Scheduled jobs synchronize campuses, categories, and historical metrics from Chu
 
 ### 2. Ministry analytics and weekly summaries
 
-Dashboards show weekly totals, differences from recent averages, campus trends, and reporting coverage. A weekly summary lists the results, including campuses with no captured attendance report. It goes to the designated WhatsApp group when one is configured, and otherwise by email to active administrators.
+Dashboards show weekly totals, differences from recent averages, campus trends, and reporting coverage. A weekly summary lists the results, including campuses with no attendance record. It goes to the designated WhatsApp group when one is configured, and otherwise by email to active administrators.
 
 ### 3. Ministry intelligence
 

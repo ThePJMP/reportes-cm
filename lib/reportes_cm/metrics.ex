@@ -22,10 +22,12 @@ defmodule ReportesCm.Metrics do
   @signal_pct 20
   @min_abs 3
 
+  @doc "Monday of the week a calendar date belongs to."
+  def monday_of(%Date{} = date), do: Date.add(date, 1 - Date.day_of_week(date))
+
   @doc "Monday of the week (in the given zone) a UTC instant belongs to."
   def monday(%DateTime{} = at, tz) do
-    date = at |> DateTime.shift_zone!(tz) |> DateTime.to_date()
-    Date.add(date, 1 - Date.day_of_week(date))
+    at |> DateTime.shift_zone!(tz) |> DateTime.to_date() |> monday_of()
   end
 
   @doc """
@@ -82,6 +84,55 @@ defmodule ReportesCm.Metrics do
   def value(week, :asistencia), do: week.asistencia
   def value(week, category_cm_id), do: Map.get(week.parts, category_cm_id, 0)
 
+  @doc """
+  Nullable value of a week for a metric: `nil` when the week has no record of it, so an absent
+  value is never mistaken for a recorded 0. `:asistencia` is only recorded in a captured week.
+  """
+  def recorded(nil, _), do: nil
+  def recorded(week, :asistencia), do: if(week.captured, do: week.asistencia)
+  def recorded(week, category_cm_id), do: Map.get(week.parts, category_cm_id)
+
+  @doc """
+  Like-for-like change of a metric between `monday` and the week before: only campuses with a
+  record of it in both weeks. `nil` when no campus qualifies; `pct` is `nil` when the base is 0.
+  """
+  def comparison(weeks_by_campus, monday, key \\ :asistencia) do
+    previous = Date.add(monday, -7)
+    at = fn weeks, day -> recorded(Enum.find(weeks, &(&1.monday == day)), key) end
+
+    pairs =
+      for {_id, weeks} <- weeks_by_campus,
+          now = at.(weeks, monday),
+          before = at.(weeks, previous),
+          do: {now, before}
+
+    if pairs != [] do
+      now = Enum.sum_by(pairs, &elem(&1, 0))
+      before = Enum.sum_by(pairs, &elem(&1, 1))
+
+      %{
+        campuses: length(pairs),
+        current: now,
+        previous: before,
+        diff: now - before,
+        pct: if(before != 0, do: (now - before) * 100 / before)
+      }
+    end
+  end
+
+  @doc """
+  Tells apart the requested week from the campus's last recorded one: adds `recorded_this_week`
+  and `weeks_since_record` (nil without attendance) to a `campus/1` result.
+  """
+  def recency(campus, monday) do
+    last = campus[:monday]
+
+    Map.merge(campus, %{
+      recorded_this_week: last == monday,
+      weeks_since_record: last && div(Date.diff(monday, last), 7)
+    })
+  end
+
   @doc "A campus's metrics from its weeks (most recent first); weeks without attendance are skipped."
   def campus(weeks), do: weeks |> Enum.filter(& &1.captured) |> do_campus()
 
@@ -111,7 +162,11 @@ defmodule ReportesCm.Metrics do
 
     by_campus =
       Map.new(weeks_by_campus, fn {id, weeks} ->
-        {id, weeks |> Enum.filter(&(Date.compare(&1.monday, monday) != :gt)) |> campus()}
+        {id,
+         weeks
+         |> Enum.filter(&(Date.compare(&1.monday, monday) != :gt))
+         |> campus()
+         |> recency(monday)}
       end)
 
     current =
@@ -136,7 +191,8 @@ defmodule ReportesCm.Metrics do
         parts:
           Enum.reduce(cw, %{}, fn w, acc -> Map.merge(acc, w.parts, fn _, a, b -> a + b end) end)
       },
-      previous_total: sum.(prev, :asistencia)
+      previous_total: sum.(prev, :asistencia),
+      comparison: comparison(weeks_by_campus, monday)
     }
   end
 

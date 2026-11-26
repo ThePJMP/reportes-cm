@@ -52,19 +52,26 @@ defmodule ReportesCm.Reports.WeeklySummary do
     t = net.totals
     missing = for {id, name} <- names, id not in net.captured, do: name
 
+    # Only campuses that recorded this week are classified here: a stale one is "no attendance record".
     states =
-      Enum.group_by(net.campuses, fn {_, m} -> m.health end, fn {id, m} -> {names[id], m} end)
+      net.campuses
+      |> Enum.filter(fn {_, m} -> m.recorded_this_week end)
+      |> Enum.group_by(fn {_, m} -> m.health end, fn {id, m} -> {names[id], m} end)
 
     [
       dgettext("bot", "📊 *Weekly summary*\n_%{range}_", range: range(net.monday)),
       dgettext("bot", "*Total attendance: %{n}*", n: n(t.asistencia)) <>
-        vs(t.asistencia, net.previous_total),
+        vs(net.comparison),
       parts(t.parts, cats),
       dgettext("bot", "*%{reported} of %{total} campuses reported*",
         reported: length(net.captured),
         total: map_size(names)
       ),
-      section("⚪", dgettext("bot", "No report"), missing |> Enum.sort() |> Enum.map(&"- #{&1}")),
+      section(
+        "⚪",
+        dgettext("bot", "No attendance record"),
+        missing |> Enum.sort() |> Enum.map(&"- #{&1}")
+      ),
       group("🔴", dgettext("bot", "Deteriorating"), states[:deteriorating]),
       group("🟠", dgettext("bot", "Under watch"), states[:watch]),
       group("🔵", dgettext("bot", "Recovering"), states[:recovering]),
@@ -106,17 +113,26 @@ defmodule ReportesCm.Reports.WeeklySummary do
 
   defp delta(_), do: ""
 
-  defp vs(_now, prev) when prev in [0, 0.0], do: ""
+  # Like for like: only campuses with attendance in both weeks, so a missing campus is no "drop".
+  defp vs(nil), do: ""
 
-  defp vs(now, prev) do
-    diff = now - prev
+  defp vs(%{diff: diff, pct: pct, campuses: campuses}) do
+    args = [arrow: if(diff >= 0, do: "▲", else: "▼"), diff: signed(diff), n: campuses]
 
     "\n" <>
-      dgettext("bot", "_%{arrow} %{diff} (%{pct}%) vs previous week_",
-        arrow: if(diff >= 0, do: "▲", else: "▼"),
-        diff: signed(diff),
-        pct: signed(diff * 100 / prev)
-      )
+      if pct,
+        do:
+          dgettext(
+            "bot",
+            "_%{arrow} %{diff} (%{pct}%) vs previous week · campuses with a record in both weeks: %{n}_",
+            [pct: signed(pct)] ++ args
+          ),
+        else:
+          dgettext(
+            "bot",
+            "_%{arrow} %{diff} vs previous week · campuses with a record in both weeks: %{n}_",
+            args
+          )
   end
 
   defp signed(v), do: "#{if v >= 0, do: "+", else: "−"}#{n(abs(v))}"

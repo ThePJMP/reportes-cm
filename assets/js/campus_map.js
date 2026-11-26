@@ -22,7 +22,7 @@ export const CampusMap = {
 
     const points = markers.map(m => {
       const point = [m.lat, m.lng]
-      const value = m.value === null || m.value === undefined ? "Sin reporte" : `${Math.round(m.value)}`
+      const value = m.value === null || m.value === undefined ? "Sin registro de asistencia" : `${Math.round(m.value)}`
 
       L.circleMarker(point, {
         radius: m.radius, weight: 2, color: "#fff", fillColor: m.color, fillOpacity: 0.8

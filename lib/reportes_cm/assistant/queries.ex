@@ -14,18 +14,29 @@ defmodule ReportesCm.Assistant.Queries do
   @max_series 26
   @not_found "Campus no encontrado o sin acceso"
 
+  @doc """
+  Network status for the week of `week` (any date; default: the last complete week).
+  Totals are the recorded ones (`nil` when no campus recorded the metric, never 0), `coverage`
+  counts recorded campuses over active visible ones, and `comparison` is like for like (see
+  `Metrics.comparison/3`). A campus that did not record this week keeps its historical state
+  but has `recorded_this_week: false`, `current: nil` and `monday` = its last recorded week.
+  """
   def network_status(actor, week, category \\ nil) do
     ctx = context(actor, week)
     net = Metrics.network(ctx.weeks, ctx.monday)
 
     with {:ok, key} <- series_key(ctx, category) do
+      now = period(ctx, ctx.monday, :asistencia)
+
       {:ok,
        %{
          monday: ctx.monday,
          sin_datos: net.captured == [],
          captured: Enum.map(net.captured, &ctx.names[&1]),
-         totals: Map.take(net.totals, [:asistencia]),
-         previous_total: net.previous_total,
+         coverage: %{recorded: now.recorded, active: map_size(ctx.names)},
+         totals: %{asistencia: now.total},
+         previous_total: period(ctx, Date.add(ctx.monday, -7), :asistencia).total,
+         comparison: net.comparison,
          campuses:
            for({id, m} <- net.campuses, do: summary(ctx.names[id], m) |> put_value(ctx, id, key))
        }
@@ -42,7 +53,7 @@ defmodule ReportesCm.Assistant.Queries do
   # With a category, each campus also carries that category's value for the week (`current` is attendance).
   defp put_value(summary, ctx, id, key) when key != :asistencia do
     week = ctx.weeks |> Map.get(id, []) |> Enum.find(&(&1.monday == ctx.monday))
-    Map.put(summary, :category_value, week && Metrics.value(week, key))
+    Map.put(summary, :category_value, Metrics.recorded(week, key))
   end
 
   defp put_value(summary, _ctx, _id, _key), do: summary
@@ -51,44 +62,61 @@ defmodule ReportesCm.Assistant.Queries do
   defp put_category(res, _ctx, c, _key) when c in [nil, ""], do: res
 
   defp put_category(res, ctx, category, key) do
-    all = ctx.weeks |> Map.values() |> List.flatten()
-
-    sum = fn monday ->
-      all |> Enum.filter(&(&1.monday == monday)) |> Enum.sum_by(&Metrics.value(&1, key))
-    end
+    now = period(ctx, ctx.monday, key)
 
     Map.put(res, :category_total, %{
       category: category,
-      total: sum.(ctx.monday),
-      previous_total: sum.(Date.add(ctx.monday, -7))
+      total: now.total,
+      previous_total: period(ctx, Date.add(ctx.monday, -7), key).total,
+      coverage: %{recorded: now.recorded, active: map_size(ctx.names)},
+      comparison: Metrics.comparison(ctx.weeks, ctx.monday, key)
     })
   end
 
-  def campus_health(actor, name) do
-    ctx = context(actor, nil)
+  # Recorded sum of a metric in one week across the visible campuses: `nil` if none recorded it.
+  defp period(ctx, monday, key) do
+    values =
+      for {_id, weeks} <- ctx.weeks,
+          v = Metrics.recorded(Enum.find(weeks, &(&1.monday == monday)), key),
+          do: v
+
+    %{recorded: length(values), total: if(values != [], do: Enum.sum(values))}
+  end
+
+  def campus_health(actor, name, week \\ nil) do
+    ctx = context(actor, week)
 
     with {:ok, id} <- find(ctx, name) do
       {:ok,
        Map.put(
-         summary(ctx.names[id], Metrics.campus(Map.get(ctx.weeks, id, []))),
+         summary(
+           ctx.names[id],
+           ctx.weeks |> Map.get(id, []) |> Metrics.campus() |> Metrics.recency(ctx.monday)
+         ),
          :campus,
          ctx.names[id]
        )}
     end
   end
 
-  def weekly_series(actor, name, weeks, category) do
-    ctx = context(actor, nil)
+  @doc """
+  Calendar weeks ending at `week` (default: the last complete one), most recent first, at most 26.
+  A week without a record of the metric has `asistencia: nil, recorded: false`; a recorded 0 stays 0.
+  The value field keeps its historical name `asistencia` even for other categories.
+  """
+  def weekly_series(actor, name, weeks, category, week \\ nil) do
+    ctx = context(actor, week)
 
     with {:ok, id} <- find(ctx, name),
          {:ok, key} <- series_key(ctx, category) do
+      by_monday = ctx.weeks |> Map.get(id, []) |> Map.new(&{&1.monday, &1})
+
       series =
-        ctx.weeks
-        |> Map.get(id, [])
-        # Weeks without attendance (money/independent categories only) are not attendance rows.
-        |> Enum.filter(&(key != :asistencia or &1.captured))
-        |> Enum.take(min(weeks, @max_series))
-        |> Enum.map(&%{monday: &1.monday, asistencia: Metrics.value(&1, key)})
+        for i <- 0..(min(weeks, @max_series) - 1)//1 do
+          monday = Date.add(ctx.monday, -7 * i)
+          value = Metrics.recorded(by_monday[monday], key)
+          %{monday: monday, asistencia: value, recorded: value != nil}
+        end
 
       {:ok, %{campus: ctx.names[id], category: category, weeks: series}}
     end
@@ -224,10 +252,26 @@ defmodule ReportesCm.Assistant.Queries do
     end
   end
 
+  # A campus that did not record the requested week keeps its historical classification, but
+  # its last attendance is `last_recorded_attendance`, never `current` (`monday` is that week).
   defp summary(name, m) do
-    m
-    |> Map.take([:health, :current, :change, :avg_diff_pct, :weeks, :monday])
-    |> Map.put(:name, name)
+    base =
+      m
+      |> Map.take([
+        :health,
+        :current,
+        :change,
+        :avg_diff_pct,
+        :weeks,
+        :monday,
+        :recorded_this_week,
+        :weeks_since_record
+      ])
+      |> Map.put(:name, name)
+
+    if base[:recorded_this_week] == false and Map.has_key?(base, :current),
+      do: Map.merge(base, %{last_recorded_attendance: base.current, current: nil, change: nil}),
+      else: base
   end
 
   # Everything the actions read: visible campuses, categories and weeks (bounded window).
@@ -242,7 +286,7 @@ defmodule ReportesCm.Assistant.Queries do
   defp empty_context(week) do
     %{
       org: nil,
-      monday: week || last_complete_week("Etc/UTC"),
+      monday: if(week, do: Metrics.monday_of(week), else: last_complete_week("Etc/UTC")),
       campuses: [],
       all_ids: [],
       known: [],
@@ -254,7 +298,7 @@ defmodule ReportesCm.Assistant.Queries do
 
   defp context(actor, week, org) do
     visible = Scope.campus_cm_ids(actor)
-    monday = week || last_complete_week(org.timezone)
+    monday = if week, do: Metrics.monday_of(week), else: last_complete_week(org.timezone)
 
     all = Campus |> Ash.Query.filter(organization_id == ^org.id) |> Ash.read!(authorize?: false)
 
@@ -266,8 +310,7 @@ defmodule ReportesCm.Assistant.Queries do
     cats =
       Category |> Ash.Query.filter(organization_id == ^org.id) |> Ash.read!(authorize?: false)
 
-    from = DateTime.new!(Date.add(monday, -7 * @window_weeks), ~T[00:00:00])
-    to = DateTime.new!(Date.add(monday, 7), ~T[00:00:00])
+    {from, to} = window(monday, @window_weeks, org.timezone)
 
     records =
       CmRecord
@@ -289,8 +332,25 @@ defmodule ReportesCm.Assistant.Queries do
     }
   end
 
-  defp last_complete_week(tz) do
-    noon = DateTime.new!(Date.utc_today(), ~T[12:00:00], tz) |> DateTime.shift_zone!("Etc/UTC")
-    Date.add(Metrics.monday(noon, tz), -7)
+  @doc "Monday of the last complete week for the organization's zone (`now` is injectable)."
+  def last_complete_week(tz, now \\ DateTime.utc_now()),
+    do: now |> Metrics.monday(tz) |> Date.add(-7)
+
+  @doc """
+  UTC bounds `[from, to)` that cover `weeks_before` weeks before `monday` plus `monday`'s own week,
+  starting at local midnight of the organization's zone (a week may be 167 or 169 hours around DST).
+  """
+  def window(monday, weeks_before, tz),
+    do:
+      {local_midnight(Date.add(monday, -7 * weeks_before), tz),
+       local_midnight(Date.add(monday, 7), tz)}
+
+  defp local_midnight(date, tz) do
+    case DateTime.new(date, ~T[00:00:00], tz) do
+      {:ok, at} -> at
+      {:ambiguous, first, _second} -> first
+      {:gap, _before, after_gap} -> after_gap
+    end
+    |> DateTime.shift_zone!("Etc/UTC")
   end
 end

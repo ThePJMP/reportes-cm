@@ -4,6 +4,7 @@ defmodule ReportesCm.Assistant.InsightsTest do
   import ReportesCm.SetupFixtures
 
   alias ReportesCm.{Accounts, Assistant}
+  alias ReportesCm.Assistant.Queries
   alias ReportesCm.Reports.CmRecord
   alias ReportesCm.Setup
 
@@ -97,7 +98,8 @@ defmodule ReportesCm.Assistant.InsightsTest do
     test "pastor without campuses sees nothing", %{sin: sin} do
       assert {:ok, r} = Assistant.network_status(@monday, actor: sin)
       assert r.campuses == []
-      assert r.totals.asistencia == 0
+      assert r.totals.asistencia == nil
+      assert r.coverage == %{recorded: 0, active: 0}
     end
 
     test "a week nobody reported says no data, not zeros", %{admin: admin} do
@@ -109,8 +111,10 @@ defmodule ReportesCm.Assistant.InsightsTest do
 
   describe "campus_health" do
     test "finds by name or alias, case-insensitively", %{pastor: pastor} do
-      assert {:ok, %{campus: "Norte", current: 20.0}} =
-               Assistant.campus_health("sg norte", actor: pastor)
+      assert {:ok, %{campus: "Norte"}} = Assistant.campus_health("sg norte", actor: pastor)
+
+      assert {:ok, %{campus: "Norte", current: 20.0, recorded_this_week: true}} =
+               Queries.campus_health(pastor, "sg norte", @monday)
     end
 
     test "foreign and unknown campuses look the same", %{pastor: pastor} do
@@ -164,10 +168,10 @@ defmodule ReportesCm.Assistant.InsightsTest do
 
   describe "weekly_series" do
     test "returns the requested weeks, most recent first, capped at 26", %{pastor: pastor} do
-      assert {:ok, %{weeks: weeks}} = Assistant.weekly_series("Norte", 3, nil, actor: pastor)
+      assert {:ok, %{weeks: weeks}} = Queries.weekly_series(pastor, "Norte", 3, nil, @monday)
       assert Enum.map(weeks, & &1.asistencia) == [20, 19, 18]
       assert {:ok, %{weeks: many}} = Assistant.weekly_series("Norte", 500, nil, actor: pastor)
-      assert length(many) <= 26
+      assert length(many) == 26
     end
   end
 

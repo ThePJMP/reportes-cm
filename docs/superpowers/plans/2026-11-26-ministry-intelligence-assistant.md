@@ -201,9 +201,10 @@ Behavior instructions to incorporate:
 
 | Phase | Status | Evidence / tests | Decisions / debt |
 |---|---|---|---|
-| 0 | Completed 2026-11-26 (uncommitted) | See "Phase 0 report" below. `mix test`: 479 tests, 0 failures, 10 excluded. `test/reportes_cm/metrics_baseline_test.exs`: 10 tests, 0 failures. | No functional changes. 13 findings, 8 of them pinned by tests. Phase 1A ready with the adjustments listed below. |
-| 1A | Completed 2026-11-26 (uncommitted) | See "Phase 1A report" below. `mix test`: 485 tests, 0 failures, 10 excluded; `mix format --check-formatted` OK; `mix precommit` OK. | `weekly/3` keeps every configured category in `parts`; presentation consumers guarded. |
-| 1B–6 | Pending | Not started | Confirm Phase 1A report |
+| 0 | Completed 2026-11-26, committed in `9e103b9` | See "Phase 0 report" below. `mix test`: 479 tests, 0 failures, 10 excluded. `test/reportes_cm/metrics_baseline_test.exs`: 10 tests, 0 failures. | No functional changes. 13 findings, 8 of them pinned by tests. Phase 1A ready with the adjustments listed below. |
+| 1A | Completed 2026-11-26, committed in `9e103b9` | See "Phase 1A report" below. `mix test`: 485 tests, 0 failures, 10 excluded; `mix format --check-formatted` OK; `mix precommit` OK. | `weekly/3` keeps every configured category in `parts`; presentation consumers guarded. |
+| 1B | Completed 2026-11-26, committed as the Phase 1B checkpoint (`git log --grep 'phase 1B'`) | See "Phase 1B report" below. `mix test`: 514 tests, 0 failures, 10 excluded; format and `mix precommit` OK. | Nullable accessor, calendar series, coverage, like-for-like comparison, stale-campus markers, local-midnight windows. |
+| 2–6 | Pending | Not started | Confirm Phase 1B report |
 
 ## Phase 0 report
 
@@ -331,6 +332,73 @@ Scope: category integrity only. No migration, dependency, prompt or tool-schema 
 **Verification gaps carried forward.** (1) Real conversation context window (`Message` limit vs "12 messages" in `docs/ROADMAP.md`): verify in the phase that touches conversation history. (2) Daylight-saving boundary behavior of `Metrics.monday/2` and the query window: cover in 1B with the time-zone work. Neither blocked 1A.
 
 **Remaining risks.** Weekly summary relies on its own presentation filter; a future phase listing more categories must opt in. Tool descriptions still say a category "adds" to attendance semantics only implicitly; prompt/schema wording is deferred.
+
+## Phase 1B report
+
+Scope: absence, coverage and dates. No migration, dependency, new tool, prompt or tool-schema change, no threshold change, no paid eval. Checkpoint commit for Phases 0 and 1A: `9e103b9`.
+
+### Contract changes
+
+| Area | Before | After |
+|---|---|---|
+| Value access | `Metrics.value/2` returns 0 for absent | Unchanged; new `Metrics.recorded/2` returns `nil` when the week has no record (attendance is recorded only in a captured week) |
+| Comparison | `previous_total` summed every campus of the previous week; `Overview` had its own like-for-like arithmetic | One implementation, `Metrics.comparison/3`: `%{campuses, current, previous, diff, pct}` or `nil`; `pct` is `nil` for a zero base. `Metrics.network/2` exposes it as `comparison`; `Overview` and the weekly summary consume it. `previous_total` stays as the recorded total |
+| Stale campuses | A campus with an old last record looked current | `Metrics.recency/2` adds `recorded_this_week` and `weeks_since_record`. In `Queries`, a stale campus has `current: nil`, `change: nil`, `last_recorded_attendance`, and `monday` = its last recorded week; health/avg stay as history |
+| `network_status` | `totals.asistencia` 0 with no data | `totals.asistencia` and `previous_total` are `nil` with no record; new `coverage: %{recorded, active}` and `comparison`; `category_total` gains `coverage` and `comparison`, and its totals are `nil` when no campus recorded the category; `category_value` is `nil` for absent, `0` for a recorded zero |
+| `weekly_series` | Only weeks with records, 0 for absent | Calendar weeks ending at the requested/last complete week (max 26, newest first), each `%{monday, asistencia, recorded}` with `nil` for no record. Category series follow that category's presence. Field name `asistencia` kept (Phase 2) |
+| Query window | UTC midnight bounds, `Date.utc_today()` as local date | `Queries.window/3` from local midnight (gap/ambiguous midnights resolved); `Queries.last_complete_week(tz, now)` uses the zone's date. `week` arguments are normalized to their Monday |
+| Optional week at Queries level | n/a | `campus_health/3`, `weekly_series/5` take an optional week (Queries only; tool schemas unchanged) so tests do not depend on the run date |
+| Wording | "No report" / "Sin reporte" | "No attendance record" / "Sin registro de asistencia" in the weekly summary, dashboard, map and README |
+
+### Before / after (synthetic)
+
+- A: 12 -> 15, B: 8 -> no record. Before: previous 20, current 15 (summary printed `▼ −5 (−25%)`). After: recorded 20 vs 15, comparison `campuses: 1, 12 -> 15, +3, +25%`; summary prints `▲ +3 (+25%) ... campuses with a record in both weeks: 1`.
+- Series, weeks 1-4 = 12, none, 0, 15. Before: `[12, 0, 15]` rows without the gap. After: `[12, nil, 0, 15]` with `recorded: true/false`.
+- Network with no Guests record: `category_total.total` 0 -> `nil`; one campus recording an explicit 0 -> `0` with `coverage 1/active`.
+- Campus last recorded 3 weeks ago: `current` 30 -> `nil`, `last_recorded_attendance: 30`, `recorded_this_week: false`, `weeks_since_record: 3`; weekly summary lists it under "No attendance record", not under its old health group.
+- Sunday 20:00 in Cancun (Monday 01:00 UTC): dropped by the UTC bound -> kept.
+
+### Comparison methodology
+
+For a metric (`:asistencia` or a category id) and a Monday, take the campuses with a recorded value in both that week and the previous one; sum both sides; `diff` and `pct`. No cohort -> `nil`. Recorded totals are reported separately and never described as an equivalent decline. `Overview` no longer recomputes it from per-campus `change`.
+
+### Time zones and DST (deterministic, `time_window_test.exs`)
+
+Sunday evening in Cancun, Monday 00:30/Sunday 23:59 local around the UTC date, UTC date ahead of local (New York), current incomplete week vs last complete week (injected `now`), fall-back week (169 h) and spring-forward week (167 h) in America/New_York with `Metrics.monday/2` agreeing on every boundary instant, a nonexistent midnight (Sao Paulo 2018). Reporting stays Monday-Sunday.
+
+### Consumers
+
+| Consumer | Impact |
+|---|---|
+| `Overview` | Headline reads `net.comparison` (`compared`, `delta`, `delta_pct`); still filters by `monday`, so stale campuses are excluded; `delta`/`compared` are 0 without a cohort |
+| `WeeklySummary` | Comparison line is like for like with the cohort size; stale campuses leave the health groups; label aligned. Independent categories still not listed |
+| `DashboardLive` | `totals`/`previous_total` may be `nil` (only rendered when `sin_datos` is false); label aligned |
+| `AdminSummary` | Not affected (report counts) |
+| `CampusesLive` | Unchanged logic; label aligned (also `assets/js/campus_map.js`; the bundle in `priv/static` is generated) |
+| Assistant tools | Contracts above; actor scoping unchanged (viewer tests in `coverage_test.exs`) |
+
+### Compatibility decisions
+
+- `Metrics.value/2`, `Metrics.network/2` totals and `previous_total` keep their numeric shape for internal callers; nullability lives in `recorded/2` and in `Queries`.
+- Stale campuses stay in `network_status.campuses` and `declining_campuses` (historical relevance) but are explicitly marked.
+- Campuses with only non-attendance records appear in `network_status.campuses` with `health: :no_data` so their `category_value` is visible.
+- A sync-freshness indicator was not added: there is no reliable timestamp of the last successful sync.
+
+### Test evidence
+
+- `mix test`: 514 tests, 0 failures, 10 excluded (was 485). `mix format --check-formatted` OK. `mix precommit` OK. `mix gettext.extract --check-up-to-date` OK.
+- New: `test/reportes_cm/assistant/time_window_test.exs`, `test/reportes_cm/assistant/coverage_test.exs` (category coverage, comparable cohorts for admin and campus-scoped viewers, empty and money-only datasets, stale campuses), comparison/recorded/recency tests in `metrics_test.exs`, summary tests in `weekly_summary_test.exs`.
+- Rewritten from Phase 0 `KNOWN ISSUE` to regressions: explicit zero vs absent, series gaps, like-for-like comparison, stale campus, UTC window. Retained known issues: none of the Phase 0 list remains pinned; `Metrics.value/2` default 0 is asserted as the internal contract.
+
+### Remaining risks and known issues
+
+- `weekly_series` keeps the `asistencia` field name for category values and `network_status` has no `week` echo of coverage history; both belong to Phase 2.
+- Tool descriptions and the prompt do not yet explain `nil`, `coverage`, `comparison` or `recorded_this_week`; the model may misread them until Phase 2. Evals were not re-run.
+- Health classification still counts only captured weeks; a long gap is `:incomplete` by the existing rule (unchanged by design).
+- `Reports.WeeklySummary` still reads all records (unbounded) and `recent_reports` still uses a UTC `now` window; DST affects neither.
+- Verification gaps carried forward: real conversation context window (Phase 2/5), campus meeting schedules as a future decision.
+- The `campuses` map and dashboard "No attendance record this week" now also covers campuses whose only records are money or independent categories.
+
 
 Closing format for each phase:
 - Implemented work and affected files.

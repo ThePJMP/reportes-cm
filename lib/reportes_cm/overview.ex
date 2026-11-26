@@ -3,8 +3,9 @@ defmodule ReportesCm.Overview do
   What the admin overview shows, derived from `Assistant.Queries.network_status/3`
   (per-campus `summary` maps) and the campuses without a report.
 
-  - `headline`: network total for the week compared like for like, i.e. only campuses that
-    reported both this week and the previous one, so a missing campus never looks like a drop.
+  - `headline`: network total for the week and, from `net.comparison` (`Metrics.comparison/3`, the
+    single like-for-like calculation), the change over the campuses that recorded attendance both
+    this week and the previous one, so a missing campus never looks like a drop.
   - `celebrate`: campuses that grew, biggest gain in people first (people, not %, so small campuses
     do not win on noise).
   - `accompany`: campuses falling below their own average, with the reason in numbers.
@@ -14,21 +15,18 @@ defmodule ReportesCm.Overview do
   @max_celebrate 3
   @max_accompany 5
 
-  def build(%{campuses: campuses, monday: monday, totals: totals}, missing) do
+  def build(%{campuses: campuses, monday: monday, totals: totals} = net, missing) do
     this_week = Enum.filter(campuses, &(&1[:monday] == monday and Map.has_key?(&1, :current)))
-    comparable = Enum.filter(this_week, & &1[:change])
-
-    now = Enum.sum_by(comparable, & &1.current)
-    before = Enum.sum_by(comparable, &(&1.current - &1.change.diff))
+    cmp = net[:comparison]
 
     %{
       headline: %{
         total: totals[:asistencia] || 0,
-        compared: length(comparable),
+        compared: if(cmp, do: cmp.campuses, else: 0),
         reported: length(this_week),
         missing: length(missing),
-        delta: now - before,
-        delta_pct: if(before > 0, do: (now - before) * 100 / before)
+        delta: if(cmp, do: cmp.diff, else: 0),
+        delta_pct: cmp && cmp.pct
       },
       celebrate:
         this_week
