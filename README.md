@@ -1,68 +1,250 @@
 # ReportesCm
 
-Analysis of a network of church campuses, built around a conversational assistant. Admins and
-pastors explore the attendance and giving numbers mirrored from
-[Church Metrics](https://churchmetrics.com) (CM), which is the source of truth.
+**Better information. Better pastoral care.**
 
-**WhatsApp is optional.** Connect it and leaders can also send their report to a bot in free
-text; Claude extracts the counts, the code validates and maps them, and the result is published
-to CM and echoed to a WhatsApp group. Skip it and the system works from CM alone. WhatsApp counts
-as on when the organization has a WAHA URL and session (`Organization.whatsapp?/1`); the wizard,
-menu and assistant all follow that one rule.
+ReportesCm brings Church Metrics data, attendance analytics, weekly summaries, and an AI-powered conversational assistant together in one application. Optionally, it also lets leaders report through WhatsApp.
 
-## What it does
+It helps church leaders spend less time reconciling numbers and more time understanding what is happening across their campuses. It synchronizes the information already recorded in [Church Metrics](https://churchmetrics.com), lets pastors explore metrics and ministry notes in natural language, and, if the organization wants it, takes in leader reports from a familiar messaging app.
 
-- **Church Metrics mirror (always on):** a daily sync keeps the CM history locally; the assistant,
-  the weekly summary and the dashboards read from it.
-- **Report intake (WhatsApp → Church Metrics, optional):** private messages (text and photos) from
-  authorized leaders, parsed by Claude, mapped to campuses and categories, published with
-  `replaces: true` so corrections overwrite. Anything ambiguous goes to a review queue.
-- **Admin console** (`/admin`): onboarding wizard, campuses, users and roles, organization and
-  settings. With WhatsApp on it also has leaders and their campuses, campus/role mapping and the
-  review inbox that teaches the system (`/admin/leaders`, `/admin/review`; hidden and redirected
-  to `/admin` otherwise).
-- **Automations (Oban cron):** a weekly summary on the day the admin configures (it lists the campuses with no report); today it is delivered to the WhatsApp group only, so without WhatsApp it is not sent, a daily sync of the Church Metrics history, and a daily purge of held messages from people never authorized (7 days). There is no separate missing-report reminder yet.
-- **Assistant** (`/assistant`): chat for admins (whole network) and pastors (their campuses
-  only). A single read-only agent with tools for network status, campus health, weekly series,
-  recent reports (only with WhatsApp: it reads the leaders' message texts), declining campuses
-  and missing reports. Figures come from tools, never from the
-  model; report texts are treated as data, not instructions (rules in the system prompt). It is
-  limited to **1,000,000 tokens per month** by default (change it in `/admin/settings` or with `ASSISTANT_MONTHLY_TOKENS`);
-  a per-user daily question limit also applies. Chat history is kept per user. Pastors have no
-  sign-up: create them with `PASTOR_PASSWORD=... mix reportes.pastor email CM_ID [CM_ID...]`.
-- **Not built yet:** follow-up tracking and long-term memory. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
+ReportesCm is designed to adapt to each church's existing Church Metrics configuration, rather than require a particular ministry structure or reporting template.
 
-## Stack
+## At a glance
 
-Elixir, Phoenix LiveView, Ash (Postgres), Oban, `ash_ai` + `req_llm` (Anthropic), WAHA
-(WhatsApp), Church Metrics API. Docs: [`docs/`](docs/).
+| For pastors | For administrators | For ministry leaders (optional WhatsApp) |
+| --- | --- | --- |
+| Explore attendance, trends, and recent reports for assigned campuses. | Connect Church Metrics, choose which categories make up attendance, and monitor reporting coverage. | Submit reports from a familiar messaging app, with contextual notes and optional photos. |
+| Identify potential follow-up opportunities and make informed decisions. | Receive weekly summaries and, if WhatsApp is used, authorize leaders and resolve ambiguous reports. | Get a confirmation of what was understood and published. |
 
-## Development
+## How it works
 
-* Run `mix setup`, then `mix phx.server` (or `iex -S mix phx.server`) and visit
-  [`localhost:4000`](http://localhost:4000).
-* Run `mix precommit` before committing.
+Church Metrics remains the source of truth for published metrics. ReportesCm synchronizes that information and makes it easier to explore. Reports can reach Church Metrics in two independent ways, and both converge in the same synchronized data.
 
-## Configuration
+```mermaid
+flowchart TD
+    subgraph Direct["Path 1 - Church Metrics (core)"]
+        A["Existing reporting in Church Metrics"]
+    end
+    subgraph WA["Path 2 - WhatsApp (optional)"]
+        B["Ministry leader"] --> C["Private WhatsApp report"]
+        C --> D["Extract, map and validate"]
+        D --> E{"Ready to publish?"}
+        E -->|Needs clarification| F["Admin review"]
+        F --> D
+    end
+    A --> CM["Church Metrics"]
+    E -->|Yes| CM
+    CM --> G["Local synchronized records"]
+    G --> H["Analytics, weekly summaries and AI assistant"]
+    CM -.->|After publication| I["Formatted WhatsApp group report"]
+```
 
-* `VAULT_KEY` (base64, 32 bytes): encrypts the keys stored in the DB. Required in prod; if it is lost, the stored keys cannot be recovered.
-* First administrator (public sign-up is closed): open `/admin/onboarding`; while none exists, step 0 of the wizard creates one. Alternative: `ADMIN_PASSWORD=... mix reportes.admin email@example.com`.
-* Anthropic key and model: set by the admin in `/admin/settings` (DB, encrypted). Optional: `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` per environment, which take priority. Supported models: `claude-sonnet-5`, `claude-opus-5` (the 5.5 models reject forced `tool_choice`).
-* Tests against the real API: `mix test --only live` (requires `ANTHROPIC_API_KEY`).
-* UI language: English or Spanish, chosen per organization in `/admin/organization`. WhatsApp replies to leaders are in Spanish.
+### 1. Church Metrics as the foundation
 
-## How leaders report (only with WhatsApp)
+Scheduled jobs synchronize campuses, categories, and historical metrics from Church Metrics into a local database. Everything below works on that synchronized data, whether the records were entered directly in Church Metrics or published from WhatsApp reports. Administrators choose which categories make up a meeting's attendance, so analytics follow the organization's own configuration.
 
-Leaders **message the bot privately** (text and, optionally, photos). The bot interprets the report, publishes it to Church Metrics and sends the formatted report, with its photos, to the **WhatsApp group** the admin picks in the wizard (`report_chat_id`). The group is output-only: it is read there, not reported to. It also receives the weekly summary.
+### 2. Ministry analytics and weekly summaries
 
-The first time someone writes, the bot stores their message (no AI spend; at most 3 per person, 7 days), guesses the group by name or alias and, if it cannot find it, asks. In `/admin/leaders` the admin sees "Asked for: GP 042" and on **Authorize** those campuses are assigned and the held messages are processed. A leader can have several campuses; if they report for one that is not theirs, the report goes to review.
+Dashboards show weekly totals, differences from recent averages, campus trends, and reporting coverage. A weekly summary lists the results, including campuses with no captured attendance report. It goes to the designated WhatsApp group when one is configured, and otherwise by email to active administrators.
 
-## Setup (admin)
+### 3. Ministry intelligence
 
-1. `/admin/onboarding`: wizard with account, Claude and Church Metrics, then **Categories** (the admin picks which of the account's categories make up a meeting's total; nothing is preselected by name, so it fits any Church Metrics account), then WhatsApp (**optional**: "Continue without WhatsApp" or connect it, webhook included), then done. The organization time zone is taken from the browser. WhatsApp can also be connected later from the final summary. Each step is saved as you advance; keys are write-only. `/admin/organization` and `/admin/settings` hold the advanced settings.
-2. WhatsApp only. Webhook: saving the WhatsApp step registers it in WAHA via API using the app URL (`PHX_HOST`; skipped on `localhost`) (`message` event, HMAC sha512) and does nothing if it is already the same. **Changing the session configuration restarts the WAHA session and needs a key with admin permission**; with a limited key WAHA answers 403 (then configure it by hand in the WAHA dashboard). WAHA needs a public URL: in development a tunnel (`cloudflared tunnel --url http://localhost:4000`), whose URL changes on restart.
-3. WhatsApp only. `/admin/config`: roles → Church Metrics categories and campus aliases. With no roles, every report goes to review. `/admin/leaders`: authorize whoever messages the bot privately and assign them a default campus. `/admin/review`: campus names and unknown roles from reports under review appear in "To resolve": assigning them teaches the system and the report is reprocessed (only `needs_review` reports with nothing published, to avoid duplicate records).
+Administrators and pastors can use a conversational assistant to explore the synchronized information and recent leader reports. Its goal is to support pastoral judgment, not replace it.
 
-### Names the assistant did not recognize
+### 4. Optional: WhatsApp report intake
 
-If someone asks the assistant about a category it cannot match, only the term is saved as a suggestion (never the question). The admin sees it in **Configuration → Categories and aliases**, picks the category it means and approves: it becomes a synonym of that category. This works without WhatsApp; leader-written names the parser missed land in the same list.
+Organizations that want it can let authorized leaders send reports privately to a WhatsApp bot using natural language, with optional photos. The application interprets the message, resolves campus names and reporting categories, validates the extracted values, and publishes the results to Church Metrics. Ambiguous reports are routed to a review queue instead of being blindly published, and corrections use the Church Metrics replacement mechanism. Published reports, with their photos, can be forwarded to a designated WhatsApp group, which is an output channel and not a reporting inbox.
+
+An illustrative report:
+
+> Campus North — Sunday meeting: 24 attendees, 3 first-time guests, and 5 volunteers. The meeting included a welcome for new families.
+
+The exact categories and vocabulary depend on the organization's configuration.
+
+## Key capabilities
+
+| Capability | Description |
+| --- | --- |
+| Church Metrics integration | Synchronize campuses, categories, and historical metrics; publish validated records and use replacement semantics for corrections. |
+| Ministry analytics | Weekly totals, differences from recent averages, campus trends, and reporting coverage, based on the categories the administrator marks as attendance. |
+| Conversational assistant | Read-only, tool-backed access to metrics and recent report text, within the user's campus permissions. |
+| Weekly summaries | Scheduled summary sent to the WhatsApp group when configured, otherwise by email to active administrators. |
+| Organization settings | English or Spanish interface, configured currency, time zone, integration credentials, and reporting preferences. WhatsApp replies and summaries use the organization's configured language. |
+| WhatsApp integration (optional) | Private report intake through WAHA, leader authorization, campus aliases, role-to-category mappings, a review inbox for ambiguous reports, and formatted reports and photos sent to a designated group. |
+
+## The AI-powered assistant
+
+The assistant provides a conversational interface to the church's recorded information. It can answer factual questions and offer measured follow-up suggestions based on available metrics and reports.
+
+```mermaid
+flowchart TD
+    A["Administrator or pastor"] --> B["Natural-language question"]
+    B --> C["Read-only assistant"]
+    C --> D["Scoped metrics tools"]
+    C --> E["Scoped report text"]
+    D --> F["Evidence-based response"]
+    E --> F
+    F --> G["Pastoral judgment"]
+```
+
+Example questions:
+
+- How are my campuses doing this week?
+- Which campuses show a declining attendance trend?
+- How has attendance at Campus North changed over recent weeks?
+- Which campuses have no attendance record for the last complete week?
+- What have leaders reported recently?
+
+The application calculates attendance indicators in Elixir; the language model selects tools and explains their results. Reports are treated as third-party information, not as instructions.
+
+Access is scoped to the authenticated user: administrators can see the network, while pastors can see only their assigned campuses. The assistant does not publish records, change settings, contact leaders, or create follow-ups.
+
+**Numbers are signals for conversation, not judgments about spiritual health.** Missing records do not by themselves establish that meetings were cancelled or leaders failed to report. Report notes can provide context, but do not automatically establish causation.
+
+## Adaptable by design
+
+Churches use different names for campuses, attendance categories, volunteer roles, and other ministry indicators. ReportesCm uses synchronized Church Metrics metadata and administrator-managed mappings to accommodate these differences.
+
+The current deployment model is one organization per installation. Category-specific analytics and missing-data semantics are areas of ongoing improvement; not every configured category should be assumed to have complete historical coverage.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    CM["Church Metrics API"] --> S["Metadata and history sync"]
+    S --> DB["PostgreSQL / Ash"]
+    subgraph Optional["Optional WhatsApp intake"]
+        W["WhatsApp / WAHA"] --> P["Report processing"]
+        P --> R["Review and publishing"]
+    end
+    R --> CM
+    P --> DB
+    DB --> M["Deterministic metrics"]
+    DB --> N["Recent reports"]
+    M --> UI["Phoenix LiveView dashboard"]
+    M --> AI["Assistant tools"]
+    N --> AI
+    AI --> L["Claude"]
+    L --> Chat["Assistant chat"]
+```
+
+| Component | Technology / responsibility |
+| --- | --- |
+| Web application | Elixir, Phoenix LiveView |
+| Data and authorization | Ash Framework, AshPostgres, PostgreSQL |
+| Background processing | Oban |
+| AI integration | Anthropic Claude, Ash AI, ReqLLM |
+| Messaging | WAHA (WhatsApp HTTP API) |
+| External records | Church Metrics API |
+| Configuration secrets | AshCloak encrypted storage |
+| Frontend | Tailwind CSS, Phoenix LiveView |
+
+## Getting started
+
+### Prerequisites
+
+- Elixir 1.17 or a compatible version supported by the project, with Erlang/OTP.
+- PostgreSQL configured for the development environment.
+- A Church Metrics account and API credentials for a connected installation.
+- An Anthropic API key for AI-powered features.
+- A WAHA instance and a public webhook URL if using WhatsApp reporting.
+
+### Run locally
+
+```bash
+mix setup
+mix phx.server
+```
+
+Open [http://localhost:4000](http://localhost:4000). For an interactive Elixir session, use `iex -S mix phx.server`.
+
+### Core setup (Church Metrics only)
+
+1. Open `/admin/onboarding`. The onboarding wizard creates the first administrator when none exists, then guides the administrator through Claude, Church Metrics, categories, and an optional WhatsApp step, which can be skipped.
+2. Connect Church Metrics and synchronize the available campuses and categories.
+3. In the categories step ("Which categories make up the total?"), choose which categories add to a meeting's attendance, or which one is the total attendance. Money categories never count as attendance.
+4. Review organization settings (language, currency, time zone) in `/admin/organization` and the assistant limits in `/admin/settings`. Administrators can create users with the Viewer role (called pastors in the product documentation) and assign their campuses in `/admin/users`, or use the Mix task below.
+
+The wizard saves each step as you advance. Integration keys are write-only in the settings interface. No WhatsApp, leader, or webhook configuration is needed to use Church Metrics data, analytics, weekly summaries by email, and the assistant.
+
+### Optional: WhatsApp setup
+
+Only for organizations that want leaders to report by WhatsApp:
+
+1. Connect WAHA in the wizard's WhatsApp step (or in `/admin/organization`). The wizard registers the webhook; see [WhatsApp webhook setup](#whatsapp-webhook-setup).
+2. Configure campus aliases and role-to-category mappings in `/admin/config`. Reports without the required mappings go to review.
+3. Authorize leaders in `/admin/leaders` and assign the campuses they may report for.
+4. Choose the WhatsApp output group for published reports and the weekly summary.
+
+### Configuration reference
+
+| Configuration | Purpose |
+| --- | --- |
+| `VAULT_KEY` | Base64-encoded 32-byte encryption key for stored credentials. Required in production; preserve it securely to retain access to encrypted keys. |
+| `ANTHROPIC_API_KEY` | Optional environment override for the Anthropic API key configured in the admin UI. |
+| `ANTHROPIC_MODEL` | Optional environment override for the configured model. Use a model supported by the current application. |
+| `ASSISTANT_MONTHLY_TOKENS` | Global monthly token budget (default 1,000,000). Values set in `/admin/settings` take priority. |
+| `ASSISTANT_DAILY_QUESTIONS` | Questions per user per day (default 30). Also configurable in `/admin/settings`. |
+| `ASSISTANT_ITERATION_CAP` | Maximum model/tool iterations per question (default 4). |
+| `ASSISTANT_QUESTION_INPUT_TOKENS` | Input-token limit per question. Defaults to 40,000 but is not currently enforced; only `ASSISTANT_ITERATION_CAP` bounds a question. |
+
+Public sign-up is closed. As an alternative to onboarding, create the first administrator using the administrative Mix task. Create pastors using the corresponding task and assign their Church Metrics campus IDs:
+
+```bash
+ADMIN_PASSWORD=... mix reportes.admin email@example.com
+PASTOR_PASSWORD=... mix reportes.pastor email@example.com CM_ID [CM_ID...]
+```
+
+Passwords shown here are placeholders; use a secure method to provide actual credentials.
+
+### WhatsApp webhook setup
+
+Optional; see "Optional: WhatsApp setup" above.
+
+The onboarding wizard registers the WAHA `message` webhook with HMAC authentication. WAHA needs a publicly reachable URL for the application. In local development, a temporary tunnel can be used:
+
+```bash
+cloudflared tunnel --url http://localhost:4000
+```
+
+Changing WAHA session configuration may restart the session and require administrative API permission. If the wizard cannot update the webhook, configure it through the WAHA dashboard. Temporary tunnel URLs may change between sessions.
+
+When an unknown leader contacts the bot privately, their messages can be held until an administrator authorizes the sender. Held messages are bounded and expire; authorization can trigger processing of eligible held reports. Unknown or unauthorized campus assignments require review.
+
+### Development and testing
+
+```bash
+mix test
+mix precommit
+```
+
+The repository also includes optional live API tests and assistant evaluations. These require configured Anthropic credentials and may incur API usage:
+
+```bash
+mix test --only live
+mix assistant.eval
+```
+
+## Project documentation
+
+- [Product vision and decisions](docs/PRODUCT.md)
+- [Assistant improvement plan](docs/superpowers/plans/2026-11-26-ministry-intelligence-assistant.md)
+- [Original hackathon plan (historical)](docs/PLAN.md)
+- [Church Metrics API notes](docs/church_metrics_api.md)
+- [Assistant evaluation baseline](docs/asistente-eval-baseline.md)
+- [Proposed roadmap](docs/ROADMAP.md)
+
+## Roadmap
+
+The current assistant is read-only and retains a limited conversational context. The project roadmap explores improvements such as:
+
+- More reliable category-level analytics and coverage-aware comparisons.
+- Executive summaries and deeper historical exploration.
+- Better use of qualitative report notes.
+- More adaptive, evidence-based pastoral suggestions.
+- Human-confirmed follow-up tracking and longer-term memory.
+
+These are development directions, not promises of currently available features. See the roadmap and implementation documentation for status.
+
+---
+
+**ReportesCm is built around a simple principle: ministry data should help leaders care for people, not merely count them.**
