@@ -41,3 +41,6 @@ npm-debug.log
 
 # Fotos de los reportes (volumen local)
 /priv/storage/
+
+# macOS
+.DS_Store
