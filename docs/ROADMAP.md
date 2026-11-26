@@ -4,7 +4,7 @@ Status: proposed (2026-11-24). Nothing here is built yet.
 
 ## Problem
 
-The assistant diagnoses ("GP 030/050/070 are declining, call the Región 100 leader") but the
+The assistant diagnoses ("GP 030/050/070 are declining, call the Region 100 leader") but the
 suggestion dies in the chat. Nothing records who acted, what they learned, or whether the
 problem went away. Today's memory is only `assistant_messages` (one thread per user; the model
 sees the last `@context` = 12 messages), so it forgets after a few turns and one pastor's
@@ -17,7 +17,7 @@ learnings never reach another.
   contract, so writes must be **human-confirmed**, not model-initiated.
 - Report texts are third-party data and can carry injected instructions. Anything the model could
   write to memory from them is a **memory-poisoning** path. Human confirmation closes it.
-- There is **no region entity** (`Campus` has no region/parent; "Región 100" only appears in the
+- There is **no region entity** (`Campus` has no region/parent; "Region 100" only appears in the
   demo seed). The "regional leader" idea needs a decision (see Open questions).
 - Scope already exists (`Assistant.Scope`: admin = all, pastor = own `campus_ids`); reuse it for
   every new resource. Pastoral notes are sensitive.

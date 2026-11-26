@@ -35,7 +35,7 @@ menu and assistant all follow that one rule.
 ## Stack
 
 Elixir, Phoenix LiveView, Ash (Postgres), Oban, `ash_ai` + `req_llm` (Anthropic), WAHA
-(WhatsApp), Church Metrics API. Docs: [`PLAN.md`](PLAN.md), [`docs/`](docs/).
+(WhatsApp), Church Metrics API. Docs: [`docs/`](docs/).
 
 ## Development
 

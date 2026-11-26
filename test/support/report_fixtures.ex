@@ -92,9 +92,8 @@ defmodule ReportesCm.ReportFixtures do
     [
       {"SG 221", %{"supervisor" => 1, "lider" => 2, "joven" => 10, "invitado" => 1}, 14,
        %{@supervisores => 1, @lideres => 2, @jovenes => 10, @invitados => 1}},
-      {"SG Oak",
-       %{"supervisor" => 1, "lider" => 1, "sublider" => 1, "apoyo" => 1, "joven" => 4}, 8,
-       %{@supervisores => 1, @lideres => 2, @jovenes => 5, @invitados => 0}},
+      {"SG Oak", %{"supervisor" => 1, "lider" => 1, "sublider" => 1, "apoyo" => 1, "joven" => 4},
+       8, %{@supervisores => 1, @lideres => 2, @jovenes => 5, @invitados => 0}},
       {"SG. Maple", %{"lider" => 1, "pastor" => 1, "anfitrion" => 1, "invitado" => 4}, 7,
        %{@supervisores => 1, @lideres => 1, @jovenes => 1, @invitados => 4}},
       {"SG65", %{"lider" => 2, "apoyo" => 1, "joven" => 5}, 8,

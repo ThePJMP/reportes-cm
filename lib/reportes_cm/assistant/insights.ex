@@ -9,8 +9,7 @@ defmodule ReportesCm.Assistant.Insights do
       argument :week, :date, description: "Monday of the week; defaults to the last complete one."
 
       argument :category, :string,
-        description:
-          "Name of a category (e.g. salvations): adds its network-wide total."
+        description: "Name of a category (e.g. salvations): adds its network-wide total."
 
       run fn input, ctx ->
         a = input.arguments
