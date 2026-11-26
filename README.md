@@ -162,7 +162,7 @@ Open [http://localhost:4000](http://localhost:4000). For an interactive Elixir s
 1. Open `/admin/onboarding`. The onboarding wizard creates the first administrator when none exists, then guides the administrator through Claude, Church Metrics, categories, and an optional WhatsApp step, which can be skipped.
 2. Connect Church Metrics and synchronize the available campuses and categories.
 3. In the categories step ("Which categories make up the total?"), choose which categories add to a meeting's attendance, or which one is the total attendance. Money categories never count as attendance.
-4. Review organization settings (language, currency, time zone) and the assistant limits in `/admin/settings`. Pastors are created with the Mix task below or from `/admin/users`.
+4. Review organization settings (language, currency, time zone) in `/admin/organization` and the assistant limits in `/admin/settings`. Administrators can create users with the Viewer role (called pastors in the product documentation) and assign their campuses in `/admin/users`, or use the Mix task below.
 
 The wizard saves each step as you advance. Integration keys are write-only in the settings interface. No WhatsApp, leader, or webhook configuration is needed to use Church Metrics data, analytics, weekly summaries by email, and the assistant.
 
@@ -170,7 +170,7 @@ The wizard saves each step as you advance. Integration keys are write-only in th
 
 Only for organizations that want leaders to report by WhatsApp:
 
-1. Connect WAHA in the wizard's WhatsApp step (or in `/admin/settings`). The wizard registers the webhook; see [WhatsApp webhook setup](#whatsapp-webhook-setup).
+1. Connect WAHA in the wizard's WhatsApp step (or in `/admin/organization`). The wizard registers the webhook; see [WhatsApp webhook setup](#whatsapp-webhook-setup).
 2. Configure campus aliases and role-to-category mappings in `/admin/config`. Reports without the required mappings go to review.
 3. Authorize leaders in `/admin/leaders` and assign the campuses they may report for.
 4. Choose the WhatsApp output group for published reports and the weekly summary.
