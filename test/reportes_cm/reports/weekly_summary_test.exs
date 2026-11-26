@@ -62,6 +62,30 @@ defmodule ReportesCm.Reports.WeeklySummaryTest do
     assert text =~ "*Fuertes*\n- SG 518: 17 (▲ 1)"
   end
 
+  test "an independent category is queryable but is not added to the summary", %{org: org} do
+    Setup.upsert_category!(
+      %{organization_id: org.id, cm_id: 103, name: "Invitados", metric: :none, format: "number"},
+      authorize?: false
+    )
+
+    CmRecord
+    |> Ash.Changeset.for_create(:upsert, %{
+      organization_id: org.id,
+      cm_id: 999_001,
+      campus_cm_id: 518,
+      category_cm_id: 103,
+      service_at: DateTime.new!(~D[2026-11-19], ~T[15:00:00]),
+      value: 7
+    })
+    |> Ash.create!(authorize?: false)
+
+    text = WeeklySummary.build(org, ~D[2026-11-23])
+
+    assert text =~ "*Asistencia total: 17*"
+    assert text =~ "- Líderes: 17"
+    refute text =~ "Invitados"
+  end
+
   test "nil when the week has no data", %{org: org} do
     assert WeeklySummary.build(org, ~D[2026-06-01]) == nil
   end

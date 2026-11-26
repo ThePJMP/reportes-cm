@@ -34,23 +34,26 @@ defmodule ReportesCm.MetricsTest do
     end)
   end
 
-  test "weekly buckets by local Monday; attendance sums the categories marked suma and unknown categories are ignored" do
+  test "weekly buckets by local Monday; attendance sums the categories marked suma; independent categories stay in parts" do
     records = [
       # Sunday 20:00 Bogotá = Monday 01:00 UTC: still in the week that ends
       rec(10, 1, ~D[2026-11-23], 20, 1),
       rec(10, 2, ~D[2026-11-23], 2, 1),
       rec(10, 1, ~D[2026-11-12], 10),
       rec(10, 3, ~D[2026-11-12], 4),
-      # category that is not attendance: creates no week
-      rec(10, 9, ~D[2026-11-05], 4)
+      # independent category (metric :none): kept in parts, but the week is not attendance
+      rec(10, 9, ~D[2026-11-05], 4),
+      # category the org never configured: ignored
+      rec(10, 77, ~D[2026-11-05], 4)
     ]
 
-    assert %{10 => [a, b]} = Metrics.weekly(records, @cats, @tz)
+    assert %{10 => [a, b, c]} = Metrics.weekly(records, @cats, @tz)
+    assert %{monday: ~D[2026-11-02], asistencia: 0, parts: %{9 => 4}, captured: false} = c
 
     assert %{monday: ~D[2026-11-16], asistencia: 22, parts: %{1 => 20, 2 => 2}} =
              a
 
-    assert %{monday: ~D[2026-11-09], asistencia: 14, parts: %{3 => 4}} = b
+    assert %{monday: ~D[2026-11-09], asistencia: 14, parts: %{1 => 10, 3 => 4}} = b
   end
 
   test "money categories are kept in parts but never add to attendance" do
@@ -162,5 +165,67 @@ defmodule ReportesCm.MetricsTest do
     assert trend.campuses == 2
     assert Enum.map(trend.weeks, &{&1.total, &1.covered}) == [{11, 2}, {20, 1}, {33, 2}]
     assert Enum.map(trend.weeks, & &1.monday) == [~D[2026-11-02], ~D[2026-11-09], ~D[2026-11-16]]
+  end
+
+  describe "independent categories (metric :none or nil)" do
+    @indep [
+      %{cm_id: 1, metric: :suma, format: "number"},
+      %{cm_id: 2, metric: :none, format: "number"},
+      %{cm_id: 3, metric: nil, format: "number"},
+      %{cm_id: 5, metric: nil, format: "currency"}
+    ]
+
+    test "a positive value and an explicit zero are kept without touching attendance" do
+      recs = [
+        rec(10, 1, ~D[2026-11-12], 30),
+        rec(10, 2, ~D[2026-11-12], 4),
+        rec(10, 3, ~D[2026-11-12], 0)
+      ]
+
+      assert %{10 => [%{asistencia: 30, captured: true, parts: %{1 => 30, 2 => 4, 3 => 0}} = w]} =
+               Metrics.weekly(recs, @indep, @tz)
+
+      assert Metrics.value(w, 2) == 4
+      assert Metrics.value(w, 3) == 0
+    end
+
+    test "a week with only independent categories is not captured" do
+      recs = [rec(10, 1, ~D[2026-11-05], 25), rec(10, 2, ~D[2026-11-12], 4)]
+      weeks = Metrics.weekly(recs, @indep, @tz)
+
+      assert [%{captured: false, asistencia: 0, parts: %{2 => 4}}, %{captured: true}] = weeks[10]
+      assert Metrics.network(weeks, ~D[2026-11-09]).captured == []
+      assert %{weeks: 1, current: 25} = Metrics.campus(weeks[10])
+    end
+
+    test "an explicit total still overrides components while independent ones stay out of it" do
+      cats = [
+        %{cm_id: 1, metric: :total, format: "number"},
+        %{cm_id: 2, metric: :suma, format: "number"},
+        %{cm_id: 3, metric: :none, format: "number"}
+      ]
+
+      recs = [
+        rec(10, 1, ~D[2026-11-12], 50),
+        rec(10, 2, ~D[2026-11-12], 5),
+        rec(10, 3, ~D[2026-11-12], 9)
+      ]
+
+      assert %{10 => [%{asistencia: 50, parts: %{1 => 50, 2 => 5, 3 => 9}}]} =
+               Metrics.weekly(recs, cats, @tz)
+    end
+
+    test "money never counts, with or without attendance in the week" do
+      recs = [
+        rec(10, 5, ~D[2026-11-12], 900),
+        rec(11, 1, ~D[2026-11-12], 10),
+        rec(11, 5, ~D[2026-11-12], 50)
+      ]
+
+      weeks = Metrics.weekly(recs, @indep, @tz)
+
+      assert [%{asistencia: 0, captured: false, parts: %{5 => 900}}] = weeks[10]
+      assert [%{asistencia: 10, captured: true, parts: %{1 => 10, 5 => 50}}] = weeks[11]
+    end
   end
 end

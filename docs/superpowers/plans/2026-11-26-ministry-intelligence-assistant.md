@@ -1,6 +1,6 @@
 ---
 title: Ministry Intelligence Assistant Implementation Plan
-status: proposed
+status: in-progress
 created: 2026-11-26
 product_reference: docs/PRODUCT.md
 ---
@@ -42,7 +42,7 @@ Cross-cutting criteria: preserve actor scope, do not leak other people's data, d
 
 | Phase | Outcome | Dependencies | Status |
 |---|---|---|---|
-| 0 | Reproducible baseline and verified contracts | None | Pending |
+| 0 | Reproducible baseline and verified contracts | None | Completed (uncommitted, awaiting review) |
 | 1A | All categories available without contaminating attendance | 0 | Pending |
 | 1B | Absence, zero, coverage and correct dates | 1A | Pending |
 | 2 | Precise tools and explicit semantics | 1B | Pending |
@@ -201,7 +201,136 @@ Behavior instructions to incorporate:
 
 | Phase | Status | Evidence / tests | Decisions / debt |
 |---|---|---|---|
-| 0–6 | Pending | No execution in the repository for this document | Confirm baseline |
+| 0 | Completed 2026-11-26 (uncommitted) | See "Phase 0 report" below. `mix test`: 479 tests, 0 failures, 10 excluded. `test/reportes_cm/metrics_baseline_test.exs`: 10 tests, 0 failures. | No functional changes. 13 findings, 8 of them pinned by tests. Phase 1A ready with the adjustments listed below. |
+| 1A | Completed 2026-11-26 (uncommitted) | See "Phase 1A report" below. `mix test`: 485 tests, 0 failures, 10 excluded; `mix format --check-formatted` OK; `mix precommit` OK. | `weekly/3` keeps every configured category in `parts`; presentation consumers guarded. |
+| 1B–6 | Pending | Not started | Confirm Phase 1A report |
+
+## Phase 0 report
+
+Branch `feat/assistant-metrics-foundation` (from `main` at merge commit `d6ada37`, verified). Only files added: `test/reportes_cm/metrics_baseline_test.exs` and this document's edits. No application code, data or production API touched. The local dev database was read once (`select ... from categories`) to document the demo configuration; nothing was written.
+
+### Test commands and results
+
+| Command | Result |
+|---|---|
+| `mix test` | 479 tests, 0 failures, 10 excluded (`:live`, `:eval`); 469 before the baseline file was added |
+| `mix test test/reportes_cm/metrics_baseline_test.exs` | 10 tests, 0 failures |
+| `mix format --check-formatted` | OK |
+| `mix precommit`, `mix test --only live`, `mix assistant.eval` | Not run (see "LLM evaluation baseline") |
+
+`metrics_baseline_test.exs` is a characterization suite with synthetic data (org time zone America/Cancun). Tests prefixed `KNOWN ISSUE` assert today's incorrect behavior on purpose; the phase that fixes each one must update its assertion deliberately.
+
+### Contract and consumer matrix
+
+| Engine / contract | Consumers |
+|---|---|
+| `Metrics.weekly/3` | `Assistant.Queries.context` (40-week window), `Reports.WeeklySummary.build` (unbounded read of all the org's `CmRecord`s), `CampusesLive.history` (16-week window), `Demo` (via `Metrics.bucket/1`) |
+| `Metrics.value/2` (absent returns 0) | `Queries.put_value` (`category_value`), `Queries.put_category` (`category_total`), `Queries.weekly_series`, `CampusesLive.marker` (map) |
+| `Metrics.network/2` | `Queries.network_status`, `Queries.declining_campuses`, `Queries.missing_reports`, `WeeklySummary.build` |
+| `Metrics.campus/1` | `Queries.campus_health`, `CampusesLive.marker`, indirectly everything using `network/2` |
+| `Metrics.network_trend/3` | `Queries.network_trend` (dashboard only; not an assistant tool) |
+| `Metrics.bucket/1` | `Metrics.weekly`, `CampusesLive` (metric options), `MappingLive` (category selector), `Demo.demo_categories` |
+| `Queries.network_status/3` | `Insights.network_status` (tool), `DashboardLive` (then `Overview.build/2`) |
+| `Queries.missing_reports/2` | `Insights.missing_reports` (tool), `DashboardLive` |
+| `Queries.declining_campuses/2` | `Insights.declining_campuses` (tool) |
+| `Queries.campus_health/2`, `weekly_series/4`, `recent_reports/3` | `Insights` tools only |
+| `Overview.build/2` | `DashboardLive` only. It is not exposed to the assistant. |
+| Tests | `metrics_test`, `overview_test`, `weekly_summary_test`, `admin_summary_test`, `assistant/{insights,insights_reports,queries_no_org,tools,scope,agent,prompt}_test`, `dashboard_live_test`, `demo/reports_test` |
+
+Assistant tools registered (`Assistant` domain, also listed in `Agent @tools`): `network_status`, `campus_health`, `weekly_series`, `recent_reports`, `declining_campuses`, `missing_reports`. All run with the user as actor and go through `Scope.campus_cm_ids/1`.
+
+### Verified findings
+
+Evidence is a file/line reference and, where marked **[test]**, a case in `metrics_baseline_test.exs`.
+
+1. **Categories that do not add to attendance are discarded.** `Metrics.weekly/3` (`metrics.ex:42-44`) keeps only categories with a bucket or `format: "currency"`. First-Time Guests (`metric: none`) never reaches `parts`, so `Metrics.value/2` returns 0 and `network_status(category: "Guests")` reports a total of 0 even with a recorded 3. The prompt still lists the category as queryable (`prompt.ex`, `categories/0`). **[test]**
+2. **Absent and explicit zero are indistinguishable.** `Metrics.value/2` defaults to 0 (`metrics.ex:84`); a recorded 0 and no record both yield 0. **[test]** Attendance is the exception: an explicit attendance 0 is a captured week. **[test]**
+3. **Series skip empty weeks.** `weekly_series` returns only weeks that have records, newest first, silently capped at 26 (`queries.ex:80-93`). A missing week is not a row. For categories the value is returned in a field named `asistencia`. **[test]**
+4. **Money.** Money is kept in `parts`, never added to attendance, and is queryable. A campus with only money is not captured and is reported missing. **[test]**
+5. **Network comparison is not like for like.** `Metrics.network/2` `previous_total` sums every campus that reported the previous week, including ones missing now (15 now vs 20 before in the fixture). `Overview.build/2` computes its own like-for-like headline (+25% in the fixture) from per-campus `change`. The weekly summary uses the raw `previous_total` (`weekly_summary.ex:60-61`, `vs/2`). **[test]**
+6. **Campuses with stale data look current.** `network/2` computes `campuses` for every campus with any weeks up to the requested Monday, whether or not it reported that week. `declining_campuses` and `network_status` therefore include a campus whose last record is 3 weeks old (with its old `monday`); `WeeklySummary.text` groups by those states and prints the old `current`. `Overview` filters on `monday == requested` and is safe. **[test]** for the two queries; the weekly summary conclusion is from code reading (`weekly_summary.ex:55-71`).
+7. **Time zones.**
+   - `Queries.context` bounds the read at UTC midnight (`queries.ex:267-268`). For a UTC-5 org, a Sunday 20:00 local service (Monday 01:00 UTC) falls outside `monday + 7` and is dropped, although `Metrics.weekly/3` itself buckets it correctly. **[test]**
+   - `last_complete_week/1` takes `Date.utc_today()` as the local date (`queries.ex:290-293`), unlike `WeeklySummary`, which takes the local date; they disagree around local midnight.
+   - CM's `week_reference` is a UTC Monday–Sunday week (`history.ex:5`); the engine buckets by local Monday, so late services can sit in a different week than CM's own report.
+   - DST: the engine uses `DateTime.shift_zone!`, but no test covers a DST transition.
+8. **ServiceTime, week_reference, dates.** `CmRecord.service_at` and `CmNote.service_at` come from CM's service date-time (UTC) with a `week_reference`; `Report.received_at` is the message time. `recent_reports` returns a CM note's `service_at` under the key `received_at` (`queries.ex:149`) and has no field for origin other than the constant `kind: "texto_de_terceros"`. CM notes are only upserted by sync (`history.ex:55-64`); unlike records, deletions are never reconciled.
+9. **`put_category` filters by Monday before summing** (`queries.ex:54-58`), so there is no 40-week total. The sum covers every visible campus's week, including weeks that are not "captured" (money-only).
+10. **Tool contract discrepancies.**
+    - `recent_reports` description says "limit max 10"; the code caps at 20 (`@max_reports`).
+    - `declining_campuses` ("sustained deterioration") returns every `:deteriorating` campus, a state that includes the non-sustained rule `down and avg_diff <= -10` (`metrics.ex:262`).
+    - `missing_reports` reads "without captured report"; it only means no attendance record.
+    - Descriptions and error strings mix Spanish and English (`"Campus no encontrado o sin acceso"`, `"Se requiere un usuario autenticado"`, two Spanish tool descriptions).
+    - `weekly_series` only validates `weeks >= 1`; `recent_reports` requires `limit` and has no time filter.
+    - `health` states are not described in any tool description.
+11. **Iteration limit.** In `AshAi.ToolLoop` (ash_ai 1.5.6) one iteration is one model request. All tool calls from one response are queued and run sequentially inside that iteration (`tool_loop.ex:308-322`, `473-497`). With `iteration_cap: 4`, the loop errors when an iteration beyond the fourth would start (`:760-761`), so a question gets at most 3 rounds of tool calls plus the final answer; failure surfaces as `{:error, :iteration_cap}`. Parallel calls in one response are allowed, so four iterations are not four tools. `question_input_tokens` (default 40,000) is documented but not enforced (`agent.ex:6-7`).
+12. **Demo/dev configuration.** The dev database marks Attendance, Attendance - Kids, Salvations and Volunteers as `suma`, and First-Time Guests, Emerging Leaders and Rededications as `none`. Salvations and Volunteers add to attendance, which is incorrect for the demo's intent. `Demo.demo_categories/1` only auto-classifies attendance and kids, and only when nothing is classified, so the extra `suma` marks came from manual classification. Not edited.
+13. **Stale configuration comment.** `config/runtime.exs` says the assistant is off without `ASSISTANT_MONTHLY_TOKENS`, but `Budget` defaults to 1,000,000. The README documents the code's behavior. Unchanged.
+
+Working as expected (pinned by existing tests): actor scoping (admin all, pastor own, no campus, out-of-scope indistinguishable from nonexistent), hidden-campus exclusion in `recent_reports`, money excluded from attendance, week bucketing by local Monday for Sunday-evening services, like-for-like headline in `Overview`.
+
+### LLM evaluation baseline (not re-run)
+
+- Suite: `test/assistant/evals/questions.exs` (20 questions) run by `mix assistant.eval` (`eval_test.exs`, tag `:eval`; the test itself only requires >= 60% to pass).
+- Recorded baseline (`docs/asistente-eval-baseline.md`, 2026-11-24, ash_ai 1.5.6): first run 14/20; after registering `recent_reports` and listing campuses in the prompt 19/20; after adjusting two wording criteria **20/20**, 73,020 input and 5,190 output tokens.
+- Not re-run: it is paid and needs explicit approval and credentials. The baseline predates the latest assistant changes (14-week, 20-text `recent_reports`; demo notes), so the Phase 6 before/after comparison must re-run it first. Status: pending.
+
+### Discrepancies with the plan and its assumptions
+
+- Plan Phase 1A says to "separate parts from attendance composition". `parts` already exists and already holds counting and money categories; the only blocker is the `weekly/3` filter (finding 1). 1A is smaller than described.
+- Plan Phase 1B treats historical totals as an open question; confirmed that totals are floats (`15.0`), so contracts must decide on number formatting.
+- Plan Phase 3 says Overview should be reused; confirmed feasible, but it depends on `network_status` per-campus maps (`change`, `current`, `monday`, `health`).
+- `docs/ROADMAP.md` "last 12 messages" was not verified here (not part of the metrics engine); keep it on the Phase 6 documentation list.
+
+### Risks
+
+- Keeping every category in `parts` (1A) changes `Metrics.network/2` `totals.parts`, which the weekly summary prints line by line: newly kept categories (for example Guests) will appear in the WhatsApp/email summary unless 1A decides otherwise. `weekly_summary_test` and any pinned text will change.
+- `CampusesLive` offers only counted categories in its metric selector, so a recorded non-counting category is invisible on the map even after 1A; decide scope in 1A.
+- `WeeklySummary.build` reads all of an organization's records on every run; harmless at demo size, unbounded in a large installation (1B).
+- The time-window and `last_complete_week` fixes (1B) alter which week a default question answers about; assistant evals recorded before that change are not comparable one-to-one.
+- The 3-rounds limit (finding 11) constrains Phase 3/4 designs: prefer one overview call over per-campus calls.
+
+### Recommended adjustments for Phase 1A
+
+1. Treat 1A as the `weekly/3` filter change plus tests: keep every category in `parts`, keep `captured` and `asistencia` computed only from counting buckets. Update the existing tests that encode the old behavior (`metrics_test` "unknown categories are ignored" and "creates no week") and the `KNOWN ISSUE` tests 1-2 here.
+2. Decide up front whether the weekly summary should list non-counting categories; default recommendation: keep the summary's `parts` limited to counting and money categories until a presentation decision is made, and add this to the acceptance tests.
+3. Keep `Metrics.value/2` unchanged in 1A (its 0 default is a 1B concern) but add an explicit present/absent accessor so 1B has a contract to build on.
+4. Do not touch the demo seed categories in 1A unless the demo intent is confirmed; record the Salvations/Volunteers `suma` marks as demo-data debt.
+5. Defer all time-window, stale-campus and like-for-like changes to 1B as planned. Findings 5-7 are the 1B test list.
+
+### Recommendation
+
+**Phase 1A is ready to begin.** No finding invalidates the plan; findings 1, 5, 6 and 7 confirm its priorities, and the adjustments above reduce 1A's scope. Open decision for the user before starting: whether the weekly summary should list newly kept categories (risk 1).
+
+## Phase 1A report
+
+Scope: category integrity only. No migration, dependency, prompt or tool-schema change; no paid eval.
+
+**Contract change.** `Metrics.weekly/3` now keeps every record whose category is configured for the organization. `parts` carries all of them (counting, independent `:none`/`nil`, money). Attendance composition is unchanged: `:total` overrides, otherwise the sum of `:suma`; money and independent categories never add. `captured` is still true only when some part has a bucket, so independent-only and money-only weeks are uncaptured weeks (`asistencia: 0`, `captured: false`). Records of categories the organization never configured are still ignored. `Metrics.value/2` and its 0 default are unchanged (1B).
+
+**Consumers.**
+| Consumer | Effect | Action |
+|---|---|---|
+| `Metrics.campus/network/network_trend` | Filter `captured` first | None; results identical |
+| `WeeklySummary` | Would list every part | Lists only counted and money categories (same as before); new test |
+| `Overview`, `DashboardLive`, `AdminSummary` | Use only `captured`/`asistencia`/`current` | None |
+| `Queries.network_status/campus_health/declining/missing` | Same as above; `category_total` and `category_value` now return recorded values for independent categories | None |
+| `Queries.weekly_series` | Default (attendance) series would gain false 0 rows | Attendance series skips uncaptured weeks; category series return them |
+| `CampusesLive` | Independent-only weeks would mark a campus "reported" | Map history keeps captured weeks only |
+
+**Compatibility notes.** Two side effects: the attendance series and the map now also ignore money-only weeks (before they showed as 0 / "reported"), consistent with "money is not attendance capture". The map metric selector still lists only counted categories (presentation, unchanged).
+
+**Before / after (synthetic).** Guests recorded 3 with attendance 30: `network_status(category: "Guests").category_total.total` 0 -> 3; `weekly_series("A", category: "Guests")` 0 -> 3; attendance and `captured` unchanged. An independent-only week for a campus: before, no week; after, an uncaptured week visible to category queries, absent from attendance series, summary, dashboard, map.
+
+**Tests.** `mix test`: 485 tests, 0 failures, 10 excluded (was 479). `mix format --check-formatted` OK. `mix precommit` OK. New regression tests in `metrics_test.exs` (independent positive and explicit zero, independent-only week, total overrides components, money with and without attendance), `metrics_baseline_test.exs` (category queries return recorded values, independent-only week), `weekly_summary_test.exs` (independent category not listed). Updated `metrics_test` "weekly buckets..." to the new behavior.
+
+**Demo configuration.** Not changed. No code classifies Salvations or Volunteers (`Demo.demo_categories/1` only classifies Attendance and Kids when nothing is classified; Volunteers is not a demo category). The `suma` marks in the dev database are manual or synced organization data, so there is nothing in the repository to correct and real data was not modified. Open: confirm the intended configuration and have an admin reclassify them in `/admin`.
+
+**Known issues retained (marked `KNOWN ISSUE` in the baseline test).** Missing vs explicit zero (1B), gap weeks in `weekly_series` (1B), non like-for-like `previous_total` (1B), stale campuses in `network_status`/`declining_campuses` (1B), UTC-bounded query window (1B).
+
+**Verification gaps carried forward.** (1) Real conversation context window (`Message` limit vs "12 messages" in `docs/ROADMAP.md`): verify in the phase that touches conversation history. (2) Daylight-saving boundary behavior of `Metrics.monday/2` and the query window: cover in 1B with the time-zone work. Neither blocked 1A.
+
+**Remaining risks.** Weekly summary relies on its own presentation filter; a future phase listing more categories must opt in. Tool descriptions still say a category "adds" to attendance semantics only implicitly; prompt/schema wording is deferred.
 
 Closing format for each phase:
 - Implemented work and affected files.

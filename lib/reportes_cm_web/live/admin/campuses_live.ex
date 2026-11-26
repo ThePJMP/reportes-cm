@@ -247,7 +247,11 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
       |> Ash.Query.filter(organization_id == ^org.id and service_at >= ^since)
       |> Ash.read!(authorize?: false)
 
-    weeks = Metrics.weekly(records, categories, org.timezone)
+    # The map shows attendance weeks: independent/money-only weeks do not make a campus "reported".
+    weeks =
+      records
+      |> Metrics.weekly(categories, org.timezone)
+      |> Map.new(fn {id, ws} -> {id, Enum.filter(ws, & &1.captured)} end)
 
     mondays =
       weeks

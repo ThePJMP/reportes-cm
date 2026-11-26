@@ -90,8 +90,12 @@ defmodule ReportesCm.Reports.WeeklySummary do
 
   defp parts(parts, cats) do
     names = Map.new(cats, &{&1.cm_id, &1.name})
+    # Presentation is separate from availability: only counted and money categories are listed.
+    shown =
+      for c <- cats, Metrics.bucket(c) || c.format == "currency", into: MapSet.new(), do: c.cm_id
 
     parts
+    |> Enum.filter(fn {id, _} -> id in shown end)
     |> Enum.map(fn {id, v} -> {names[id], v} end)
     |> Enum.sort()
     |> Enum.map_join("\n", fn {name, v} -> "- #{name}: #{n(v)}" end)

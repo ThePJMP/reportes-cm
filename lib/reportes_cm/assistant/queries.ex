@@ -85,6 +85,8 @@ defmodule ReportesCm.Assistant.Queries do
       series =
         ctx.weeks
         |> Map.get(id, [])
+        # Weeks without attendance (money/independent categories only) are not attendance rows.
+        |> Enum.filter(&(key != :asistencia or &1.captured))
         |> Enum.take(min(weeks, @max_series))
         |> Enum.map(&%{monday: &1.monday, asistencia: Metrics.value(&1, key)})
 
