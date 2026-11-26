@@ -12,7 +12,7 @@ defmodule ReportesCm.Assistant.Agent do
   alias ReportesCm.Assistant.{Budget, Prompt}
   alias ReqLLM.Context
 
-  @tools ~w(network_status campus_health weekly_series recent_reports declining_campuses missing_reports)a
+  @tools ~w(network_status campus_health weekly_series recent_reports declining_campuses missing_reports categories)a
 
   @doc """
   `messages`: `[%{role: :user | :assistant, content: String.t()}]`. Opciones de prueba:

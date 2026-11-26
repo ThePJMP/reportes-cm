@@ -204,7 +204,8 @@ Behavior instructions to incorporate:
 | 0 | Completed 2026-11-26, committed in `9e103b9` | See "Phase 0 report" below. `mix test`: 479 tests, 0 failures, 10 excluded. `test/reportes_cm/metrics_baseline_test.exs`: 10 tests, 0 failures. | No functional changes. 13 findings, 8 of them pinned by tests. Phase 1A ready with the adjustments listed below. |
 | 1A | Completed 2026-11-26, committed in `9e103b9` | See "Phase 1A report" below. `mix test`: 485 tests, 0 failures, 10 excluded; `mix format --check-formatted` OK; `mix precommit` OK. | `weekly/3` keeps every configured category in `parts`; presentation consumers guarded. |
 | 1B | Completed 2026-11-26, committed as the Phase 1B checkpoint (`git log --grep 'phase 1B'`) | See "Phase 1B report" below. `mix test`: 514 tests, 0 failures, 10 excluded; format and `mix precommit` OK. | Nullable accessor, calendar series, coverage, like-for-like comparison, stale-campus markers, local-midnight windows. |
-| 2–6 | Pending | Not started | Confirm Phase 1B report |
+| 2 | Completed 2026-11-26, uncommitted | See "Phase 2 report" below. `mix test`: 557 tests, 0 failures, 10 excluded; format, `ash.codegen --check` and `mix precommit` exit 0. | Seven tools; `value` rename; catalog; state+reason from one rule table. |
+| 3–6 | Pending | Not started | Confirm Phase 2 report |
 
 ## Phase 0 report
 
@@ -398,6 +399,68 @@ Sunday evening in Cancun, Monday 00:30/Sunday 23:59 local around the UTC date, U
 - `Reports.WeeklySummary` still reads all records (unbounded) and `recent_reports` still uses a UTC `now` window; DST affects neither.
 - Verification gaps carried forward: real conversation context window (Phase 2/5), campus meeting schedules as a future decision.
 - The `campuses` map and dashboard "No attendance record this week" now also covers campuses whose only records are money or independent categories.
+
+## Phase 2 report
+
+Scope: tool and category contracts. No migration, dependency, threshold change or paid eval; `network_overview`/`network_trend` not exposed; one agent, `iteration_cap` 4.
+
+### Tool inventory (7)
+`network_status`, `campus_health`, `weekly_series`, `recent_reports`, `declining_campuses`, `missing_reports`, `categories` (new, read-only, no arguments). Registered in `Assistant` (tools + code interface) and `Agent @tools`. Descriptions, argument descriptions and errors are English; the assistant still answers in the user's language.
+
+### Contract changes
+| Tool | Before | After |
+|---|---|---|
+| `weekly_series` | rows `%{monday, asistencia, recorded}`; raw `category` echo; `weeks >= 1`, silent cap | rows `%{monday, value, recorded}` (no duplicate field); `category` = canonical metadata (`name, synonyms, kind, format, unit, currency, attendance, parent, children, active, notes`; attendance when omitted); `period %{from, to, weeks}`; `order: "newest_first"`; optional `week`; `weeks` 1..26 validated |
+| `campus_health` | compact summary | optional `week`; `requested_week`, `last_recorded_week`, `recorded_this_week`, `current`/`last_recorded_attendance`, `change`, `reference_avg/_weeks/_from/_to`, `avg_diff_pct`, `trend %{pct, label, weeks}`, `history_gap`, `health`, `reason` |
+| `network_status` | `category_total.category` was the raw name | now canonical metadata; description documents nullable totals, `coverage`, `comparison`, `current` (attendance) vs `category_value`; campuses carry `reason`. No second attendance block was added (no consumer needs it) |
+| `declining_campuses` | "sustained deterioration" | still every `:deteriorating` campus (unchanged); description corrected; each has `reason`; described as historical, not current recording status |
+| `missing_reports` | "without captured report" | "no attendance record"; does not imply cancellation or failure to report |
+| `recent_reports` | description "max 10", code cap 20 | `limit` 1..20, default 10; no retrieval or date changes (Phase 4) |
+| `categories` | none | catalog of all org categories |
+
+`monday` in `network_status`/`declining`/`missing` is the requested week's Monday; in each campus summary it is that campus's last recorded week.
+
+### Category resolution
+`Queries.resolve_category/2`: name or synonym, case-insensitive; no argument = attendance. Inactive and parent categories are valid: they return what was recorded directly under them (nil when nothing), children are never summed, and `notes` say so. Unknown name: error listing available categories (and the existing synonym suggestion). Two categories matching the same name: "Ambiguous" error. Currency is attached only when `format == "currency"`; `attendance` is `Metrics.bucket/1` (suma, total or none), so a currency category is always `none` even if its `metric` says otherwise; a canonical name outranks another category's synonym, and several canonical or synonym-only matches are "Ambiguous"; nothing is inferred from names.
+
+### Classification and reasons
+`Metrics.classify/3` is the only decision table and returns `{state, reason}`; `health` and `reason` cannot diverge. Thresholds untouched. A zero reference average is kept as a recorded reference (`avg: 0`, with its weeks) and only `avg_diff_pct` is null; it classifies as `reference_average_zero` (same state and precedence as before). The trend now reports its actual `from`/`to`. Reasons: `no_attendance_record` (no_data), `trend_not_computable`, `no_reference_average` (empty window), `reference_average_zero` (no_history), `gap_in_reference_weeks` (incomplete), `sustained_decline`, `down_trend_below_reference` (deteriorating), `down_trend_with_recent_rises` (recovering), `down_trend`, `up_trend_below_reference`, `flat_trend_below_reference` (watch), `up_trend_at_or_above_reference` (strong), `flat_trend_above_reference` (improving), `within_normal_range` (stable). The reference average now also carries `weeks`, `from`, `to`.
+
+### Schema verification
+`AshAi.Tools.list(otp_app: :reportes_cm, tools: [...])` (ash_ai 1.5.6; `AshAi.functions/1` does not exist) returns the serialized `ReqLLM.Tool` structs; `contracts_test.exs` asserts date `week` on five tools, `weeks` min 1/max 26, `limit` min 1/max 20, empty `categories` input, and key description phrases. Note the strict schema marks every argument required-but-nullable, so the `limit` default applies only to direct action calls (asserted separately).
+
+### Schema and behavior verification
+Besides `AshAi.Tools.list/1` (schemas), `contracts_test.exs` calls the real `AshAi.Tools.build_tools_and_registry/1` callbacks as the model does: omitted/null optional arguments, `limit` default 10, bounds (`weeks` 0 and 27, `limit` 21), missing required `campus`, invalid date, unknown campus and no actor all return useful errors (`weeks: must be less than or equal to 26`, `week: is invalid`, `Campus not found or no access`, `An authenticated user is required`). Nullable wording: `network_status` now says null = no recorded value, 0 = an explicitly recorded zero, and a total of 0 is valid when data was recorded.
+
+### Tests (exit codes captured without pipes)
+| Command | Exit | Result |
+|---|---|---|
+| `mix test` | 0 | 557 tests, 0 failures, 10 excluded |
+| `mix format --check-formatted` | 0 | OK |
+| `mix ash.codegen --check` | 0 | OK |
+| `mix precommit` | 0 | 557 tests, 0 failures |
+| `contracts_test.exs` x3 | 0, 0, 0 | 43 tests each |
+
+An earlier `mix precommit` run exited 2 because a telemetry-based test counted other async tests' queries; fixed by filtering on the emitting process. The catalog test also caught a real bug (the lightweight `categories/1` edit had not applied and it still loaded records). New in `contracts_test.exs`: 43 tests (was 514 -> 557 overall). Updated: `asistencia` -> `value`, English errors, seven-tool assertions, limit/weeks validation.
+
+Evals: `questions.exs` has no dependence on field names; a deterministic mirror test asserts the facts its criteria expect still come out of the tools (total 25, Este missing, Sur declining, Sur series 5-8, pastor scope). Criteria unchanged. The eval has not been run (paid).
+
+### Payload and token size (dev data, 40 campuses)
+Tool definitions: about 3.3 KB of descriptions (about 0.9k tokens per request, was about 0.8 KB). `categories` 8 entries: 1.4 KB. `network_status`: 11.6 KB (about 3k tokens, `reason` added per campus). `weekly_series` 26 weeks: 1.6 KB. The prompt gained one rule bullet; the name/synonym list stays in the prompt.
+
+### Conversation context window (verified)
+12 messages are sent to the model (`@context`) and 50 are loaded for display (`@history`) in `AssistantLive`. `docs/ROADMAP.md` is accurate.
+
+### Remaining risks
+- Descriptions are long; the model may still misuse `previous_total` until evals are re-run (Phase 6).
+- `network_status` payload grows with the network (Phase 3 overview should replace the per-campus list for large networks).
+- Future weeks are not rejected (they return nil/no coverage).
+- A parent with children but no direct records returns nils plus a note; there is no aggregation by design.
+- A probe I ran against the dev database created a pending synonym suggestion (`x`, campus); it was identified and deleted. No other dev data was written.
+- `health` labels remain statistical; the prompt says so but wording is only tested via the schema.
+
+### Recommendation
+Phase 3 is ready. Run the paid eval before it, or at Phase 6 as planned, to compare against the 20/20 baseline.
 
 
 Closing format for each phase:

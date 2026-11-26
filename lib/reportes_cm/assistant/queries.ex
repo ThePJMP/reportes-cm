@@ -12,11 +12,11 @@ defmodule ReportesCm.Assistant.Queries do
 
   @window_weeks 40
   @max_series 26
-  @not_found "Campus no encontrado o sin acceso"
+  @not_found "Campus not found or no access"
 
   @doc """
   Network status for the week of `week` (any date; default: the last complete week).
-  Totals are the recorded ones (`nil` when no campus recorded the metric, never 0), `coverage`
+  Totals are the recorded ones (`nil` = no campus recorded a value; a recorded 0 stays 0), `coverage`
   counts recorded campuses over active visible ones, and `comparison` is like for like (see
   `Metrics.comparison/3`). A campus that did not record this week keeps its historical state
   but has `recorded_this_week: false`, `current: nil` and `monday` = its last recorded week.
@@ -25,7 +25,8 @@ defmodule ReportesCm.Assistant.Queries do
     ctx = context(actor, week)
     net = Metrics.network(ctx.weeks, ctx.monday)
 
-    with {:ok, key} <- series_key(ctx, category) do
+    with {:ok, cat} <- resolve_category(ctx, category) do
+      key = if cat, do: cat.cm_id, else: :asistencia
       now = period(ctx, ctx.monday, :asistencia)
 
       {:ok,
@@ -40,7 +41,7 @@ defmodule ReportesCm.Assistant.Queries do
          campuses:
            for({id, m} <- net.campuses, do: summary(ctx.names[id], m) |> put_value(ctx, id, key))
        }
-       |> put_category(ctx, category, key)}
+       |> put_category(ctx, cat, key)}
     end
   end
 
@@ -59,13 +60,13 @@ defmodule ReportesCm.Assistant.Queries do
   defp put_value(summary, _ctx, _id, _key), do: summary
 
   # Network-wide sum of one category for the week (per-campus values are only in `weekly_series`).
-  defp put_category(res, _ctx, c, _key) when c in [nil, ""], do: res
+  defp put_category(res, _ctx, nil, _key), do: res
 
-  defp put_category(res, ctx, category, key) do
+  defp put_category(res, ctx, cat, key) do
     now = period(ctx, ctx.monday, key)
 
     Map.put(res, :category_total, %{
-      category: category,
+      category: describe(ctx, cat),
       total: now.total,
       previous_total: period(ctx, Date.add(ctx.monday, -7), key).total,
       coverage: %{recorded: now.recorded, active: map_size(ctx.names)},
@@ -83,43 +84,123 @@ defmodule ReportesCm.Assistant.Queries do
     %{recorded: length(values), total: if(values != [], do: Enum.sum(values))}
   end
 
+  @doc """
+  One campus's attendance classification for the week of `week` (default: last complete). Besides
+  the compact summary: `requested_week`, `last_recorded_week`, the reference average with its
+  period, the trend (`pct`, `label`, `weeks` = sample size) and `history_gap`. `reason` is the rule
+  that produced `health` (see `Metrics`); both describe recorded attendance only.
+  """
   def campus_health(actor, name, week \\ nil) do
     ctx = context(actor, week)
 
     with {:ok, id} <- find(ctx, name) do
+      m = ctx.weeks |> Map.get(id, []) |> Metrics.campus() |> Metrics.recency(ctx.monday)
+
+      {last, summary} = Map.pop(summary(ctx.names[id], m), :monday)
+      reference = m[:reference] || %{}
+
       {:ok,
-       Map.put(
-         summary(
-           ctx.names[id],
-           ctx.weeks |> Map.get(id, []) |> Metrics.campus() |> Metrics.recency(ctx.monday)
-         ),
-         :campus,
-         ctx.names[id]
-       )}
+       Map.merge(summary, %{
+         campus: ctx.names[id],
+         requested_week: ctx.monday,
+         last_recorded_week: last,
+         reference_avg: reference[:avg],
+         reference_weeks: reference[:weeks],
+         reference_from: reference[:from],
+         reference_to: reference[:to],
+         trend: m[:trend],
+         history_gap: m[:avg_gap?] == true
+       })}
     end
   end
 
   @doc """
-  Calendar weeks ending at `week` (default: the last complete one), most recent first, at most 26.
-  A week without a record of the metric has `asistencia: nil, recorded: false`; a recorded 0 stays 0.
-  The value field keeps its historical name `asistencia` even for other categories.
+  Calendar weeks ending at `week` (default: the last complete one), `newest_first`, at most 26.
+  Each week is `%{monday, value, recorded}`: no record is `value: nil, recorded: false`; a recorded
+  0 stays 0. `category` is the canonical metadata (attendance when none was asked) and `period`
+  the first and last Monday returned.
   """
   def weekly_series(actor, name, weeks, category, week \\ nil) do
     ctx = context(actor, week)
 
     with {:ok, id} <- find(ctx, name),
-         {:ok, key} <- series_key(ctx, category) do
+         {:ok, cat} <- resolve_category(ctx, category) do
+      key = if cat, do: cat.cm_id, else: :asistencia
       by_monday = ctx.weeks |> Map.get(id, []) |> Map.new(&{&1.monday, &1})
+      n = max(min(weeks, @max_series), 1)
 
       series =
-        for i <- 0..(min(weeks, @max_series) - 1)//1 do
+        for i <- 0..(n - 1) do
           monday = Date.add(ctx.monday, -7 * i)
           value = Metrics.recorded(by_monday[monday], key)
-          %{monday: monday, asistencia: value, recorded: value != nil}
+          %{monday: monday, value: value, recorded: value != nil}
         end
 
-      {:ok, %{campus: ctx.names[id], category: category, weeks: series}}
+      {:ok,
+       %{
+         campus: ctx.names[id],
+         category: describe(ctx, cat),
+         period: %{from: List.last(series).monday, to: ctx.monday, weeks: n},
+         order: "newest_first",
+         weeks: series
+       }}
     end
+  end
+
+  @doc "Compact catalog of the organization's categories (see `describe/2`)."
+  def categories(_actor) do
+    # Configuration only: no campuses or records are read.
+    cats =
+      case Organization |> Ash.read!(authorize?: false) |> List.first() do
+        nil ->
+          []
+
+        org ->
+          Category |> Ash.Query.filter(organization_id == ^org.id) |> Ash.read!(authorize?: false)
+      end
+
+    ctx = %{cats: cats}
+
+    {:ok,
+     %{currency: ReportesCm.Setup.currency(), categories: Enum.map(cats, &describe(ctx, &1))}}
+  end
+
+  # Metadata as configured, nothing inferred from names. Inactive and parent categories stay
+  # queryable: they return what was recorded directly under them, children are never summed.
+  defp describe(_ctx, nil), do: %{name: "Attendance", unit: "count"}
+
+  defp describe(ctx, cat) do
+    children = for c <- ctx.cats, c.parent_cm_id == cat.cm_id, do: c.name
+    parent = Enum.find(ctx.cats, &(&1.cm_id == cat.parent_cm_id))
+    currency? = cat.format == "currency"
+
+    %{
+      name: cat.name,
+      synonyms: cat.synonyms || [],
+      kind: cat.kind,
+      format: cat.format,
+      unit: if(currency?, do: "currency", else: "count"),
+      currency: if(currency?, do: ReportesCm.Setup.currency()),
+      attendance: to_string(Metrics.bucket(cat) || :none),
+      parent: parent && parent.name,
+      children: children,
+      active: cat.active
+    }
+    |> put_notes(cat, children)
+  end
+
+  defp put_notes(d, cat, children) do
+    notes =
+      Enum.reject(
+        [
+          children != [] &&
+            "Parent category: only values recorded directly under it are returned; children are never summed (query each child).",
+          cat.active == false && "Inactive category: values are historical records."
+        ],
+        &(&1 == false)
+      )
+
+    if notes == [], do: d, else: Map.put(d, :notes, notes)
   end
 
   @max_reports 20
@@ -214,24 +295,39 @@ defmodule ReportesCm.Assistant.Queries do
   defp invalid(field, message),
     do: Ash.Error.Action.InvalidArgument.exception(field: field, message: message)
 
-  defp series_key(_ctx, nil), do: {:ok, :asistencia}
-  defp series_key(_ctx, ""), do: {:ok, :asistencia}
+  # `nil` = attendance. Matches the name or a synonym, ignoring case; inactive and parent
+  # categories are valid because they may hold records. An ambiguous name is an error.
+  defp resolve_category(_ctx, c) when c in [nil, ""], do: {:ok, nil}
 
-  defp series_key(ctx, name) do
+  defp resolve_category(ctx, name) do
     wanted = String.downcase(String.trim(name))
+    named = fn c, names -> Enum.any?(names.(c), &(String.downcase(&1) == wanted)) end
 
-    case Enum.find(ctx.cats, fn c ->
-           Enum.any?([c.name | c.synonyms || []], &(String.downcase(&1) == wanted))
-         end) do
-      nil ->
+    # A canonical name outranks another category's synonym.
+    matches =
+      case Enum.filter(ctx.cats, &named.(&1, fn c -> [c.name] end)) do
+        [] -> Enum.filter(ctx.cats, &named.(&1, fn c -> c.synonyms || [] end))
+        canonical -> canonical
+      end
+
+    case matches do
+      [cat] ->
+        {:ok, cat}
+
+      [] ->
         if ctx.org, do: Learning.unrecognized(ctx.org, name)
-        names = ctx.cats |> Enum.map_join(", ", & &1.name)
-        {:error, invalid(:category, "Category not found. Available: " <> names)}
+        {:error, invalid(:category, "Category not found. Available: " <> names(ctx.cats))}
 
-      cat ->
-        {:ok, cat.cm_id}
+      many ->
+        {:error,
+         invalid(
+           :category,
+           "Ambiguous category; it matches: " <> names(many) <> ". Use one exactly."
+         )}
     end
   end
+
+  defp names(cats), do: Enum.map_join(cats, ", ", & &1.name)
 
   defp find(ctx, name) do
     wanted = name |> String.trim() |> String.downcase()
@@ -259,6 +355,7 @@ defmodule ReportesCm.Assistant.Queries do
       m
       |> Map.take([
         :health,
+        :reason,
         :current,
         :change,
         :avg_diff_pct,

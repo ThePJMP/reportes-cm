@@ -136,12 +136,13 @@ defmodule ReportesCm.Metrics do
   @doc "A campus's metrics from its weeks (most recent first); weeks without attendance are skipped."
   def campus(weeks), do: weeks |> Enum.filter(& &1.captured) |> do_campus()
 
-  defp do_campus([]), do: %{health: :no_data, weeks: 0}
+  defp do_campus([]), do: %{health: :no_data, reason: :no_attendance_record, weeks: 0}
 
   defp do_campus([current | _] = weeks) do
     previous = previous(weeks)
     avg = avg(weeks)
     trend = trend(weeks)
+    {health, reason} = classify(weeks, trend, avg)
 
     %{
       current: current.asistencia,
@@ -150,8 +151,10 @@ defmodule ReportesCm.Metrics do
       change: change(current, previous),
       avg_diff_pct: with(%{diff_pct: d} <- avg, do: d),
       avg_gap?: avg == :gap,
+      reference: with(%{} <- avg, do: Map.take(avg, [:avg, :weeks, :from, :to])),
       trend: trend,
-      health: health(weeks, trend, avg)
+      health: health,
+      reason: reason
     }
   end
 
@@ -256,7 +259,15 @@ defmodule ReportesCm.Metrics do
 
       true ->
         avg = Enum.sum(Enum.map(window, & &1.asistencia)) / length(window)
-        if avg != 0, do: %{avg: avg, diff_pct: (current.asistencia - avg) * 100 / avg}
+
+        # A zero average is a recorded reference, not missing data; only its percentage is undefined.
+        %{
+          avg: avg,
+          diff_pct: if(avg != 0, do: (current.asistencia - avg) * 100 / avg),
+          weeks: length(window),
+          from: List.last(window).monday,
+          to: hd(window).monday
+        }
     end
   end
 
@@ -264,8 +275,10 @@ defmodule ReportesCm.Metrics do
   defp trend([current | _] = weeks) do
     min_days = (@trend_window - 1) * 7 + @tolerance_days
 
+    weeks_used = Enum.filter(weeks, &(Date.diff(current.monday, &1.monday) <= min_days))
+
     pts =
-      for w <- weeks, Date.diff(current.monday, w.monday) <= min_days do
+      for w <- weeks_used do
         {-round(Date.diff(current.monday, w.monday) / 7), w.asistencia}
       end
 
@@ -291,7 +304,13 @@ defmodule ReportesCm.Metrics do
           true -> :flat
         end
 
-      %{pct: pct, label: label, weeks: n}
+      %{
+        pct: pct,
+        label: label,
+        weeks: n,
+        from: Enum.min_by(weeks_used, & &1.monday, Date).monday,
+        to: current.monday
+      }
     else
       _ -> nil
     end
@@ -306,21 +325,41 @@ defmodule ReportesCm.Metrics do
     |> length()
   end
 
-  defp health(_weeks, nil, _avg), do: :no_history
-  defp health(_weeks, _trend, :gap), do: :incomplete
-  defp health(_weeks, _trend, nil), do: :no_history
+  # The single decision table: `{state, reason}`. The reason names the rule that fired, so the
+  # state and its explanation cannot diverge. States describe recorded attendance only.
+  defp classify(_weeks, nil, _avg), do: {:no_history, :trend_not_computable}
+  defp classify(_weeks, _trend, :gap), do: {:incomplete, :gap_in_reference_weeks}
+  defp classify(_weeks, _trend, nil), do: {:no_history, :no_reference_average}
+  defp classify(_weeks, _trend, %{diff_pct: nil}), do: {:no_history, :reference_average_zero}
 
-  defp health(weeks, trend, %{diff_pct: d}) do
+  defp classify(weeks, trend, %{diff_pct: d}) do
     cond do
-      trend.pct <= @sustained_pct and trend.weeks >= @sustained_weeks -> :deteriorating
-      trend.label == :down and rising_streak(weeks) >= 2 and d >= -5 -> :recovering
-      trend.label == :down and d <= -10 -> :deteriorating
-      trend.label == :down -> :watch
-      trend.label == :up and d >= 0 -> :strong
-      trend.label == :up and d <= -10 -> :watch
-      trend.label == :flat and d >= 15 -> :improving
-      trend.label == :flat and d <= -15 -> :watch
-      true -> :stable
+      trend.pct <= @sustained_pct and trend.weeks >= @sustained_weeks ->
+        {:deteriorating, :sustained_decline}
+
+      trend.label == :down and rising_streak(weeks) >= 2 and d >= -5 ->
+        {:recovering, :down_trend_with_recent_rises}
+
+      trend.label == :down and d <= -10 ->
+        {:deteriorating, :down_trend_below_reference}
+
+      trend.label == :down ->
+        {:watch, :down_trend}
+
+      trend.label == :up and d >= 0 ->
+        {:strong, :up_trend_at_or_above_reference}
+
+      trend.label == :up and d <= -10 ->
+        {:watch, :up_trend_below_reference}
+
+      trend.label == :flat and d >= 15 ->
+        {:improving, :flat_trend_above_reference}
+
+      trend.label == :flat and d <= -15 ->
+        {:watch, :flat_trend_below_reference}
+
+      true ->
+        {:stable, :within_normal_range}
     end
   end
 end

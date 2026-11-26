@@ -57,11 +57,11 @@ defmodule ReportesCm.MetricsBaselineTest do
       assert net.totals.asistencia == 30
 
       {:ok, %{weeks: [w | _]}} = Queries.weekly_series(admin, "A", 4, "Guests", @m)
-      assert w.asistencia == 3
+      assert w.value == 3
 
       # The default series is attendance: it is not fed by the independent category.
       {:ok, %{weeks: [w | _]}} = Queries.weekly_series(admin, "A", 4, nil, @m)
-      assert w.asistencia == 30
+      assert w.value == 30
     end
 
     test "an independent-only week is neither a captured week nor an attendance row", %{
@@ -77,7 +77,7 @@ defmodule ReportesCm.MetricsBaselineTest do
 
       {:ok, %{weeks: weeks}} = Queries.weekly_series(admin, "A", 4, nil, @m)
 
-      assert [%{asistencia: nil, recorded: false}, %{asistencia: 30.0, recorded: true} | _] =
+      assert [%{value: nil, recorded: false}, %{value: 30.0, recorded: true} | _] =
                weeks
     end
 
@@ -115,8 +115,7 @@ defmodule ReportesCm.MetricsBaselineTest do
       assert net.totals.asistencia == 30
 
       {:ok, %{weeks: [w | _]}} = Queries.weekly_series(admin, "A", 4, "Offerings", @m)
-      # The series field is named `asistencia` even for money.
-      assert w.asistencia == 900
+      assert w.value == 900
     end
 
     test "a campus with only money is not captured and counts as missing", %{
@@ -151,7 +150,7 @@ defmodule ReportesCm.MetricsBaselineTest do
 
       {:ok, %{weeks: weeks}} = Queries.weekly_series(admin, "A", 5, nil, @m)
       assert Enum.map(weeks, & &1.monday) == for(i <- 0..4, do: Date.add(@m, -7 * i))
-      assert Enum.map(weeks, & &1.asistencia) == [30, 0, nil, 28, nil]
+      assert Enum.map(weeks, & &1.value) == [30, 0, nil, 28, nil]
       assert Enum.map(weeks, & &1.recorded) == [true, true, false, true, false]
     end
 

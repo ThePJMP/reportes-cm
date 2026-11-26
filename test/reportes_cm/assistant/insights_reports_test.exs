@@ -121,7 +121,7 @@ defmodule ReportesCm.Assistant.InsightsReportsTest do
 
   test "a foreign campus is not found for a pastor", %{pastor: pastor} do
     assert {:error, e} = Assistant.recent_reports("Sur", 10, actor: pastor)
-    assert Exception.message(e) =~ "no encontrado o sin acceso"
+    assert Exception.message(e) =~ "not found or no access"
   end
 
   test "output never carries chat ids, phones or extraction", %{admin: admin} do
@@ -139,10 +139,12 @@ defmodule ReportesCm.Assistant.InsightsReportsTest do
     assert "Ana" in Enum.map(reports, & &1.leader_name)
   end
 
-  test "limit is capped at 20", %{admin: admin, org: org} do
+  test "limit is validated between 1 and 20", %{admin: admin, org: org} do
     for n <- 10..30, do: report!(org, 1, "r#{n}", n)
-    {:ok, %{reports: reports}} = Assistant.recent_reports("Norte", 500, actor: admin)
+    {:ok, %{reports: reports}} = Assistant.recent_reports("Norte", 20, actor: admin)
     assert length(reports) == 20
+    assert {:error, _} = Assistant.recent_reports("Norte", 21, actor: admin)
+    assert {:error, _} = Assistant.recent_reports("Norte", 0, actor: admin)
   end
 
   test "instruction-like text is returned intact and marked as third-party", %{admin: admin} do

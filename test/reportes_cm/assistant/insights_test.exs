@@ -126,7 +126,7 @@ defmodule ReportesCm.Assistant.InsightsTest do
       assert %Ash.Error.Invalid{errors: [%Ash.Error.Action.InvalidArgument{}]} = b
 
       for e <- [a, b] do
-        assert Exception.message(e) =~ "Campus no encontrado o sin acceso"
+        assert Exception.message(e) =~ "Campus not found or no access"
         refute Exception.message(e) =~ "Sur"
       end
     end
@@ -169,9 +169,10 @@ defmodule ReportesCm.Assistant.InsightsTest do
   describe "weekly_series" do
     test "returns the requested weeks, most recent first, capped at 26", %{pastor: pastor} do
       assert {:ok, %{weeks: weeks}} = Queries.weekly_series(pastor, "Norte", 3, nil, @monday)
-      assert Enum.map(weeks, & &1.asistencia) == [20, 19, 18]
-      assert {:ok, %{weeks: many}} = Assistant.weekly_series("Norte", 500, nil, actor: pastor)
+      assert Enum.map(weeks, & &1.value) == [20, 19, 18]
+      assert {:ok, %{weeks: many}} = Assistant.weekly_series("Norte", 26, nil, actor: pastor)
       assert length(many) == 26
+      assert {:error, _} = Assistant.weekly_series("Norte", 27, nil, actor: pastor)
     end
   end
 

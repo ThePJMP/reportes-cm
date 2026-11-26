@@ -83,11 +83,11 @@ defmodule ReportesCm.Assistant.CoverageTest do
 
     test "a series follows the presence of its own category", %{admin: admin} do
       {:ok, %{weeks: [now | _]}} = Queries.weekly_series(admin, "B", 2, "Offerings", @m)
-      assert %{asistencia: 900.0, recorded: true} = now
+      assert %{value: 900.0, recorded: true} = now
       {:ok, %{weeks: [now | _]}} = Queries.weekly_series(admin, "B", 2, nil, @m)
-      assert %{asistencia: nil, recorded: false} = now
+      assert %{value: nil, recorded: false} = now
       {:ok, %{weeks: [now | _]}} = Queries.weekly_series(admin, "C", 2, "Guests", @m)
-      assert %{asistencia: 0.0, recorded: true} = now
+      assert %{value: 0.0, recorded: true} = now
     end
   end
 
@@ -135,7 +135,7 @@ defmodule ReportesCm.Assistant.CoverageTest do
       assert %{total: nil, previous_total: nil, comparison: nil} = net.category_total
 
       {:ok, %{weeks: weeks}} = Queries.weekly_series(admin, "A", 3, nil, @m)
-      assert Enum.all?(weeks, &(&1.asistencia == nil and &1.recorded == false))
+      assert Enum.all?(weeks, &(&1.value == nil and &1.recorded == false))
     end
 
     test "a money-only week is not an attendance record", %{org: org, admin: admin} do
@@ -146,7 +146,7 @@ defmodule ReportesCm.Assistant.CoverageTest do
       assert net.totals.asistencia == nil
 
       {:ok, %{weeks: [w | _]}} = Queries.weekly_series(admin, "A", 2, nil, @m)
-      assert %{asistencia: nil, recorded: false} = w
+      assert %{value: nil, recorded: false} = w
     end
   end
 
@@ -163,7 +163,7 @@ defmodule ReportesCm.Assistant.CoverageTest do
       admin: admin
     } do
       {:ok, c} = Queries.campus_health(admin, "C", @m)
-      assert c.monday == Date.add(@m, -21)
+      assert c.last_recorded_week == Date.add(@m, -21)
       assert %{recorded_this_week: false, weeks_since_record: 3, current: nil} = c
       assert c.last_recorded_attendance == 30.0
       assert c.health == :deteriorating
