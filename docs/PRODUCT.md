@@ -2,7 +2,7 @@
 
 Permanent reference for the vision and product decisions of ReportesCm. Implementation plans come and go; these principles change only by deliberate decision. When a plan, feature or prompt conflicts with this document, this document wins until it is explicitly revised.
 
-Related documents: [README](../README.md) (what the product does today), [PLAN_ASISTENTE_PASTORAL.md](PLAN_ASISTENTE_PASTORAL.md) (the assistant improvement plan), [PLAN.md](PLAN.md) (original hackathon plan, historical).
+Related documents: [README](../README.md) (what the product does today), [Ministry intelligence assistant plan](superpowers/plans/2026-11-26-ministry-intelligence-assistant.md) (implementation plan for the assistant), [PLAN.md](PLAN.md) (original hackathon plan, historical).
 
 ## Purpose
 

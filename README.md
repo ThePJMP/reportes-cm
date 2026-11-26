@@ -216,7 +216,7 @@ mix assistant.eval
 ## Project documentation
 
 - [Product vision and decisions](docs/PRODUCT.md)
-- [Assistant improvement plan](docs/PLAN_ASISTENTE_PASTORAL.md)
+- [Assistant improvement plan](docs/superpowers/plans/2026-11-26-ministry-intelligence-assistant.md)
 - [Original hackathon plan (historical)](docs/PLAN.md)
 - [Church Metrics API notes](docs/church_metrics_api.md)
 - [Assistant evaluation baseline](docs/asistente-eval-baseline.md)
