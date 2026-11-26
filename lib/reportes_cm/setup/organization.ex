@@ -69,7 +69,7 @@ defmodule ReportesCm.Setup.Organization do
 
   attributes do
     uuid_primary_key :id
-    attribute :name, :string, allow_nil?: false, default: "Mi organización", public?: true
+    attribute :name, :string, allow_nil?: false, default: "My organization", public?: true
     attribute :timezone, :string, allow_nil?: false, public?: true
     attribute :cm_email, :string, public?: true
     attribute :cm_api_key, :string, sensitive?: true

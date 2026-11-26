@@ -34,7 +34,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
 
     case if(report.status == :received, do: parse(report), else: :ok) do
       {:error, reason} when attempt >= max ->
-        Logger.error("No se pudo leer el reporte #{id}: #{inspect(reason)}")
+        Logger.error("Could not read report #{id}: #{inspect(reason)}")
         update(report, %{status: :failed, review: %{"error" => inspect(reason)}})
 
         reply(
@@ -105,7 +105,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
         reply(org, report, Lang.run(org, fn -> Reply.limit(reason) end))
 
       {:error, {:permanent, status, message}} ->
-        Logger.error("Anthropic rechazó el reporte (#{status}): #{message}")
+        Logger.error("Anthropic rejected the report (#{status}): #{message}")
         update(report, %{status: :failed, review: %{"error" => message, "http" => status}})
 
       other ->
@@ -228,7 +228,7 @@ defmodule ReportesCm.Reports.Workers.ParseReport do
   defp reply(org, report, text) do
     case Waha.send_text(org, report.chat_id, text, report.message_id) do
       {:ok, _} -> :ok
-      {:error, error} -> Logger.warning("No se pudo contestar en WhatsApp: #{inspect(error)}")
+      {:error, error} -> Logger.warning("Could not reply on WhatsApp: #{inspect(error)}")
     end
   end
 

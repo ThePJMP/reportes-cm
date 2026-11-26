@@ -13,4 +13,4 @@ Nov 23 chat; adjust it to what actually ends up built.
   to Church Metrics directly.
 - Keys only on the server; data scoped per organization on the server.
 - Log tokens per call to be able to answer "how much does it cost per church?".
-- Name verifiable numbers (number of real reports tested, response time).
+- Name verifiable numbers (number of sample reports tested, response time).

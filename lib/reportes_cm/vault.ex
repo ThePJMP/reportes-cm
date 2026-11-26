@@ -16,7 +16,7 @@ defmodule ReportesCm.Vault do
   def decrypt!(<<iv::binary-12, tag::binary-16, ct::binary>>) do
     case :crypto.crypto_one_time_aead(:aes_256_gcm, key(), iv, ct, @aad, tag, false) do
       plain when is_binary(plain) -> plain
-      :error -> raise "ReportesCm.Vault: no se pudo descifrar (¿cambió la llave maestra?)"
+      :error -> raise "ReportesCm.Vault: could not decrypt (did the master key change?)"
     end
   end
 

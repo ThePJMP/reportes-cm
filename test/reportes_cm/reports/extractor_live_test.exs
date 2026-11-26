@@ -1,6 +1,6 @@
 defmodule ReportesCm.Reports.ExtractorLiveTest do
   @moduledoc """
-  T4 (en vivo) — Los 8 reportes reales contra el **Claude real**.
+  T4 (en vivo) — The 8 sample reports against the **real Claude**.
 
   No corre por defecto: cuesta tokens y necesita red. Para correrlo:
 
@@ -33,7 +33,7 @@ defmodule ReportesCm.Reports.ExtractorLiveTest do
 
   for n <- 1..8 do
     @n n
-    test "real report #{n} ends up with the expected categories", %{opts: opts} do
+    test "sample report #{n} ends up with the expected categories", %{opts: opts} do
       %{text: text, expected: expected} = report(@n)
       mapping = demo_mapping()
 

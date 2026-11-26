@@ -105,8 +105,8 @@ defmodule ReportesCm.Reports.ExtractorTest do
       assert system =~ "SG Maple"
       assert system =~ "Oak"
       # Rules that matter: do not count non-people and do not invent numbers.
-      assert system =~ "no son personas"
-      assert system =~ "No inventes"
+      assert system =~ "not a person"
+      assert system =~ "Do not invent"
     end
   end
 

@@ -10,7 +10,7 @@ Each step: tests first, suite green, its own commit.
    The webhook accepts only private chats (`@c.us`/`@lid`) from authorized leaders; others get a notice.
    `report_chat_id` becomes the *destination group*.
 3. **Deterministic parser** (no AI) using roles and aliases; Claude only as a fallback.
-   Measure coverage over `test/fixtures/reportes_reales.md`.
+   Measure coverage over the `ReportFixtures` sample reports.
 4. **Publishing to the group**: summary with leader and campus; private confirmation to the leader.
 5. **Photos**: detect images, `Storage.put/get`, associate them with the report by time
    window and forward them to the group.

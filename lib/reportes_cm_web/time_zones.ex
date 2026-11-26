@@ -1,6 +1,6 @@
 defmodule ReportesCmWeb.TimeZones do
   @moduledoc """
-  IANA time zones for the selector. Short list (Spanish-speaking churches);
+  IANA time zones for the selector. Short list (churches);
   `Tz` doesn't expose its catalog. To add another zone, add it here.
   """
 

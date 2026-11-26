@@ -33,7 +33,7 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
 
   # Retries exhausted: it becomes `:failed` (visible to the admin) and the leader is notified.
   defp fail(report, {:error, reason}) do
-    Logger.error("No se pudo publicar el reporte #{report.id}: #{inspect(reason)}")
+    Logger.error("Could not publish report #{report.id}: #{inspect(reason)}")
 
     Ash.update!(report, %{status: :failed, review: %{"error" => inspect(reason)}},
       authorize?: false
@@ -151,7 +151,7 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
           :ok
 
         {:error, reason} ->
-          Logger.warning("No se pudo publicar la nota (#{cm_id}): #{inspect(reason)}")
+          Logger.warning("Could not publish note (#{cm_id}): #{inspect(reason)}")
       end
     end
   end
@@ -177,7 +177,7 @@ defmodule ReportesCm.Reports.Workers.PublishReport do
   defp send_text(report, chat_id, text, reply_to) do
     case Waha.send_text(report.organization, chat_id, text, reply_to) do
       {:ok, _} -> :ok
-      {:error, error} -> Logger.warning("No se pudo contestar en WhatsApp: #{inspect(error)}")
+      {:error, error} -> Logger.warning("Could not reply on WhatsApp: #{inspect(error)}")
     end
   end
 end

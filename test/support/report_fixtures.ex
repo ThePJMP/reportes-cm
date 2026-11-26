@@ -1,12 +1,11 @@
 defmodule ReportesCm.ReportFixtures do
   @moduledoc """
-  Reportes reales de la Demo Network (`test/fixtures/reportes_reales.md`) y la
-  configuración de ejemplo de esa red.
+  Reportes de ejemplo inventados (formatos variados, sin datos reales) y la
+  configuración de ejemplo de una red demo.
 
   Para cada reporte hay tres cosas:
 
-    * `text` — el mensaje tal cual llegó al grupo (se lee del .md, así el
-      documento y los tests nunca se desincronizan).
+    * `text` — el mensaje tal cual llegó al grupo (inventado).
     * `extraction` — lo que esperamos que Claude devuelva (conteos por **rol**,
       sin mapear). Los tests del resolver lo usan como si fuera la respuesta.
     * `expected` — lo que debe quedar en Church Metrics (por **categoría**).
@@ -14,8 +13,17 @@ defmodule ReportesCm.ReportFixtures do
 
   alias ReportesCm.Reports.Mapping
 
-  @fixtures_path Path.expand("../fixtures/reportes_reales.md", __DIR__)
-  @external_resource @fixtures_path
+  # Invented messages that mimic the formats leaders use (typos, emojis, totals).
+  @texts [
+    "Buenas noches.\n\nReporte de asistencia de SG 221\n\n2 líderes\n1 supervisora\n10 jóvenes\n1 invitado\n\nTotal 14 jóvenes",
+    "Reporte de SG Oak\n1 supervisor\n1 lider\n1 sub lider\n1 apoyo\n4 jóvenes\nTotal: 8 personas",
+    "Buenas noches\nReporte de SG. Maple\n\n1 líder\n1 pastora\n1 anfitriona\n4 invitandos\n\nTotal 7 personas\nY 1 🐕",
+    "Buenas noches, comparto el Reporte de SG65 🏡\n\n2 liderer\n1 Apoyo\n5 jóvenes\n\nTotal 8 personas\n\n(Se nos olvidó tomar la foto)",
+    "Reporte de Asistencia SG 518\n\n2 líderes\n6 jóvenes\n3 invitados\n\n11 en total",
+    "Buenas noches, reporte de asistencia de Sg227;\n2 líderes\n2 jovenes\nTotal 4 personas",
+    "Buenas noches SG 94\n2 líderes\n2 jóvenes\n\nTotal: 4 personas",
+    "Buenas noches, reporte de HSG 232:\n\n● 1 líder\n● 1 sublíder\n● 8 jóvenes\n\n■ TOTAL 10 jóvenes"
+  ]
 
   # The network's Church Metrics categories (made-up ids, stable in tests).
   @supervisores 101
@@ -31,7 +39,7 @@ defmodule ReportesCm.ReportFixtures do
       invitados: @invitados
     }
 
-  @doc "Demo Network's mapping as the admin would leave it in the app."
+  @doc "The demo network's mapping as the admin would leave it in the app."
   def demo_mapping do
     %Mapping{
       timezone: "America/Cancun",
@@ -77,9 +85,9 @@ defmodule ReportesCm.ReportFixtures do
       cm_timezone: "Mexico City"
     }
 
-  @doc "Los 8 reportes reales, en orden."
+  @doc "The 8 sample reports, in order."
   def reports do
-    texts = texts()
+    texts = @texts
 
     [
       {"SG 221", %{"supervisor" => 1, "lider" => 2, "joven" => 10, "invitado" => 1}, 14,
@@ -143,18 +151,5 @@ defmodule ReportesCm.ReportFixtures do
       ],
       "usage" => %{"input_tokens" => 812, "output_tokens" => 96}
     }
-  end
-
-  # ``` blocks of each "## N" section of the .md, in order.
-  defp texts do
-    @fixtures_path
-    |> File.read!()
-    |> String.split(~r/^## \d+\s*$/m)
-    |> Enum.drop(1)
-    |> Enum.map(fn section ->
-      [_, block] = Regex.run(~r/```\n(.*?)\n```/s, section)
-      block
-    end)
-    |> Enum.take(8)
   end
 end

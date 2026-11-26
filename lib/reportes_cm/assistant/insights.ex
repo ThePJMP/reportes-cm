@@ -6,11 +6,11 @@ defmodule ReportesCm.Assistant.Insights do
 
   actions do
     action :network_status, :map do
-      argument :week, :date, description: "Lunes de la semana; por defecto la última completa."
+      argument :week, :date, description: "Monday of the week; defaults to the last complete one."
 
       argument :category, :string,
         description:
-          "Nombre de una categoría (p. ej. salvations): agrega su total de toda la red."
+          "Name of a category (e.g. salvations): adds its network-wide total."
 
       run fn input, ctx ->
         a = input.arguments
@@ -29,7 +29,7 @@ defmodule ReportesCm.Assistant.Insights do
     action :weekly_series, :map do
       argument :campus, :string, allow_nil?: false
       argument :weeks, :integer, allow_nil?: false, constraints: [min: 1]
-      argument :category, :string, description: "Nombre de una categoría; vacío = asistencia."
+      argument :category, :string, description: "Name of a category; empty = attendance."
 
       run fn input, ctx ->
         a = input.arguments

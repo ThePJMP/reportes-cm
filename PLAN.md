@@ -124,7 +124,7 @@ WAHA ──webhook (HMAC)──► POST /webhooks/waha
    one is retried.
 6. **Reply** in the group quoting the original message.
 
-### 4.3b What the real reports taught us (`test/fixtures/reportes_reales.md`)
+### 4.3b What the sample reports taught us
 - **The group always comes in the text** ("SG 221", "SG65", "Sg227", "HSG 232",
   "SG. Maple"). Aliases are normalized (case, spaces, dots and accents)
   before comparing.
@@ -153,7 +153,7 @@ WAHA ──webhook (HMAC)──► POST /webhooks/waha
 | T1 | Church Metrics client: headers, `.json`, `Link` pagination, `POST records` with the right payload, 4xx/5xx/415 |
 | T2 | Sync: creates and updates campuses, categories and service times without duplicating |
 | T3 | Webhook: valid/invalid HMAC, ignores other chats, bot messages and non-text; idempotent by `message_id` |
-| T4 | Extraction: with fixed Claude responses (`Req.Test`) for **anonymized real reports** (different formats) produces the expected JSON |
+| T4 | Extraction: with fixed Claude responses (`Req.Test`) for **invented sample reports** (different formats) produces the expected JSON |
 | T5 | Resolution: cell by phone > alias; default, future or old date; missing categories; invalid values |
 | T6 | Publishing: one record per category, `replaces: true`, `service_date_time` in the campus zone; retries only the one that failed |
 | T7 | Group reply: correct summary, and a help message on `needs_review` |
@@ -174,7 +174,7 @@ WAHA ──webhook (HMAC)──► POST /webhooks/waha
 (configure WAHA by hand) → editable inbox (read-only) → sync from the UI (mix task).
 
 ## 7. What I need from you
-1. **5–10 real reports** from the group, with names changed. They are the basis of T4.
+1. **5–10 sample reports** with invented names. They are the basis of T4.
 2. The list of **categories** and **campuses** in your Church Metrics, or the output of
    `GET /categories.json` and `GET /campuses.json` (without the key).
 3. Your Liquid templates (weekly, monthly, "Breakdown by Week") for the template page.

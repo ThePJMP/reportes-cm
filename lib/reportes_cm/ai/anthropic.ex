@@ -43,7 +43,7 @@ defmodule ReportesCm.AI.Anthropic do
 
     if env_model not in @supported_models do
       raise ArgumentError,
-            "ANTHROPIC_MODEL=#{inspect(env_model)} no está soportado; usa uno de: " <>
+            "ANTHROPIC_MODEL=#{inspect(env_model)} is not supported; use one of: " <>
               Enum.join(@supported_models, ", ")
     end
 
@@ -82,7 +82,7 @@ defmodule ReportesCm.AI.Anthropic do
 
       {:ok, %{status: status, body: body}} ->
         # The error detail (e.g. a 400 for an invalid schema) is not returned.
-        Logger.warning("Anthropic respondió #{status}: #{String.slice(body, 0, 500)}")
+        Logger.warning("Anthropic responded #{status}: #{String.slice(body, 0, 500)}")
         error(status, body)
 
       {:error, reason} ->

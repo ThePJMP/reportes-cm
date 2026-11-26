@@ -34,7 +34,7 @@ defmodule ReportesCm.Reports.ResolverTest do
   defp extraction(groups, extra \\ %{}),
     do: Map.merge(%{"is_report" => true, "groups" => groups}, extra)
 
-  describe "the 8 real reports" do
+  describe "the 8 sample reports" do
     for n <- 1..8 do
       @n n
       test "report #{n} resolves to the expected categories", %{mapping: mapping} do

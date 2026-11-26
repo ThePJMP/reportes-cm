@@ -196,7 +196,7 @@ defmodule ReportesCm.Assistant.Queries do
       nil ->
         if ctx.org, do: Learning.unrecognized(ctx.org, name)
         names = ctx.cats |> Enum.map_join(", ", & &1.name)
-        {:error, invalid(:category, "Categoría no encontrada. Disponibles: " <> names)}
+        {:error, invalid(:category, "Category not found. Available: " <> names)}
 
       cat ->
         {:ok, cat.cm_id}

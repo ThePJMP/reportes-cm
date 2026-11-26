@@ -47,7 +47,7 @@ defmodule ReportesCm.Reports.Extractor do
     roles =
       mapping.roles
       |> Map.new(
-        &{&1.key, Map.put(count, :description, "Cuántas personas con el rol «#{&1.label}»")}
+        &{&1.key, Map.put(count, :description, "How many people with the role «#{&1.label}»")}
       )
 
     %{
@@ -71,7 +71,7 @@ defmodule ReportesCm.Reports.Extractor do
               group: %{
                 type: ["string", "null"],
                 description:
-                  "Nombre del grupo tal como lo escribió el líder; null si no lo escribió (no lo adivines)."
+                  "Group name exactly as the leader wrote it; null if not written (do not guess)."
               },
               date: %{
                 type: ["string", "null"],
@@ -80,7 +80,7 @@ defmodule ReportesCm.Reports.Extractor do
               roles: %{type: "object", properties: roles, additionalProperties: false},
               unknown_roles: %{
                 type: "array",
-                description: "Roles con personas que no corresponden a ninguno de la lista.",
+                description: "Roles with people that match none in the list.",
                 items: %{
                   type: "object",
                   required: ["label", "count"],
@@ -90,7 +90,7 @@ defmodule ReportesCm.Reports.Extractor do
               role_labels: %{
                 type: "array",
                 description:
-                  "Por cada rol de `roles`, el texto exacto con que lo escribió el líder (con sus errores).",
+                  "For each role in `roles`, the exact text the leader used (typos included).",
                 items: %{
                   type: "object",
                   required: ["written", "role"],
@@ -100,16 +100,16 @@ defmodule ReportesCm.Reports.Extractor do
               notes: %{
                 type: ["string", "null"],
                 description:
-                  "Lo que el líder cuenta además de las cifras (visitas, oración, situaciones), con sus palabras. Sin saludos, firmas ni cifras de asistencia; null si no hay."
+                  "What the leader reports besides the numbers (visitors, prayer, situations), in their own words. No greetings, signatures or attendance figures; null if none."
               },
               tags: %{
                 type: "array",
-                description: "Etiquetas de `notes`; vacío si no hay nota.",
+                description: "Tags for `notes`; empty if there is no note.",
                 items: %{type: "string", enum: @tags}
               },
               total: %{
                 type: ["integer", "null"],
-                description: "El «Total» que escribió el líder; null si no lo puso."
+                description: "The «Total» the leader wrote; null if absent."
               }
             }
           }
@@ -130,26 +130,26 @@ defmodule ReportesCm.Reports.Extractor do
       end)
 
     """
-    Eres el asistente que lee los reportes semanales que los líderes de célula mandan por WhatsApp \
-    y llama a la herramienta #{@tool} con los números.
+    You read the weekly reports that cell leaders send over WhatsApp \
+    and call the #{@tool} tool with the numbers.
 
-    Roles (usa siempre la clave a la izquierda; después van los nombres y sinónimos con que los escriben):
+    Roles (always use the key on the left; after it come the names and synonyms leaders write):
     #{roles}
 
-    Grupos conocidos (escribe en `group` el nombre tal como viene en el mensaje):
+    Known groups (put in `group` the name exactly as it appears in the message):
     #{groups}
 
-    Reglas:
-    - Devuelve solo números. Ignora los nombres de personas, también los que van entre paréntesis.
-    - Los animales, emojis y cosas que no son personas no se cuentan.
-    - Corrige errores de dedo evidentes («liderer», «invitandos»).
-    - Si una persona tiene un rol que no está en la lista, ponla en unknown_roles; no la metas en otro rol.
-    - En `role_labels` pon, por cada rol que llenaste, el texto tal como lo escribió el líder.
-    - Copia el «Total» del mensaje en `total` sin recalcularlo. Si no hay total, null.
-    - No inventes: si un rol no se menciona, no lo pongas. Si el mensaje no es un reporte, is_report=false.
-    - Si el mensaje corrige un reporte anterior, is_correction=true y solo incluye lo que corrige.
-    - Lo que no son cifras (visitas, peticiones, situaciones) va en `notes` con las palabras del líder, sin nombres propios de personas; pon en `tags` las que apliquen.
-    - Si el mensaje trae varios grupos, un elemento por grupo.
+    Rules:
+    - Return numbers only. Ignore people's names, including those in parentheses.
+    - Animals, emojis and anything that is not a person are not counted.
+    - Fix obvious typos («liderer», «invitandos»).
+    - If a person has a role that is not in the list, put it in unknown_roles; do not put it in another role.
+    - In `role_labels`, for each role you filled, put the text exactly as the leader wrote it.
+    - Copy the message's «Total» into `total` without recalculating it. If there is no total, null.
+    - Do not invent: if a role is not mentioned, leave it out. If the message is not a report, is_report=false.
+    - If the message corrects a previous report, is_correction=true and include only what it corrects.
+    - What is not a figure (visitors, requests, situations) goes in `notes` in the leader's words, without people's proper names; put the applicable ones in `tags`.
+    - If the message has several groups, one element per group.
     """
   end
 

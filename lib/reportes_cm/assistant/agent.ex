@@ -1,10 +1,10 @@
 defmodule ReportesCm.Assistant.Agent do
   @moduledoc """
-  Un solo agente, dos modos (ver `Prompt`). Corre `AshAi.ToolLoop` con las herramientas de
-  `ReportesCm.Assistant`, el usuario como actor y los topes de `Budget`.
+  A single agent, two modes (see `Prompt`). Runs `AshAi.ToolLoop` with the tools of
+  `ReportesCm.Assistant`, the user as actor and the `Budget` caps.
 
-  shortcut: el tope de tokens de entrada por pregunta (`Budget.config(:question_input_tokens)`)
-  se aplica indirectamente con `iteration_cap`; añadir un corte por tokens si hace falta.
+  shortcut: the per-question input token cap (`Budget.config(:question_input_tokens)`)
+  is enforced indirectly through `iteration_cap`; add a token cutoff if needed.
   """
   require Logger
 
@@ -39,7 +39,7 @@ defmodule ReportesCm.Assistant.Agent do
 
   defp tools, do: @tools
 
-  # En test se reemplaza por uno que falla: ningún test debe llegar al modelo real sin pedirlo.
+  # In test it is replaced by one that fails: no test may reach the real model unasked.
   defp default_runner,
     do: Application.get_env(:reportes_cm, :assistant_runner, &AshAi.ToolLoop.run/2)
 

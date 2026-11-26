@@ -2,7 +2,7 @@
 
 Context: `PLAN.md`. Tests T1–T7 are already written and red; **the job is to make them
 pass without changing what they test** (if a test has a real error, fix it and explain
-it in the commit). Real reports: `test/fixtures/reportes_reales.md`.
+it in the commit). Sample reports: `ReportesCm.ReportFixtures`.
 
 ## Decisions made
 - One Anthropic key and model per installation, not per organization. They live in the DB

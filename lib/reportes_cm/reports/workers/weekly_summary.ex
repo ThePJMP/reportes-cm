@@ -50,7 +50,7 @@ defmodule ReportesCm.Reports.Workers.WeeklySummary do
       :ok
     else
       nil -> Logger.info("Resumen semanal: sin datos de la semana")
-      {:error, error} -> raise "Resumen semanal falló: #{inspect(error)}"
+      {:error, error} -> raise "Weekly summary failed: #{inspect(error)}"
     end
   end
 
