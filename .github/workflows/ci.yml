@@ -2,9 +2,7 @@ name: CI
 
 on:
   pull_request:
-  push:
-    branches: [main]
-  workflow_call:
+  workflow_call: # main and manual runs reach this through docker.yml, so push to main is not listed here
 
 concurrency:
   group: ${{ github.workflow }}-ci-${{ github.ref }}
@@ -47,7 +45,17 @@ jobs:
       - run: mix format --check-formatted
       - run: mix compile --warnings-as-errors
       - run: mix deps.audit
-      # Hay avisos abiertos (ash, ash_ai, assent, db_connection): visible pero no bloquea hasta actualizar.
-      - run: mix hex.audit
-        continue-on-error: true
+      # Fail closed: a non-zero exit only passes (with a warning) when the output is a retired-packages
+      # report with no advisories; advisories or any unexpected error (network, crash) fail the job.
+      - name: mix hex.audit
+        shell: bash
+        run: |
+          set +e
+          mix hex.audit | tee audit.txt
+          status=${PIPESTATUS[0]}
+          [ "$status" -eq 0 ] && exit 0
+          if ! grep -qi "security advisories" audit.txt && grep -qi "retired packages" audit.txt; then
+            echo "::warning::Retired packages found (no security advisories)"; exit 0
+          fi
+          echo "::error::hex.audit failed (advisories or unexpected error)"; exit 1
       - run: mix test

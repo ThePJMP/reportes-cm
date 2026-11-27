@@ -80,13 +80,36 @@ defmodule ReportesCm.Demo.Mode do
     if enabled?(), do: {:error, :demo_read_only}, else: Req.request(req_opts)
   end
 
+  defp active_campus_ids do
+    Campus
+    |> Ash.Query.filter(active == true)
+    |> Ash.read!(authorize?: false)
+    |> Enum.map(& &1.id)
+  end
+
+  @doc """
+  A visitor's campus scope is a snapshot taken when they arrived: one created before the
+  synthetic dataset was loaded keeps an empty scope. Demo mode only, and only for the viewer
+  visitors this module creates, this brings it up to date. Conversations and quotas are untouched.
+  """
+  def sync_visitor(%User{role: :viewer, email: email} = user) do
+    ids = active_campus_ids()
+
+    if enabled?() and visitor_email?(email) and Enum.sort(user.campus_ids) != Enum.sort(ids) do
+      # Seed, like visitor!/0: the admin action refuses to run when the demo has no admin.
+      Ash.Seed.update!(user, %{campus_ids: ids})
+    else
+      user
+    end
+  end
+
+  def sync_visitor(user), do: user
+
+  defp visitor_email?(email), do: String.match?(to_string(email), ~r/^visitor-.+@demo\.invalid$/)
+
   @doc "A fresh visitor: a viewer who sees every campus, with a random unusable password."
   def visitor! do
-    ids =
-      Campus
-      |> Ash.Query.filter(active == true)
-      |> Ash.read!(authorize?: false)
-      |> Enum.map(& &1.id)
+    ids = active_campus_ids()
 
     tag = Base.url_encode64(:crypto.strong_rand_bytes(9), padding: false)
 

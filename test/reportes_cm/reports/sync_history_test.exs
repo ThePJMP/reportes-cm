@@ -30,15 +30,16 @@ defmodule ReportesCm.Reports.SyncHistoryTest do
 
     assert :ok = perform_job(SyncHistory, %{weeks: 2})
 
+    # 2 weeks back + the current one + the one CM files Thursday services under
     weeks =
-      for _ <- 1..3,
+      for _ <- 1..4,
           do:
             (
               assert_received({:week, w})
               w
             )
 
-    assert length(weeks) == 3
+    assert length(weeks) == 4
     refute_received {:week, _}
   end
 end

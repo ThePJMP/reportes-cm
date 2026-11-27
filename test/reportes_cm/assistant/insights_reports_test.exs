@@ -199,6 +199,24 @@ defmodule ReportesCm.Assistant.InsightsReportsTest do
     assert Enum.find(reports, &(&1.text == "Nota CM")).source == "church_metrics_note"
   end
 
+  # A Church Metrics-only installation: no WhatsApp reports exist, only synced CM notes.
+  test "CM notes alone are returned with their source, service date and no leader", %{
+    admin: admin,
+    org: org
+  } do
+    ReportesCm.Repo.delete_all("report_records")
+    ReportesCm.Repo.delete_all("reports")
+    note!(org, 120, 1, "Solo nota CM")
+
+    {:ok, %{reports: [item], count: 1}} = Assistant.recent_reports("Norte", 10, actor: admin)
+
+    assert item.source == "church_metrics_note"
+    assert item.text == "Solo nota CM"
+    assert %Date{} = item.service_date
+    assert item.leader_name == nil
+    assert item.kind == "texto_de_terceros"
+  end
+
   test "no texts: empty list with explanatory note", %{admin: admin} do
     {:ok, res} =
       Assistant.recent_reports("Sur", 10, %{week: Date.add(Date.utc_today(), -200)}, actor: admin)

@@ -169,31 +169,81 @@ defmodule ReportesCm.DemoTest do
       assert hd(Enum.sort(dates)) =~ "2026-08-20"
     end
 
-    test "backfill_notes replaces the text of a note CM already has" do
+    test "backfill_notes never PUTs: a 422 \"already exists\" is skipped" do
       org = organization!(%{cm_email: "demo@iglesia.mx"})
       seed_all_categories!(org)
       sg_campus!(org, 11, 11)
-      test_pid = self()
 
       Req.Test.stub(Client, fn conn ->
-        {:ok, body, conn} = Plug.Conn.read_body(conn)
-
         case conn.method do
+          "GET" ->
+            Req.Test.json(conn, [])
+
           "POST" ->
             conn
             |> Plug.Conn.put_status(422)
             |> Req.Test.json(%{"errors" => %{"base" => ["A note already exists with id 77"]}})
-
-          "PUT" ->
-            send(test_pid, {:put, conn.request_path, Jason.decode!(body)})
-            Req.Test.json(conn, %{"id" => 77})
         end
       end)
 
-      assert {:ok, n} = ReportesCm.Demo.backfill_notes(org, 14, ~D[2026-11-25])
+      assert {:ok, %{created: 0, skipped: skipped, failed: 0}} =
+               ReportesCm.Demo.backfill_notes(org, 14, ~D[2026-11-25])
+
+      assert skipped > 5
+    end
+
+    test "backfill_notes is create-only and idempotent when the window shifts" do
+      org = organization!(%{cm_email: "demo@iglesia.mx"})
+      seed_all_categories!(org)
+      sg_campus!(org, 11, 11)
+      {:ok, store} = Agent.start_link(fn -> [] end)
+
+      Req.Test.stub(Client, fn conn ->
+        case conn.method do
+          "GET" ->
+            # like CM: a Thursday-evening note sits one week above History.week_reference/1
+            week = conn.query_params["week_reference"] |> String.to_integer()
+
+            Req.Test.json(
+              conn,
+              Agent.get(store, fn notes ->
+                Enum.filter(notes, fn n ->
+                  {:ok, dt, _} = DateTime.from_iso8601(n["service_date_time"])
+
+                  ReportesCm.ChurchMetrics.History.week_reference(DateTime.to_date(dt)) + 1 ==
+                    week
+                end)
+              end)
+            )
+
+          "POST" ->
+            {:ok, body, conn} = Plug.Conn.read_body(conn)
+            b = Jason.decode!(body)
+
+            note = %{
+              "id" => System.unique_integer([:positive]),
+              "campus" => %{"id" => b["campus_id"]},
+              "service_date_time" => b["service_date_time"]
+            }
+
+            Agent.update(store, &[note | &1])
+            conn |> Plug.Conn.put_status(201) |> Req.Test.json(note)
+        end
+      end)
+
+      assert {:ok, %{created: n, preserved: 0}} =
+               ReportesCm.Demo.backfill_notes(org, 14, ~D[2026-11-25])
+
       assert n > 5
-      assert_received {:put, "/api/v1/notes/77.json", %{"text" => text}}
-      assert text != ""
+
+      assert {:ok, %{created: 0, preserved: ^n, skipped: 0, failed: 0}} =
+               ReportesCm.Demo.backfill_notes(org, 14, ~D[2026-11-25])
+
+      # window two Thursdays later: old notes preserved, only the new Thursday is created
+      assert {:ok, %{created: new, preserved: kept}} =
+               ReportesCm.Demo.backfill_notes(org, 14, ~D[2026-12-02])
+
+      assert new in 1..2 and kept >= n - 2
     end
 
     test "backfill_notes publishes one note per campus and week, skipping silent ones" do
@@ -204,12 +254,16 @@ defmodule ReportesCm.DemoTest do
       test_pid = self()
 
       Req.Test.stub(Client, fn conn ->
-        {:ok, body, conn} = Plug.Conn.read_body(conn)
-        send(test_pid, {:note, conn.request_path, Jason.decode!(body)})
-        conn |> Plug.Conn.put_status(201) |> Req.Test.json(%{"id" => 1})
+        if conn.method == "GET" do
+          Req.Test.json(conn, [])
+        else
+          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          send(test_pid, {:note, conn.request_path, Jason.decode!(body)})
+          conn |> Plug.Conn.put_status(201) |> Req.Test.json(%{"id" => 1})
+        end
       end)
 
-      assert {:ok, n} = ReportesCm.Demo.backfill_notes(org, 14, ~D[2026-11-25])
+      assert {:ok, %{created: n}} = ReportesCm.Demo.backfill_notes(org, 14, ~D[2026-11-25])
       assert n > 5
 
       notes =
@@ -231,9 +285,12 @@ defmodule ReportesCm.DemoTest do
 
       assert Enum.uniq_by(notes, &{&1["campus_id"], &1["service_date_time"]}) |> length() == n
 
+      # Thursday 20:00 New York is already Friday in UTC (00:00Z in summer, 01:00Z in winter)
+      assert Enum.all?(notes, &(&1["service_date_time"] =~ ~r/T0[01]:00:00Z$/))
+
       refute Enum.any?(
                notes,
-               &(&1["campus_id"] == 19 and &1["service_date_time"] > "2026-10-29T99")
+               &(&1["campus_id"] == 19 and &1["service_date_time"] > "2026-10-30T99")
              )
     end
 

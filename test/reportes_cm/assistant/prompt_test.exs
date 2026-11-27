@@ -55,4 +55,13 @@ defmodule ReportesCm.Assistant.PromptTest do
     # Renderer formats are preserved.
     for f <- ["```chart", "```stats", "```next"], do: assert(prompt =~ f)
   end
+
+  test "broad questions stay on network_overview and an empty default week is handled once" do
+    %{admin: admin} = AssistantFixtures.seed!()
+    prompt = Prompt.system(admin)
+
+    assert prompt =~ "answered from `network_overview` alone"
+    assert prompt =~ "Never call a tool twice with the same arguments"
+    assert prompt =~ "`coverage.recorded` is 0"
+  end
 end

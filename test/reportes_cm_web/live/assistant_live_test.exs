@@ -50,6 +50,13 @@ defmodule ReportesCmWeb.AssistantLiveTest do
     assert has_element?(view2, "#messages", "Norte va bien.")
   end
 
+  test "a normal installation shows no demo notices", %{conn: conn} do
+    AssistantFixtures.seed!()
+    {:ok, view, _} = live(log_in(conn, "pastor@iglesia.mx"), "/assistant")
+    refute has_element?(view, "#demo-ai-notice")
+    refute has_element?(view, "#demo-badge")
+  end
+
   test "the welcome state introduces AIde and its answers are authored by AIde", %{conn: conn} do
     AssistantFixtures.seed!()
 

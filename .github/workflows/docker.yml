@@ -1,20 +1,8 @@
 name: Docker image
 
-# Pull requests and manual runs build and test only. main publishes `latest` + the full commit SHA
+# Pull requests run ci.yml (tests + audits) only. Manual runs test and build without publishing. main publishes `latest` + the full commit SHA
 # to GHCR, and v* tags publish their version. linux/amd64 only (the VPS target).
 on:
-  pull_request:
-    paths:
-      - Dockerfile
-      - .dockerignore
-      - rel/**
-      - mix.exs
-      - mix.lock
-      - config/**
-      - lib/**
-      - assets/**
-      - priv/**
-      - .github/workflows/docker.yml
   push:
     branches: [main]
     tags: ["v*"]
@@ -31,7 +19,7 @@ env:
   IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
-  # Same suite as CI (format, warnings, audit, tests); nothing is published unless it passes.
+  # Same suite as CI (format, warnings, audits, tests), run once per push/manual run; nothing is published unless it passes.
   test:
     uses: ./.github/workflows/ci.yml
 
@@ -45,7 +33,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
-        if: github.event_name != 'pull_request' && github.event_name != 'workflow_dispatch'
+        if: github.event_name == 'push'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -58,7 +46,6 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha,format=long,prefix=
             type=semver,pattern={{version}}
-            type=ref,event=pr
       - uses: docker/build-push-action@v6
         with:
           context: .

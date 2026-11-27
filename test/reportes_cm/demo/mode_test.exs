@@ -48,6 +48,36 @@ defmodule ReportesCm.Demo.ModeTest do
       end
     end
 
+    test "a visitor created before the dataset existed gets the campuses on their next visit",
+         %{conn: conn, campus: c} do
+      Ash.read!(ReportesCm.Setup.Campus, authorize?: false)
+      |> Enum.each(&Ash.destroy!(&1, authorize?: false))
+
+      conn = get(conn, "/demo")
+      [visitor] = Ash.read!(ReportesCm.Accounts.User, authorize?: false)
+      assert visitor.campus_ids == []
+
+      # The dataset is initialized afterwards.
+      late =
+        ReportesCm.SetupFixtures.campus!(
+          c |> Ash.load!(:organization) |> Map.get(:organization),
+          %{cm_id: 2, name: "Sur"}
+        )
+
+      assert {:ok, _view, _html} = live(recycle(conn), "/admin")
+      [visitor] = Ash.read!(ReportesCm.Accounts.User, authorize?: false)
+      assert visitor.campus_ids == [late.id]
+      assert visitor.role == :viewer
+    end
+
+    test "campus scope is only synced in demo mode and never for other users" do
+      user = ReportesCm.Accounts.ensure_pastor!("p@x.com", "supersecreta1", [])
+      assert Mode.sync_visitor(user).campus_ids == []
+      Application.delete_env(:reportes_cm, :demo_mode)
+      v = Mode.visitor!()
+      assert Mode.sync_visitor(v) == v
+    end
+
     test "configuration screens need a visitor session", %{conn: conn} do
       for path <- ~w(/admin/settings /admin/organization /admin/users /admin/config) do
         assert {:error, {:redirect, %{to: "/demo"}}} = live(conn, path), path
@@ -263,6 +293,36 @@ defmodule ReportesCm.Demo.ModeTest do
       for _ <- 1..8, do: Budget.record(ua, 10, 10)
       assert {:error, :user_daily} = Budget.check(ua)
       assert :ok = Budget.check(ub)
+    end
+
+    test "the assistant shows the demo notices with the real limits", %{conn: conn} do
+      conn = get(conn, "/demo")
+      {:ok, view, _} = live(recycle(conn), "/assistant")
+
+      assert has_element?(view, "#demo-badge")
+      assert has_element?(view, "#demo-usage-notice")
+      assert has_element?(view, "#demo-usage-limits", "8 of 8")
+      assert has_element?(view, "#demo-privacy-notice")
+      refute has_element?(view, "#demo-budget-exhausted")
+
+      [visitor] = Ash.read!(ReportesCm.Accounts.User, authorize?: false)
+      Budget.record(visitor, 10, 10)
+      {:ok, view, _} = live(recycle(conn), "/assistant")
+      assert has_element?(view, "#demo-usage-limits", "7 of 8")
+    end
+
+    test "when the global budget is spent the notice says so and asking stays refused", %{
+      conn: conn
+    } do
+      conn = get(conn, "/demo")
+      [visitor] = Ash.read!(ReportesCm.Accounts.User, authorize?: false)
+      Budget.record(visitor, 200_000, 100_000)
+      assert {:error, :global_monthly} = Budget.check(visitor)
+
+      {:ok, view, _} = live(recycle(conn), "/assistant")
+      assert has_element?(view, "#demo-budget-exhausted")
+      refute has_element?(view, "#demo-usage-notice")
+      assert has_element?(view, "#demo-privacy-notice")
     end
 
     test "assistant limits are the demo ones" do

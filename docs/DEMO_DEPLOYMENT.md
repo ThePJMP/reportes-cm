@@ -100,6 +100,13 @@ only the environment differs.
    then `mix reportes.demo --demo`. Do not pass `--cm` or `--history`: those write to a real Church Metrics account.
 3. Restart with `DEMO_MODE=true` and share `https://<PHX_HOST>/demo`.
 
+## Keep the demo data current
+
+The synthetic history is generated relative to the day `seed_demo` runs (14 weeks ending at the last Thursday). If the
+demo stays up for weeks the newest weeks are empty, the assistant must look back for data, and answers get slower and
+costlier. Re-run `/app/bin/seed_demo` (idempotent: it only adds the missing recent weeks) before each audience or
+weekly while the demo is public.
+
 ## Reset between audiences
 
 `mix reportes.demo --reset --yes` deletes only local demo data, then reload with `--demo` (or `bin/seed_demo` in the image,
@@ -109,3 +116,7 @@ Visitor users (`visitor-*@demo.invalid`) can be deleted at any time.
 ## Not included
 
 No hosting-specific config (compose, Fly, Render, ...); pick the target environment first.
+
+## Technical debt: temporary `assent` override
+
+`mix.exs` overrides `assent` to `~> 0.3.2` (fix for EEF-CVE-2026-117656, Sign in with Apple) because `ash_authentication` 4.15.x pins `assent < 0.3.0`. Only the password strategy is used, and no OAuth flow is covered by tests. After the hackathon: upgrade `ash_authentication` to a release that allows `assent >= 0.3.2` and remove the `override: true` line and its comment.
