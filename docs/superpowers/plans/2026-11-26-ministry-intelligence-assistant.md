@@ -703,3 +703,18 @@ Current-week handling (pass `week` = today, state that the week is in progress, 
 
 ### Phase 6 final English verification
 Health glossary made neutral and aligned with `Metrics.classify` (reason-driven). English 101-105: figures, periods, comparable totals, attribution and labels correct; language still drifts (1/5 fully English, 3/5 English body, `next` lines Spanish). Documented in `docs/assistant-eval-phase6.md`; no further prompt cycle. Spend about $2.1 total.
+
+### Phase 6 language reliability and final status
+**Status: Hackathon acceptance completed; extended evaluation deferred.**
+
+- **Policy:** the response language is an explicit context value, the UI locale (= organization language). `AssistantLive` passes `language:` to `Agent.ask/3`, which passes it to `Prompt.system(actor, language:)`. Only an explicit user request overrides it. Campus and category names are preserved; statistical labels and notes are explained in the response language. The locale does not detect the language of an arbitrary message.
+- **Controlled evaluation (4 questions x 4 combinations, whole responses read):** EN/EN/EN, EN/EN/ES-data, ES/ES/EN-data, ES/ES/ES-data: 16/16 entirely in the expected language, including `next` blocks (follow-up suggestions kept). Cost about $0.67. Details: `docs/assistant-eval-phase6.md`.
+- **Final checkpoint:** `1765d5a`. Baseline: 618 tests, 0 failures.
+- **Remaining quality limitations:** sample of 16 runs; one answer omitted a retrieved note; one discussed an unrelated in-progress week; one used wrong temporal terminology.
+
+### Post-hackathon backlog
+- Occasional omission of retrieved qualitative notes from the final answer.
+- Unnecessary discussion of unrelated reporting periods.
+- Occasional incorrect temporal terminology (e.g. "year-over-year" for week-to-week).
+- Automatic response-language detection, if needed.
+- Extended paid evaluation and a same-day old-prompt control.
