@@ -204,8 +204,9 @@ Behavior instructions to incorporate:
 | 0 | Completed 2026-11-26, committed in `9e103b9` | See "Phase 0 report" below. `mix test`: 479 tests, 0 failures, 10 excluded. `test/reportes_cm/metrics_baseline_test.exs`: 10 tests, 0 failures. | No functional changes. 13 findings, 8 of them pinned by tests. Phase 1A ready with the adjustments listed below. |
 | 1A | Completed 2026-11-26, committed in `9e103b9` | See "Phase 1A report" below. `mix test`: 485 tests, 0 failures, 10 excluded; `mix format --check-formatted` OK; `mix precommit` OK. | `weekly/3` keeps every configured category in `parts`; presentation consumers guarded. |
 | 1B | Completed 2026-11-26, committed as the Phase 1B checkpoint (`git log --grep 'phase 1B'`) | See "Phase 1B report" below. `mix test`: 514 tests, 0 failures, 10 excluded; format and `mix precommit` OK. | Nullable accessor, calendar series, coverage, like-for-like comparison, stale-campus markers, local-midnight windows. |
-| 2 | Completed 2026-11-26, uncommitted | See "Phase 2 report" below. `mix test`: 557 tests, 0 failures, 10 excluded; format, `ash.codegen --check` and `mix precommit` exit 0. | Seven tools; `value` rename; catalog; state+reason from one rule table. |
-| 3–6 | Pending | Not started | Confirm Phase 2 report |
+| 2 | Completed 2026-11-26, checkpoint commit `a092872` | See "Phase 2 report" below. `mix test`: 557 tests, 0 failures, 10 excluded; format, `ash.codegen --check` and `mix precommit` exit 0. | Seven tools; `value` rename; catalog; state+reason from one rule table. |
+| 3A | Completed 2026-11-26, uncommitted | See "Phase 3A report" below. `mix test`: 577 tests, 0 failures, 10 excluded; format, `ash.codegen --check` and `mix precommit` exit 0. | `network_overview` (eighth tool) reusing `Overview`. |
+| 3B–6 | Pending | Not started | Confirm Phase 3A report |
 
 ## Phase 0 report
 
@@ -462,6 +463,58 @@ Tool definitions: about 3.3 KB of descriptions (about 0.9k tokens per request, w
 ### Recommendation
 Phase 3 is ready. Run the paid eval before it, or at Phase 6 as planned, to compare against the 20/20 baseline.
 
+
+## Phase 3A report
+
+Phase 2 checkpoint: `a092872`. Baseline before 3A: 557 tests, 0 failures, 10 excluded.
+
+### Contract: `network_overview(week?)`
+Read-only; `week` is any date (its Monday is used), default the last complete week. A week after the current one is an `InvalidArgument` on `week` (never presented as missing data); the current week is allowed with `period.complete: false`.
+
+```
+period: {monday, sunday, complete}
+data_availability:                       # what was recorded
+  coverage: {recorded, active}
+  no_record:       {total, shown, campuses: [{name, health, reason, last_recorded_week, weeks_since_record, last_recorded_attendance}]}
+  limited_history: {total, shown, campuses: [{name, current, weeks, health, reason}]}
+attendance:                              # recorded attendance only
+  recorded_total   # null = nothing recorded, 0 = recorded zero
+  comparison       # Metrics.comparison/3 as is (like-for-like) or null
+  favorable: {total, shown, campuses: [{name, current, change: {diff, pct}, avg_diff_pct, health, reason}]}
+  attention: {total, shown, campuses: [same fields]}
+```
+No composite score. Follow-up suggestions are left to the model, which is told that `attention` and `no_record` are statistics and questions to ask, not verdicts.
+
+### Reused logic
+- `Overview.build/2` selects `favorable` (celebrate: strong positive change, biggest gain in people first, max 3) and `attention` (accompany: `deteriorating`/`watch` among campuses that recorded the week, furthest below their own average first, max 5) and `limited_history` (`few_data`: `no_history`/`incomplete`, by name, max 10). Criteria, ordering and limits are unchanged; the dashboard output is unchanged.
+- Additive `Overview` keys: `celebrate_total`, `accompany_total`, `few_data_campuses` (so a bounded list reports its full matching count).
+- Per-campus summaries, `comparison`, `health`/`reason` come from `Metrics.network/2` through the same `summary/2` as `network_status`. Nothing recomputes a statistic; thresholds untouched.
+- New in `Queries`: grouping/shape, `no_record` (most recently recorded first, never recorded last, max 10 shown with `total`), and the future-week check.
+- History: `Metrics.network/2` only classifies weeks up to the requested Monday; a test adds later collapsed records and asserts the overview of the earlier week is identical.
+
+### Payload (40 synthetic campuses: 8 growing, 10 declining, 5 new, 12 without a record, 5 stable)
+| Tool | Serialized JSON |
+|---|---|
+| `network_status` | 10,189 bytes |
+| `network_overview` | 3,889 bytes (bounded by group limits, not by network size) |
+
+### Tests
+`network_overview_test.exs` (19) covers: empty organization, one campus, explicit zero, 7 and 40 campuses with bounded groups and totals, no comparable cohort, historical-but-unrecorded and never-recorded campuses, new campuses, favorable/declining, historical week isolation, Monday selection, current week, future-week error, admin and scoped viewer (no leaked names/totals), no actor, no WhatsApp, serialized schema and registry callbacks. `overview_test.exs` +1 (totals of cut lists).
+
+| Command | Exit | Result |
+|---|---|---|
+| `mix test` | 0 | 577 tests, 0 failures, 10 excluded |
+| `mix test test/reportes_cm/assistant` | 0 | 130 tests, 0 failures, 1 excluded |
+| Overview + metrics baseline | 0 | 18 tests, 0 failures |
+| `mix format --check-formatted` | 0 | |
+| `mix ash.codegen --check` | 0 | |
+| `mix precommit` | 0 | 577 tests, 0 failures |
+
+### Remaining limitations
+- `favorable` only means "clear growth this week" (Overview's criterion); a steady `strong`/`improving` campus without a big weekly jump is not listed.
+- `attention` excludes campuses with no record that week even if historically `deteriorating`; they appear in `no_record` with their historical `health`.
+- Prompt unchanged: routing to `network_overview` relies on the tool description until the Phase 6 eval.
+- Paid evals not run.
 
 Closing format for each phase:
 - Implemented work and affected files.

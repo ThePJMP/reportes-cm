@@ -12,6 +12,12 @@ defmodule ReportesCm.Assistant do
       """
     )
 
+    tool(:network_overview, ReportesCm.Assistant.Insights, :network_overview,
+      description: """
+      Compact executive overview of the network for one week: use it FIRST for broad questions (how are the campuses doing, who needs attention, what to celebrate, what to prioritize); use `network_status` for full per-campus figures or a specific category. `data_availability` (what was recorded): `coverage`, `no_record` (campuses with no attendance record that week; each with its last recorded week/attendance, `health` is only its historical classification) and `limited_history` (too little or interrupted history to classify: neither good nor bad news). `attendance` (recorded attendance only): `recorded_total` (null = nothing recorded, 0 = recorded zero), like-for-like `comparison` (null = no campus recorded both weeks), `favorable` (clear growth in people) and `attention` (below their own average or declining). Every group has `total` (all matching campuses) and `shown`: when `shown` < `total` the list is a subset, say so. `period.complete` false = the week is still in progress. These are statistics, not pastoral or spiritual health: suggest follow-up questions, never verdicts, and never rank leaders. A future week is an error.
+      """
+    )
+
     tool(:campus_health, ReportesCm.Assistant.Insights, :campus_health,
       description: """
       Attendance classification of one campus for a week. `requested_week` vs `last_recorded_week`; `recorded_this_week` false means `current`/`change` are nil and `last_recorded_attendance` is older. `change` = vs previous recorded week; `reference_avg` = mean of up to 4 prior recorded weeks (`reference_from`..`reference_to`, `reference_weeks`), `avg_diff_pct` = current vs that mean; `trend` = {pct, label up/down/flat, weeks = sample} over up to 12 weeks (needs 6 recorded); `history_gap` = a gap over 10 days in the reference weeks. `health`: no_data (no attendance ever), no_history (not enough history), incomplete (gap in history), deteriorating, recovering, watch, strong, improving, stable; `reason` is the rule that produced it. These describe recorded attendance only, not pastoral or spiritual health.
@@ -65,6 +71,7 @@ defmodule ReportesCm.Assistant do
 
       define :recent_reports, action: :recent_reports, args: [:campus, :limit]
       define :categories, action: :categories
+      define :network_overview, action: :network_overview, args: [{:optional, :week}]
       define :declining_campuses, action: :declining_campuses, args: [{:optional, :week}]
       define :missing_reports, action: :missing_reports, args: [{:optional, :week}]
     end

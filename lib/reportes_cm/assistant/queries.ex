@@ -5,7 +5,7 @@ defmodule ReportesCm.Assistant.Queries do
   """
   require Ash.Query
 
-  alias ReportesCm.{Metrics, Reports.CmRecord}
+  alias ReportesCm.{Metrics, Overview, Reports.CmRecord}
   alias ReportesCm.Assistant.Scope
   alias ReportesCm.Reports.{CmNote, Learning, Report}
   alias ReportesCm.Setup.{Campus, Category, Leader, Organization}
@@ -43,6 +43,109 @@ defmodule ReportesCm.Assistant.Queries do
        }
        |> put_category(ctx, cat, key)}
     end
+  end
+
+  @max_no_record 10
+
+  @doc """
+  Executive overview of the week of `week` (default: last complete; a future week is an error).
+  It reuses `Overview.build/2` (its criteria and limits for `favorable` = celebrate and
+  `attention` = accompany) over the same per-campus summaries as `network_status/3`; nothing here
+  recomputes a statistic. Only records up to the requested week reach the classification.
+  Every group reports `total` (all matching campuses) and `shown`: a bounded list is a subset.
+  """
+  def network_overview(actor, week) do
+    ctx = context(actor, week)
+
+    with {:ok, in_progress?} <- not_future(ctx) do
+      net = Metrics.network(ctx.weeks, ctx.monday)
+      absent = for {id, _} <- ctx.names, id not in net.captured, do: id
+      ov = Overview.build(status(ctx, net), Enum.map(absent, &ctx.names[&1]))
+
+      {:ok,
+       %{
+         period: %{
+           monday: ctx.monday,
+           sunday: Date.add(ctx.monday, 6),
+           complete: not in_progress?
+         },
+         data_availability: %{
+           coverage: %{recorded: length(net.captured), active: map_size(ctx.names)},
+           no_record: no_record(ctx, net, absent),
+           limited_history:
+             group(
+               ov.few_data,
+               ov.few_data_campuses,
+               &pick(&1, [:name, :current, :weeks, :health, :reason])
+             )
+         },
+         attendance: %{
+           recorded_total: period(ctx, ctx.monday, :asistencia).total,
+           comparison: net.comparison,
+           favorable: group(ov.celebrate_total, ov.celebrate, &finding/1),
+           attention: group(ov.accompany_total, ov.accompany, &finding/1)
+         }
+       }}
+    end
+  end
+
+  defp group(total, list, fun) do
+    %{total: total, shown: length(list), campuses: Enum.map(list, fun)}
+  end
+
+  defp pick(summary, keys), do: Map.take(summary, keys)
+
+  defp finding(s) do
+    s
+    |> pick([:name, :current, :avg_diff_pct, :health, :reason])
+    |> Map.put(:change, s.change && Map.take(s.change, [:diff, :pct]))
+  end
+
+  # Campuses with no attendance record in the week: most recently recorded first, never-recorded last.
+  defp no_record(ctx, net, absent) do
+    entries =
+      for id <- absent do
+        case net.campuses[id] do
+          nil -> %{name: ctx.names[id], health: :no_data, reason: :no_attendance_record}
+          m -> summary(ctx.names[id], m)
+        end
+      end
+      |> Enum.sort_by(&{&1[:weeks_since_record] || 1_000_000, &1.name})
+
+    shown = Enum.take(entries, @max_no_record)
+
+    group(length(entries), shown, fn s ->
+      s
+      |> pick([:name, :health, :reason, :weeks_since_record, :last_recorded_attendance])
+      |> Map.put(:last_recorded_week, s[:monday])
+    end)
+  end
+
+  # `{:ok, in_progress?}`: the current week is allowed (and flagged), a later one is not.
+  defp not_future(ctx) do
+    tz = if ctx.org, do: ctx.org.timezone, else: "Etc/UTC"
+    current = Metrics.monday(DateTime.utc_now(), tz)
+
+    case Date.compare(ctx.monday, current) do
+      :gt ->
+        {:error,
+         invalid(
+           :week,
+           "The requested week is in the future; the current week starts on #{current}. Use a date up to then."
+         )}
+
+      order ->
+        {:ok, order == :eq}
+    end
+  end
+
+  defp status(ctx, net) do
+    %{
+      monday: ctx.monday,
+      totals: %{asistencia: period(ctx, ctx.monday, :asistencia).total},
+      comparison: net.comparison,
+      campuses: for({id, m} <- net.campuses, do: summary(ctx.names[id], m))
+    }
   end
 
   @doc "Last 12 weeks of network attendance over a fixed set of campuses (see `Metrics.network_trend/3`)."

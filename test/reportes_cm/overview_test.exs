@@ -68,4 +68,19 @@ defmodule ReportesCm.OverviewTest do
     campuses = [campus("n", 5, nil, :no_history), campus("i", 5, nil, :incomplete)]
     assert %{few_data: 2, accompany: [], celebrate: []} = Overview.build(net(campuses), [])
   end
+
+  test "cut lists keep the size of what matched, and few_data names are bounded and sorted" do
+    ups = for n <- 1..5, do: campus("u#{n}", 100, n + 3, :strong)
+    downs = for n <- 1..8, do: campus("d#{n}", 10, -1, :watch, %{avg_diff_pct: -1.0 * n})
+    few = for n <- 12..1//-1, do: campus("f#{n}", 5, nil, :no_history)
+
+    ov = Overview.build(net(ups ++ downs ++ few), [])
+    assert {length(ov.celebrate), ov.celebrate_total} == {3, 5}
+    assert {length(ov.accompany), ov.accompany_total} == {5, 8}
+    assert ov.few_data == 12
+    assert length(ov.few_data_campuses) == 10
+
+    assert Enum.map(ov.few_data_campuses, & &1.name) ==
+             Enum.sort(Enum.map(ov.few_data_campuses, & &1.name))
+  end
 end

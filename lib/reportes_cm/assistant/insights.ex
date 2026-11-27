@@ -81,6 +81,16 @@ defmodule ReportesCm.Assistant.Insights do
       end
     end
 
+    action :network_overview, :map do
+      argument :week, :date,
+        description:
+          "Any date in the week to report; default: last complete week. Not in the future."
+
+      run fn input, ctx ->
+        call(ctx.actor, &Queries.network_overview(&1, input.arguments[:week]))
+      end
+    end
+
     action :categories, :map do
       run fn _input, ctx -> call(ctx.actor, &Queries.categories/1) end
     end
