@@ -20,7 +20,7 @@ defmodule ReportesCm.Demo.Mode do
   alias ReportesCm.Setup.Campus
 
   # Events the workspace pages may handle: filters and map only, no writes.
-  @allowed_events ~w(filter status no_report map ask new_conversation cancel trend_view trend_pick)
+  @allowed_events ~w(filter mode no_report map ask new_conversation cancel trend_view trend_pick)
 
   def enabled?, do: Application.get_env(:reportes_cm, :demo_mode, false) == true
 

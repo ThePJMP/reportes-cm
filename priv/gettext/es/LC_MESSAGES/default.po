@@ -1831,3 +1831,24 @@ msgstr "¿Cómo ha cambiado la asistencia en las últimas 12 semanas?"
 #, elixir-autogen, elixir-format
 msgid "What progress can we celebrate?"
 msgstr "¿Qué avances podemos celebrar?"
+
+msgid "All statuses"
+msgstr "Todos los estados"
+
+msgid "Map mode"
+msgstr "Modo del mapa"
+
+msgid "Heatmap"
+msgstr "Mapa de calor"
+
+msgid "Low"
+msgstr "Bajo"
+
+msgid "High"
+msgstr "Alto"
+
+msgid "Recorded value, not health"
+msgstr "Valor registrado, no salud"
+
+msgid "%{n} of %{total} campuses have a location."
+msgstr "%{n} de %{total} campus tienen ubicación."

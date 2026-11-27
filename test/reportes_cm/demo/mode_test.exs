@@ -83,7 +83,7 @@ defmodule ReportesCm.Demo.ModeTest do
       {:ok, view, _} = live(recycle(conn), "/admin/campuses")
 
       assert has_element?(view, "#campus-row-#{c.id}")
-      assert has_element?(view, "#status-filter")
+      assert has_element?(view, "#status-select")
       refute has_element?(view, "#campus-menu-#{c.id}")
       refute has_element?(view, "#new-campus")
       assert has_element?(view, "#campus-filter")

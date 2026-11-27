@@ -1831,3 +1831,24 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "What progress can we celebrate?"
 msgstr ""
+
+msgid "All statuses"
+msgstr ""
+
+msgid "Map mode"
+msgstr ""
+
+msgid "Heatmap"
+msgstr ""
+
+msgid "Low"
+msgstr ""
+
+msgid "High"
+msgstr ""
+
+msgid "Recorded value, not health"
+msgstr ""
+
+msgid "%{n} of %{total} campuses have a location."
+msgstr ""

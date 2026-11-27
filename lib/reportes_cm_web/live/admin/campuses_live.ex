@@ -59,6 +59,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
          q: "",
          filter: "active",
          status: "all",
+         mode: "markers",
          week: nil,
          metric: :asistencia,
          metric_options: []
@@ -134,15 +135,17 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
   def handle_event("filter", params, socket) do
     {:noreply,
      socket
-     |> assign(q: params["q"] || "", filter: params["filter"] || "active")
+     |> assign(
+       q: params["q"] || "",
+       filter: params["filter"] || "active",
+       status: valid_status(params["status"])
+     )
      |> refilter()
      |> push_markers()}
   end
 
-  def handle_event("status", %{"status" => s}, socket) do
-    s = if s in Enum.map(@groups, &elem(&1, 0)), do: s, else: "all"
-    {:noreply, socket |> assign(status: s) |> refilter() |> push_markers()}
-  end
+  def handle_event("mode", %{"mode" => m}, socket) when m in ~w(markers heatmap),
+    do: {:noreply, socket |> assign(mode: m) |> push_markers()}
 
   def handle_event("no_report", _, socket),
     do:
@@ -188,6 +191,9 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
          )}
     end
   end
+
+  defp valid_status(s),
+    do: if(s in Enum.map(@groups, &elem(&1, 0)), do: s, else: "all")
 
   defp parse_day(day) do
     case Integer.parse(day || "") do
@@ -351,13 +357,20 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
       value: st.value,
       color: st.color,
       state: st.state,
+      # Heatmap intensity: recorded value relative to the largest shown. nil (no record) is
+      # left out of the heatmap; an explicit 0 stays 0.
+      weight: st.value && if(top > 0, do: st.value / top, else: 0),
       radius:
         if(st.value && st.value > 0 && top > 0, do: 5 + 11 * :math.sqrt(st.value / top), else: 7)
     }
   end
 
   defp push_markers(socket),
-    do: push_event(socket, "markers", %{markers: socket.assigns.markers})
+    do:
+      push_event(socket, "markers", %{
+        markers: socket.assigns.markers,
+        mode: socket.assigns.mode
+      })
 
   defp translate_state({color, label}), do: {color, Gettext.gettext(ReportesCmWeb.Gettext, label)}
 
@@ -420,6 +433,9 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
       |> Enum.map(&translate_state/1)
       |> Enum.uniq()
       |> Enum.sort_by(&elem(&1, 1))
+
+  defp metric_label(options, metric),
+    do: Enum.find_value(options, "Total", fn {label, key} -> key == metric && label end)
 
   defp time_label(nil), do: gettext("No schedule")
 
@@ -521,14 +537,9 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
       </p>
 
       <section :if={@rows != []} id="campus-explore" class="space-y-4">
-        <div class="space-y-3 rounded-xl border border-base-300 bg-base-100 p-3">
-          <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <form
-              id="campus-filter"
-              phx-change="filter"
-              phx-submit="filter"
-              class="flex min-w-0 flex-wrap items-center gap-2 sm:flex-1"
-            >
+        <div class="space-y-2">
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]">
+            <form id="campus-filter" phx-change="filter" phx-submit="filter" class="contents">
               <input
                 type="search"
                 name="q"
@@ -536,9 +547,9 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
                 placeholder={gettext("Search campuses…")}
                 phx-debounce="300"
                 aria-label={gettext("Search campuses")}
-                class="input input-sm w-full sm:w-auto sm:min-w-40 sm:flex-1"
+                class="input input-sm col-span-2 w-full sm:col-span-4 lg:col-span-1"
               />
-              <select name="filter" aria-label={gettext("Show")} class="select select-sm w-auto">
+              <select name="filter" aria-label={gettext("Show")} class="select select-sm w-full">
                 <option value="active" selected={@filter == "active"}>{gettext("Active")}</option>
                 <option value="inactive" selected={@filter == "inactive"}>
                   {gettext("Inactive")}
@@ -551,18 +562,27 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
                   {gettext("No leader")}
                 </option>
               </select>
+              <select
+                id="status-select"
+                name="status"
+                aria-label={gettext("Status")}
+                class="select select-sm w-full"
+              >
+                <option value="all" selected={@status == "all"}>
+                  {gettext("All statuses")} ({length(base_rows(@rows, @q, @filter))})
+                </option>
+                <option :for={{k, label, n} <- @groups} value={k} selected={@status == k}>
+                  {label} ({n})
+                </option>
+              </select>
             </form>
-            <form id="map-controls" phx-change="map" class="flex flex-wrap items-center gap-2">
-              <select name="week" aria-label={gettext("Week")} class="select select-sm w-auto">
+            <form id="map-controls" phx-change="map" class="contents">
+              <select name="week" aria-label={gettext("Week")} class="select select-sm w-full">
                 <option :for={m <- @mondays} value={Date.to_iso8601(m)} selected={m == @week}>
                   {gettext("Week of %{date}", date: week_label(m))}
                 </option>
               </select>
-              <select
-                name="metric"
-                aria-label={gettext("Category")}
-                class="select select-sm w-auto"
-              >
+              <select name="metric" aria-label={gettext("Category")} class="select select-sm w-full">
                 <option
                   :for={{label, key} <- @metric_options}
                   value={key}
@@ -572,29 +592,6 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
                 </option>
               </select>
             </form>
-          </div>
-
-          <div
-            id="status-filter"
-            role="group"
-            aria-label={gettext("Status")}
-            class="flex flex-wrap gap-1.5"
-          >
-            <.status_chip
-              id="status-all"
-              value="all"
-              label={gettext("All")}
-              count={length(base_rows(@rows, @q, @filter))}
-              active={@status == "all"}
-            />
-            <.status_chip
-              :for={{k, label, n} <- @groups}
-              id={"status-#{k}"}
-              value={k}
-              label={label}
-              count={n}
-              active={@status == k}
-            />
           </div>
           <button
             :if={@unreported > 0}
@@ -608,27 +605,83 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
         </div>
 
         <div :if={@markers != []} id="campus-map-wrap" class="space-y-2">
-          <%!-- phx-update="ignore": Leaflet manages its own DOM; changes arrive via push_event --%>
-          <div
-            id="campus-map"
-            phx-hook="CampusMap"
-            phx-update="ignore"
-            data-markers={Jason.encode!(@markers)}
-            class="h-72 w-full overflow-hidden rounded-xl border border-base-300 sm:h-96"
-          >
+          <div class="flex items-center justify-between gap-2">
+            <div
+              id="map-mode"
+              role="group"
+              aria-label={gettext("Map mode")}
+              class="join"
+            >
+              <button
+                :for={
+                  {m, label} <- [{"markers", gettext("Campuses")}, {"heatmap", gettext("Heatmap")}]
+                }
+                id={"mode-#{m}"}
+                type="button"
+                phx-click="mode"
+                phx-value-mode={m}
+                aria-pressed={to_string(@mode == m)}
+                class={["btn btn-sm join-item", @mode == m && "btn-primary"]}
+              >
+                {label}
+              </button>
+            </div>
+            <p class="text-xs text-base-content/70">
+              {gettext("%{n} of %{total} campuses have a location.",
+                n: length(@markers),
+                total: length(@shown)
+              )}
+            </p>
           </div>
-          <ul id="map-legend" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-base-content/70">
-            <li :for={{color, label} <- legend()} class="flex items-center gap-1">
-              <span class="inline-block size-3 rounded-full" style={"background:#{color}"}></span>
-              {label}
-            </li>
-          </ul>
-          <p class="text-xs text-base-content/70">
-            {gettext("%{n} of %{total} campuses have a location. Size is the week's value.",
-              n: length(@markers),
-              total: length(@shown)
-            )}
-          </p>
+          <div class="relative">
+            <%!-- phx-update="ignore": Leaflet manages its own DOM; changes arrive via push_event --%>
+            <div
+              id="campus-map"
+              phx-hook="CampusMap"
+              phx-update="ignore"
+              data-markers={Jason.encode!(@markers)}
+              data-mode={@mode}
+              class="h-72 w-full overflow-hidden rounded-xl border border-base-300 sm:h-96"
+            >
+            </div>
+            <%!-- Bottom-left: clear of the zoom control (top-left) and the attribution (bottom-right) --%>
+            <details
+              id="map-legend"
+              open
+              class="absolute bottom-3 left-3 z-[500] max-w-[60%] rounded-lg bg-white text-xs text-neutral-800 shadow-md"
+            >
+              <summary class="cursor-pointer select-none list-none px-2.5 py-1.5 font-medium">
+                <%= if @mode == "heatmap" do %>
+                  {metric_label(@metric_options, @metric)}
+                <% else %>
+                  {gettext("Status")}
+                <% end %>
+              </summary>
+              <%= if @mode == "heatmap" do %>
+                <div class="space-y-1 px-2.5 pb-2">
+                  <div
+                    class="h-2 w-28 rounded-full"
+                    style="background:linear-gradient(to right,#2c7bb6,#abd9e9,#ffffbf,#fdae61,#d7191c)"
+                  >
+                  </div>
+                  <div class="flex justify-between text-[11px] text-neutral-600">
+                    <span>{gettext("Low")}</span><span>{gettext("High")}</span>
+                  </div>
+                  <p class="text-[11px] text-neutral-600">{gettext("Recorded value, not health")}</p>
+                </div>
+              <% else %>
+                <ul class="space-y-1 px-2.5 pb-2">
+                  <li :for={{color, label} <- legend()} class="flex items-center gap-1.5">
+                    <span
+                      class="inline-block size-2.5 shrink-0 rounded-full"
+                      style={"background:#{color}"}
+                    ></span>
+                    {label}
+                  </li>
+                </ul>
+              <% end %>
+            </details>
+          </div>
         </div>
 
         <p :if={@markers == []} id="map-empty" class="rounded-lg bg-base-200 p-3 text-sm">
@@ -795,32 +848,4 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
   end
 
   defp base_rows(rows, q, filter), do: visible(rows, q, filter, "all")
-
-  attr :id, :string, required: true
-  attr :value, :string, required: true
-  attr :label, :string, required: true
-  attr :count, :integer, required: true
-  attr :active, :boolean, default: false
-
-  defp status_chip(assigns) do
-    ~H"""
-    <button
-      id={@id}
-      type="button"
-      phx-click="status"
-      phx-value-status={@value}
-      aria-pressed={to_string(@active)}
-      class={[
-        "shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-primary",
-        if(@active,
-          do: "border-primary bg-primary text-white",
-          else:
-            "border-base-300 bg-base-100 text-base-content/80 hover:border-primary hover:text-primary"
-        )
-      ]}
-    >
-      {@label} <span class="tabular-nums opacity-80">{@count}</span>
-    </button>
-    """
-  end
 end
