@@ -1,7 +1,7 @@
 defmodule ReportesCm.ReleaseTest do
   use ReportesCm.DataCase, async: false
 
-  alias ReportesCm.Release
+  alias ReportesCm.{Release, Repo}
   alias ReportesCm.Setup.{Campus, Organization}
 
   defp demo_on do
@@ -29,5 +29,30 @@ defmodule ReportesCm.ReleaseTest do
     demo_on()
     ReportesCm.SetupFixtures.organization!()
     assert_raise RuntimeError, ~r/not a demo database/, &Release.seed_demo/0
+  end
+
+  test "refuses a real-looking organization even without integration credentials" do
+    demo_on()
+
+    ReportesCm.Setup.create_organization!(
+      %{name: "Iglesia Real", timezone: "America/New_York", language: "en", currency: "USD"},
+      authorize?: false
+    )
+
+    assert_raise RuntimeError, ~r/not a demo database/, &Release.seed_demo/0
+    assert Ash.read!(Campus, authorize?: false) == []
+  end
+
+  test "repeating it duplicates no reports or campuses" do
+    demo_on()
+    Release.seed_demo()
+
+    count = fn ->
+      {length(Ash.read!(Campus, authorize?: false)), Repo.aggregate("reports", :count)}
+    end
+
+    before = count.()
+    Release.seed_demo()
+    assert count.() == before
   end
 end

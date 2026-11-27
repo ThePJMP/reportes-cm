@@ -1,6 +1,7 @@
 name: Docker image
 
-# Pull requests only build (to prove the image builds); main and v* tags publish to GHCR.
+# Pull requests and manual runs build and test only. main publishes `latest` + the full commit SHA
+# to GHCR, and v* tags publish their version. linux/amd64 only (the VPS target).
 on:
   pull_request:
     paths:
@@ -17,6 +18,7 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+  workflow_dispatch:
 
 concurrency:
   group: docker-${{ github.ref }}
@@ -24,19 +26,26 @@ concurrency:
 
 permissions:
   contents: read
-  packages: write
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
+  # Same suite as CI (format, warnings, audit, tests); nothing is published unless it passes.
+  test:
+    uses: ./.github/workflows/ci.yml
+
   image:
+    needs: test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.event_name != 'workflow_dispatch'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -46,14 +55,15 @@ jobs:
         with:
           images: ${{ env.IMAGE }}
           tags: |
-            type=ref,event=branch
-            type=ref,event=pr
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=long,prefix=
             type=semver,pattern={{version}}
-            type=sha
+            type=ref,event=pr
       - uses: docker/build-push-action@v6
         with:
           context: .
-          push: ${{ github.event_name != 'pull_request' }}
+          platforms: linux/amd64
+          push: ${{ github.event_name == 'push' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha

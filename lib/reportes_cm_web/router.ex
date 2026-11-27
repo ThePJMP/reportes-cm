@@ -91,6 +91,11 @@ defmodule ReportesCmWeb.Router do
     )
   end
 
+  # No pipeline: no session, no visitor, no auth. For load balancer / container health checks.
+  scope "/", ReportesCmWeb do
+    get "/health", PageController, :health
+  end
+
   scope "/webhooks", ReportesCmWeb do
     pipe_through :api
 

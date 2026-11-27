@@ -35,8 +35,10 @@ The Campuses map uses CARTO Positron (Dark Matter in dark mode), which requires 
 ## Container image (Docker / GHCR)
 
 The `Dockerfile` builds a Mix release (Debian bookworm, runs as `nobody`). `.github/workflows/docker.yml`
-builds it on pull requests and publishes `ghcr.io/<owner>/<repo>` (lowercase) from `main` (tag `main`, `sha-*`)
-and from `v*` tags. The image is the same for the demo; only the environment differs.
+runs the CI suite first (`needs`), builds `linux/amd64` on pull requests and manual runs (`workflow_dispatch`, nothing
+published), and publishes `ghcr.io/<owner>/<repo>` (lowercase) from `main` as `latest` and the full commit SHA, and
+from `v*` tags as the version. Only the publishing job has `packages: write`. The image is the same for the demo;
+only the environment differs.
 
 - The server listens on port 4000 (override with `PORT`). Terminate TLS in front of it and send
   `X-Forwarded-Proto: https` (production redirects plain HTTP).
@@ -51,10 +53,45 @@ and from `v*` tags. The image is the same for the demo; only the environment dif
 2. Run migrations: `docker run --rm --env-file demo.env <image> /app/bin/migrate`.
 3. Load the synthetic data: `docker run --rm --env-file demo.env <image> /app/bin/seed_demo`.
    It creates the "Demo Church" organization (English, USD) if none exists, loads 40 New York small groups,
-   14 weeks of history and leader notes, and is safe to repeat. It refuses to run without `DEMO_MODE=true`
-   or on an organization that has Church Metrics/WAHA settings. No setup wizard is needed.
+   14 weeks of history and leader reports, and is safe to repeat (no duplicates). It refuses to run without
+   `DEMO_MODE=true`, with more than one organization, or on any existing organization that is not recognizably the
+   synthetic one (named "Demo Church", no Church Metrics/WAHA settings, only "SG NNN" campuses): missing
+   credentials alone never qualify a database. No setup wizard is needed.
 4. Start the server (default command) and share `https://<PHX_HOST>/demo`.
-5. Health check: `GET /sign-in` (does not create visitors; `/demo` creates one per call).
+5. Health check: `GET /health` returns 200 `ok` (503 if the database does not answer). It needs no login, creates no
+   session or visitor, and is exempt from the HTTPS redirect. (`/sign-in` is not suitable: it redirects to the setup
+   wizard on an empty database; `/demo` creates a visitor per call.)
+
+## EasyPanel
+
+1. **Project > + Service > App**, name it (for example `cm-aide-demo`).
+2. **Source > Docker image**: `ghcr.io/<owner>/<repo>:latest` (lowercase). If the package is private, add registry
+   credentials (GitHub user + a token with `read:packages`). Prefer pinning the full-SHA tag to redeploy a known build.
+3. **Database**: add a Postgres service (**+ Service > Postgres**), dedicated to the demo. Use its internal connection
+   string as `DATABASE_URL` (`ecto://USER:PASS@<postgres-service>:5432/<db>`).
+4. **Environment** (never commit these values):
+   ```
+   DEMO_MODE=true
+   DATABASE_URL=ecto://...
+   SECRET_KEY_BASE=<mix phx.gen.secret>
+   TOKEN_SIGNING_SECRET=<mix phx.gen.secret>
+   VAULT_KEY=<openssl rand -base64 32>
+   PHX_HOST=<demo domain>
+   ANTHROPIC_API_KEY=<spend-capped key>
+   CARTO_BASEMAP_API_KEY=<optional, restricted to the domain>
+   ```
+   `PORT` is not needed (default 4000).
+5. **Domains**: add the demo domain, proxy port **4000**, HTTPS on (Let's Encrypt). EasyPanel's proxy sends
+   `X-Forwarded-Proto`, which the app needs to avoid redirect loops.
+6. **Deploy**, then open the service **Console** and run, in order (each is idempotent):
+   ```
+   /app/bin/migrate
+   /app/bin/seed_demo
+   ```
+   Migrations must finish before the first visitor; run `seed_demo` once after them.
+7. **Health check** (service settings): HTTP `GET /health`, port 4000, expect 200.
+8. Verify: `https://<PHX_HOST>/health` is `ok`; `https://<PHX_HOST>/demo` lands on `/admin` with 40 campuses.
+   Redeploy by changing the tag (or pressing Deploy on `latest`); migrations then need `/app/bin/migrate` again.
 
 ## First deploy (from source, without containers)
 

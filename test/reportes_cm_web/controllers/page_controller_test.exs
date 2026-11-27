@@ -10,4 +10,10 @@ defmodule ReportesCmWeb.PageControllerTest do
     ReportesCm.Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
     assert redirected_to(get(conn, ~p"/")) == "/admin"
   end
+
+  test "GET /health is public and creates no session", %{conn: conn} do
+    conn = get(conn, "/health")
+    assert response(conn, 200) == "ok"
+    assert get_resp_header(conn, "set-cookie") == []
+  end
 end
