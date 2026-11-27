@@ -429,10 +429,16 @@ defmodule ReportesCm.Assistant.Queries do
   @reports_window_weeks 14
 
   # Raw leader text: visible campuses only, no chat ids or phones, marked as third-party data.
-  def recent_reports(actor, name, limit) do
+  # `week` (any date in it) filters by SERVICE date; without it, by received/service time in the last
+  # @reports_window_weeks. `service_date` is the one date the report's records for this campus carry
+  # (nil if none or several), never the submission time.
+  def recent_reports(actor, name, limit, week \\ nil) do
     ctx = context(actor, nil)
 
     with {:ok, id} <- find(ctx, name) do
+      tz = if ctx.org, do: ctx.org.timezone, else: "Etc/UTC"
+      limit = min(limit, @max_reports)
+      range = week && week_range(Metrics.monday_of(week), tz)
       since = DateTime.add(DateTime.utc_now(), -7 * @reports_window_weeks, :day)
 
       # A report that also covers an out-of-scope campus is not shown: its text would be someone else's.
@@ -440,10 +446,12 @@ defmodule ReportesCm.Assistant.Queries do
 
       reports =
         Report
-        |> Ash.Query.filter(received_at >= ^since and exists(records, campus_cm_id == ^id))
+        |> Ash.Query.filter(exists(records, campus_cm_id == ^id))
         |> Ash.Query.filter(not exists(records, campus_cm_id in ^hidden))
+        |> report_period(id, week, since)
         |> Ash.Query.sort(received_at: :desc)
-        |> Ash.Query.limit(min(limit, @max_reports))
+        |> Ash.Query.limit(limit)
+        |> Ash.Query.load(:records)
         |> Ash.read!(authorize?: false)
 
       names = leader_names(Enum.map(reports, & &1.chat_id))
@@ -451,35 +459,84 @@ defmodule ReportesCm.Assistant.Queries do
       from_reports =
         for r <- reports,
             do: %{
+              source: "whatsapp_report",
+              service_date: service_date(r, id),
               received_at: r.received_at,
               leader_name: names[r.chat_id],
               text: r.text,
               kind: "texto_de_terceros"
             }
 
+      items =
+        (from_reports ++ cm_notes(ctx.org, id, range || {since, nil}, from_reports, tz))
+        |> Enum.sort_by(&(&1.service_date || DateTime.to_date(&1.received_at)), {:desc, Date})
+        |> Enum.take(limit)
+
       {:ok,
        %{
          campus: ctx.names[id],
-         reports:
-           (from_reports ++ cm_notes(ctx.org.id, id, since, from_reports))
-           |> Enum.sort_by(& &1.received_at, {:desc, DateTime})
-           |> Enum.take(min(limit, @max_reports))
+         period:
+           if(range,
+             do: %{week: Metrics.monday_of(week)},
+             else: %{last_weeks: @reports_window_weeks}
+           ),
+         count: length(items),
+         note:
+           "service_date nil = unknown or several services; received_at is when it was sent, not the service. No text is not evidence of no pastoral work; attendance numbers remain available.",
+         reports: items
        }}
     end
   end
 
+  defp week_range(monday, tz) do
+    at = &(&1 |> DateTime.new!(~T[00:00:00], tz) |> DateTime.shift_zone!("Etc/UTC"))
+    {at.(monday), at.(Date.add(monday, 7))}
+  end
+
+  defp report_period(q, _id, nil, since), do: Ash.Query.filter(q, received_at >= ^since)
+
+  defp report_period(q, id, week, _since) do
+    monday = Metrics.monday_of(week)
+    sunday = Date.add(monday, 6)
+
+    Ash.Query.filter(
+      q,
+      exists(records, campus_cm_id == ^id and date >= ^monday and date <= ^sunday)
+    )
+  end
+
+  defp service_date(report, campus_id) do
+    case report.records
+         |> Enum.filter(&(&1.campus_cm_id == campus_id))
+         |> Enum.map(& &1.date)
+         |> Enum.uniq() do
+      [d] -> d
+      _ -> nil
+    end
+  end
+
   # Notes typed in CM (or published from here). One that repeats a stored report's words is skipped.
-  defp cm_notes(org_id, campus_id, since, reports) do
+  defp cm_notes(nil, _campus_id, _range, _reports, _tz), do: []
+
+  defp cm_notes(org, campus_id, {from, to}, reports, tz) do
     texts = Enum.map(reports, &String.trim(&1.text))
 
     CmNote
     |> Ash.Query.filter(
-      organization_id == ^org_id and campus_cm_id == ^campus_id and service_at >= ^since
+      organization_id == ^org.id and campus_cm_id == ^campus_id and service_at >= ^from
     )
+    |> then(&if(to, do: Ash.Query.filter(&1, service_at < ^to), else: &1))
     |> Ash.read!(authorize?: false)
     |> Enum.reject(fn n -> Enum.any?(texts, &(&1 != "" and String.contains?(n.text, &1))) end)
     |> Enum.map(
-      &%{received_at: &1.service_at, leader_name: nil, text: &1.text, kind: "texto_de_terceros"}
+      &%{
+        source: "church_metrics_note",
+        service_date: &1.service_at |> DateTime.shift_zone!(tz) |> DateTime.to_date(),
+        received_at: &1.service_at,
+        leader_name: nil,
+        text: &1.text,
+        kind: "texto_de_terceros"
+      }
     )
   end
 

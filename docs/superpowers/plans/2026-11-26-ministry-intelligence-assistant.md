@@ -672,3 +672,15 @@ Closing format for each phase:
 Reusable prompt to continue:
 
 > Read the updated roadmap at docs/superpowers/plans/2026-11-26-ministry-intelligence-assistant.md and the repository instructions. Execute exclusively phase [ID] of the plan. Verify its dependencies and acceptance criteria, implement the minimal change, test for regressions and update the progress log. If an important change outside the scope appears, document it and request a decision; do not implement it on your own initiative. Deliver verifiable evidence and stop when this phase is complete. Do not start the next one or deploy.
+
+## Phase 4 report (accelerated)
+
+Scope: `recent_reports` only. No migration, dependency, new tool, agent or paid eval; still nine tools. Phase 3C and the intermediate eval remain deferred to after Phase 5.
+
+- Optional `week` argument (any date in the service week). It filters WhatsApp reports by their records' service `date` for that campus, and CM notes by `service_at` in the org timezone. Without it, the 14-week window is unchanged. `limit` stays 1..20.
+- Each item: `source` (`whatsapp_report` | `church_metrics_note`), `service_date`, `received_at`, `leader_name`, `text`, `kind`. `service_date` is the single date the report's records for that campus carry; nil if there are none or several. For notes it is `service_at` in the org zone. `received_at` is submission time only, so a late report stays attached to its own service.
+- Result adds `period`, `count` and a `note`: no text is not evidence of no pastoral work. An org with no WhatsApp reports or notes returns `reports: []`.
+- Unchanged: hidden-campus exclusion (reports that also cover a hidden campus, and out-of-scope campuses, stay invisible), no phones or chat ids, third-party marking, dedup of notes that repeat a report's words.
+- Week-filtered calls use the code-interface params map (`recent_reports(campus, limit, %{week: d}, actor: a)`). A positional optional `week` was rejected because it swallows the trailing opts keyword list.
+- Tests: 3 new in `insights_reports_test.exs` (late report vs week filter, ambiguous multi-date, empty). Existing key-set assertion updated. `mix precommit`: 614 tests, 0 failures, 10 excluded.
+- Deferred: multi-campus notes in one call (single campus + period is bounded and covers the criteria; revisit if Phase 5/6 shows a need). `service_date` for reports falls back to nil rather than guessing from the text. The WhatsApp week filter is by calendar `date`, not timezone-shifted (dates are already local).

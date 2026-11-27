@@ -57,9 +57,12 @@ defmodule ReportesCm.Assistant.Insights do
         constraints: [min: 1, max: 20],
         description: "Number of texts, 1 to 20 (default 10)."
 
+      argument :week, :date,
+        description: "Any date in the SERVICE week to read; default: last 14 weeks."
+
       run fn input, ctx ->
         a = input.arguments
-        call(ctx.actor, &Queries.recent_reports(&1, a.campus, a[:limit] || 10))
+        call(ctx.actor, &Queries.recent_reports(&1, a.campus, a[:limit] || 10, a[:week]))
       end
     end
 

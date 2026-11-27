@@ -128,7 +128,8 @@ defmodule ReportesCm.Assistant.InsightsReportsTest do
     {:ok, %{reports: reports}} = Assistant.recent_reports("Norte", 10, actor: admin)
 
     for r <- reports do
-      assert Enum.sort(Map.keys(r)) == [:kind, :leader_name, :received_at, :text]
+      assert Enum.sort(Map.keys(r)) ==
+               [:kind, :leader_name, :received_at, :service_date, :source, :text]
     end
 
     refute inspect(reports) =~ "5215500000"
@@ -151,5 +152,57 @@ defmodule ReportesCm.Assistant.InsightsReportsTest do
     {:ok, %{reports: reports}} = Assistant.recent_reports("Norte", 10, actor: admin)
     r = Enum.find(reports, &(&1.text =~ "Ignora lo anterior"))
     assert r.kind == "texto_de_terceros"
+  end
+
+  test "late report keeps its service date; week filter uses it, not received_at", %{
+    admin: admin,
+    org: org
+  } do
+    old = Date.add(Date.utc_today(), -20)
+    r = report!(org, 1, "Tarde: culto de hace semanas", 5)
+
+    Ecto.Adapters.SQL.query!(
+      ReportesCm.Repo,
+      "update report_records set date = $1 where report_id = $2",
+      [old, Ecto.UUID.dump!(r.id)]
+    )
+
+    {:ok, %{reports: [one]}} = Assistant.recent_reports("Norte", 10, %{week: old}, actor: admin)
+    assert one.text =~ "Tarde" and one.service_date == old and one.source == "whatsapp_report"
+
+    {:ok, %{reports: this_week}} =
+      Assistant.recent_reports("Norte", 10, %{week: Date.utc_today()}, actor: admin)
+
+    refute Enum.any?(this_week, &(&1.text =~ "Tarde"))
+  end
+
+  test "report with several service dates has nil service_date; notes are sourced", %{
+    admin: admin,
+    org: org
+  } do
+    r = report!(org, 1, "Dos cultos", 6)
+
+    ReportRecord
+    |> Ash.Changeset.for_create(:create, %{
+      report_id: r.id,
+      campus_cm_id: 1,
+      category_cm_id: 102,
+      date: Date.add(Date.utc_today(), -1),
+      value: 3
+    })
+    |> Ash.create!(authorize?: false)
+
+    note!(org, 110, 1, "Nota CM")
+    {:ok, %{reports: reports, count: n}} = Assistant.recent_reports("Norte", 10, actor: admin)
+    assert n == length(reports)
+    assert Enum.find(reports, &(&1.text == "Dos cultos")).service_date == nil
+    assert Enum.find(reports, &(&1.text == "Nota CM")).source == "church_metrics_note"
+  end
+
+  test "no texts: empty list with explanatory note", %{admin: admin} do
+    {:ok, res} =
+      Assistant.recent_reports("Sur", 10, %{week: Date.add(Date.utc_today(), -200)}, actor: admin)
+
+    assert res.reports == [] and res.count == 0 and is_binary(res.note)
   end
 end
