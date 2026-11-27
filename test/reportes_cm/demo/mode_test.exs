@@ -75,6 +75,22 @@ defmodule ReportesCm.Demo.ModeTest do
                live(recycle(conn), "/admin/campuses/Nope")
     end
 
+    test "the campuses list is read-only exploration: no admin area, no More menu", %{
+      conn: conn,
+      campus: c
+    } do
+      conn = get(conn, "/demo")
+      {:ok, view, _} = live(recycle(conn), "/admin/campuses")
+
+      assert has_element?(view, "#campus-explore-#{c.id}")
+      assert has_element?(view, "#campus-filter")
+      refute has_element?(view, "#campus-admin")
+      refute has_element?(view, "#sync-campuses")
+      refute has_element?(view, "#tab-more")
+      assert has_element?(view, "#tab-campuses[aria-current=page]")
+      refute has_element?(view, "#tab-assistant[aria-current]")
+    end
+
     test "the webhook is refused and outbound calls never leave", %{conn: conn} do
       assert post(conn, "/webhooks/waha", %{}).status == 404
       assert {:error, :demo_read_only} = Mode.request(url: "http://127.0.0.1:1")

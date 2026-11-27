@@ -45,7 +45,7 @@ defmodule ReportesCmWeb.Layouts do
   @core_nav [
     dashboard: {gettext_noop("Overview"), "/admin", "hero-squares-2x2", nil},
     assistant: {gettext_noop("AI Assistant"), "/assistant", "hero-chat-bubble-left-right", nil},
-    campuses: {"Campus", "/admin/campuses", "hero-map-pin", nil}
+    campuses: {gettext_noop("Campuses"), "/admin/campuses", "hero-map-pin", nil}
   ]
 
   @admin_nav [
@@ -119,7 +119,7 @@ defmodule ReportesCmWeb.Layouts do
           />
           <p
             :if={@admin_nav != []}
-            class="mt-4 px-2.5 text-[11px] font-medium uppercase tracking-wider text-base-content/40"
+            class="mt-4 px-2.5 text-[11px] font-medium uppercase tracking-wider text-base-content/70"
           >
             {gettext("Administration")}
           </p>
@@ -139,7 +139,7 @@ defmodule ReportesCmWeb.Layouts do
             :if={!@demo?}
             href={~p"/sign-out"}
             id="nav-sign-out"
-            class="rounded-lg p-2 text-base-content/60 transition hover:bg-base-200 hover:text-base-content"
+            class="rounded-lg p-2 text-base-content/70 transition hover:bg-base-200 hover:text-base-content"
             aria-label={gettext("Sign out")}
           >
             <.icon name="hero-arrow-right-start-on-rectangle" class="size-5" />
@@ -159,36 +159,60 @@ defmodule ReportesCmWeb.Layouts do
           :if={!@demo?}
           href={~p"/sign-out"}
           id="nav-sign-out-mobile"
-          class="rounded-lg p-2 text-base-content/60"
+          class="rounded-lg p-2 text-base-content/70"
           aria-label={gettext("Sign out")}
         >
           <.icon name="hero-arrow-right-start-on-rectangle" class="size-5" />
         </.link>
       </header>
-      <nav
-        :if={@menu}
-        id="tab-bar"
-        class="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center overflow-x-auto border-t border-base-300 bg-base-100 px-2 text-center text-xs lg:hidden"
-        aria-label={gettext("Primary")}
+      <%!-- "More" (administrators only, never in demo): the administrative destinations --%>
+      <div
+        :if={@menu and @admin_nav != []}
+        id="more-sheet"
+        class="fixed inset-x-0 bottom-16 z-30 hidden border-t border-base-300 bg-base-100 p-2 shadow-lg lg:hidden"
+        phx-click-away={JS.hide(to: "#more-sheet")}
       >
         <.link
-          :for={{key, {label, path, _icon, _badge}} <- @core_nav ++ @admin_nav}
-          id={"tab-#{key}"}
+          :for={{key, {label, path, icon, _}} <- @admin_nav}
+          id={"more-#{key}"}
           navigate={path}
-          aria-current={if(@active == key, do: "page")}
+          aria-current={if(@active == key or (key == :config and @in_config?), do: "page")}
           class={[
-            "min-w-24 flex-1 whitespace-nowrap px-2 py-2",
-            if(key == :assistant,
-              do: [
-                "mx-2 rounded-full border-[1.5px] border-primary text-sm font-semibold",
-                if(@active == key, do: "bg-primary text-white", else: "text-primary")
-              ],
-              else: if(@active == key, do: "font-semibold text-primary", else: "text-base-content/60")
+            "flex min-h-12 items-center gap-3 rounded-lg px-3 text-sm",
+            if(@active == key or (key == :config and @in_config?),
+              do: "bg-primary/10 font-semibold text-primary",
+              else: "text-base-content/80"
             )
           ]}
         >
-          {Gettext.gettext(ReportesCmWeb.Gettext, label)}
+          <.icon name={icon} class="size-5" /> {Gettext.gettext(ReportesCmWeb.Gettext, label)}
         </.link>
+      </div>
+      <nav
+        :if={@menu}
+        id="tab-bar"
+        class="fixed inset-x-0 bottom-0 z-40 flex h-16 items-stretch border-t border-base-300 bg-base-100 lg:hidden"
+        aria-label={gettext("Primary")}
+      >
+        <.tab
+          :for={{key, {label, path, icon, _badge}} <- @core_nav}
+          id={"tab-#{key}"}
+          navigate={path}
+          icon={icon}
+          label={Gettext.gettext(ReportesCmWeb.Gettext, label)}
+          current?={@active == key}
+        />
+        <button
+          :if={@admin_nav != []}
+          id="tab-more"
+          type="button"
+          phx-click={JS.toggle(to: "#more-sheet")}
+          aria-current={if(@active in Keyword.keys(@admin_nav) or @in_config?, do: "page")}
+          class={tab_class(@active in Keyword.keys(@admin_nav) or @in_config?)}
+        >
+          <.icon name="hero-ellipsis-horizontal-circle" class="size-6" />
+          <span>{gettext("More")}</span>
+        </button>
       </nav>
 
       <main class={["min-w-0 px-4 py-6 pb-24 sm:px-8 lg:py-8 lg:pb-8", @menu && "bg-base-200"]}>
@@ -205,7 +229,7 @@ defmodule ReportesCmWeb.Layouts do
             id="config-tabs"
             role="tablist"
             aria-label={gettext("Configuration")}
-            class="tabs tabs-box w-full overflow-x-auto"
+            class="flex w-full gap-1 overflow-x-auto rounded-xl border border-base-300 bg-base-100 p-1"
           >
             <.link
               :for={{key, {label, path}} <- @config_tabs}
@@ -213,14 +237,21 @@ defmodule ReportesCmWeb.Layouts do
               navigate={path}
               role="tab"
               aria-current={if(@active == key, do: "page")}
-              class={["tab flex-1 whitespace-nowrap", @active == key && "tab-active font-medium"]}
+              class={[
+                "min-h-10 flex-1 whitespace-nowrap rounded-lg px-4 py-2 text-center text-sm transition-colors",
+                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                if(@active == key,
+                  do: "bg-primary/10 font-semibold text-primary",
+                  else: "text-base-content/80 hover:bg-base-200"
+                )
+              ]}
             >
               {Gettext.gettext(ReportesCmWeb.Gettext, label)}
             </.link>
           </div>
           <header :if={@title}>
             <h1 class="font-serif text-3xl font-medium tracking-tight">{@title}</h1>
-            <p :if={@subtitle} class="mt-1 text-sm text-base-content/60">{@subtitle}</p>
+            <p :if={@subtitle} class="mt-1 text-sm text-base-content/70">{@subtitle}</p>
           </header>
           {render_slot(@inner_block)}
         </div>
@@ -229,6 +260,39 @@ defmodule ReportesCmWeb.Layouts do
 
     <.flash_group flash={@flash} />
     """
+  end
+
+  attr :id, :string, required: true
+  attr :navigate, :string, required: true
+  attr :icon, :string, required: true
+  attr :label, :string, required: true
+  attr :current?, :boolean, required: true
+
+  # Every tab shares one active treatment: tinted icon pill, primary colour, top indicator.
+  defp tab(assigns) do
+    ~H"""
+    <.link
+      id={@id}
+      navigate={@navigate}
+      aria-current={if(@current?, do: "page")}
+      class={tab_class(@current?)}
+    >
+      <.icon name={@icon} class="size-6" />
+      <span>{@label}</span>
+    </.link>
+    """
+  end
+
+  defp tab_class(current?) do
+    [
+      "relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] transition-colors",
+      "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+      if(current?,
+        do:
+          "font-semibold text-primary before:absolute before:top-0 before:h-0.5 before:w-10 before:rounded-b before:bg-primary",
+        else: "text-base-content/75 hover:text-base-content"
+      )
+    ]
   end
 
   attr :key, :atom, required: true
@@ -263,7 +327,7 @@ defmodule ReportesCmWeb.Layouts do
             "bg-primary/10 font-semibold text-primary"
 
           true ->
-            "text-base-content/70 hover:bg-base-200"
+            "text-base-content/80 hover:bg-base-200"
         end
       ]}
     >
@@ -343,6 +407,7 @@ defmodule ReportesCmWeb.Layouts do
         class="flex p-2 cursor-pointer w-1/3"
         phx-click={JS.dispatch("phx:set-theme")}
         data-phx-theme="system"
+        aria-label={gettext("System theme")}
       >
         <.icon name="hero-computer-desktop-micro" class="size-4 opacity-75 hover:opacity-100" />
       </button>
@@ -351,6 +416,7 @@ defmodule ReportesCmWeb.Layouts do
         class="flex p-2 cursor-pointer w-1/3"
         phx-click={JS.dispatch("phx:set-theme")}
         data-phx-theme="light"
+        aria-label={gettext("Light theme")}
       >
         <.icon name="hero-sun-micro" class="size-4 opacity-75 hover:opacity-100" />
       </button>
@@ -359,6 +425,7 @@ defmodule ReportesCmWeb.Layouts do
         class="flex p-2 cursor-pointer w-1/3"
         phx-click={JS.dispatch("phx:set-theme")}
         data-phx-theme="dark"
+        aria-label={gettext("Dark theme")}
       >
         <.icon name="hero-moon-micro" class="size-4 opacity-75 hover:opacity-100" />
       </button>

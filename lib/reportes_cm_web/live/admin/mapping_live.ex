@@ -534,7 +534,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
         </p>
 
         <section :if={@live_action == :leaders and @leaders != []} id="leaders" class="space-y-3">
-          <p class="text-sm text-base-content/60">
+          <p class="text-sm text-base-content/70">
             {gettext(
               "Whoever messages the bot privately shows up here; only authorized leaders can report."
             )}
@@ -621,7 +621,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                   <span
                     :if={l.last_event_action}
                     id={"leader-last-event-#{l.id}"}
-                    class="text-xs text-base-content/50"
+                    class="text-xs text-base-content/70"
                   >
                     {event_label(l.last_event_action)} · {Calendar.strftime(
                       l.last_event_at,
@@ -677,7 +677,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           <p class="text-sm">
             {@failed |> hd() |> Map.get(:review) |> Map.get("error")}
           </p>
-          <p class="text-sm text-base-content/60">
+          <p class="text-sm text-base-content/70">
             {gettext("%{n} report(s). Fix the cause (balance, key) and reprocess them.",
               n: length(@failed)
             )}
@@ -722,7 +722,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           class="space-y-3 rounded-xl border border-warning/40 bg-warning/5 p-4"
         >
           <h2 class="text-lg font-semibold">{gettext("To resolve")}</h2>
-          <p class="text-sm text-base-content/60">
+          <p class="text-sm text-base-content/70">
             {gettext(
               "Names from reports under review. Assigning them teaches the bot and the report is reprocessed."
             )}
@@ -735,7 +735,11 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           >
             <input type="hidden" name="name" value={name} />
             <span class="flex-1 text-sm">{gettext("Campus")} «<strong>{name}</strong>»</span>
-            <select name="campus_id" class="select select-bordered select-sm">
+            <select
+              name="campus_id"
+              aria-label={gettext("Campus")}
+              class="select select-bordered select-sm"
+            >
               <option value="">{gettext("Which campus is it?")}</option>
               <option :for={c <- @campuses} value={c.id}>{c.name}</option>
             </select>
@@ -788,7 +792,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           class="space-y-3 rounded-xl border border-info/40 bg-info/5 p-4"
         >
           <h2 class="text-lg font-semibold">{gettext("Suggested names")}</h2>
-          <p class="text-sm text-base-content/60">
+          <p class="text-sm text-base-content/70">
             {gettext("Names that people used and were not recognized. Pick the category they mean.")}
           </p>
           <.form
@@ -801,7 +805,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           >
             <input type="hidden" name="suggestion_id" value={s.id} />
             <span class="text-sm">
-              «<strong>{s.text}</strong>» <span class="text-base-content/50">({s.count}×)</span> →
+              «<strong>{s.text}</strong>» <span class="text-base-content/70">({s.count}×)</span> →
             </span>
             <select name="category_id" class="select select-sm min-w-40 flex-1" required>
               <option value="" selected={is_nil(s.category_key)} disabled>
@@ -836,7 +840,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           class="space-y-3 rounded-xl border border-info/40 bg-info/5 p-4"
         >
           <h2 class="text-lg font-semibold">{gettext("Suggested campus names")}</h2>
-          <p class="text-sm text-base-content/60">
+          <p class="text-sm text-base-content/70">
             {gettext("Campus names the assistant could not match. Pick the campus they mean.")}
           </p>
           <.form
@@ -849,9 +853,14 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           >
             <input type="hidden" name="suggestion_id" value={s.id} />
             <span class="text-sm">
-              «<strong>{s.text}</strong>» <span class="text-base-content/50">({s.count}×)</span> →
+              «<strong>{s.text}</strong>» <span class="text-base-content/70">({s.count}×)</span> →
             </span>
-            <select name="campus_id" class="select select-sm min-w-40 flex-1" required>
+            <select
+              name="campus_id"
+              aria-label={gettext("Campus")}
+              class="select select-sm min-w-40 flex-1"
+              required
+            >
               <option value="" selected disabled>{gettext("Choose a campus")}</option>
               <option :for={c <- @campuses} value={c.id}>{c.name}</option>
             </select>
@@ -880,7 +889,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           id="campus-aliases"
           class="space-y-3"
         >
-          <p class="text-sm text-base-content/60">
+          <p class="text-sm text-base-content/70">
             {gettext(
               "Other names for each campus, comma-separated. Accents, spaces and case don't matter."
             )}
@@ -915,7 +924,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                 else: gettext("Show all %{n}", n: length(@campuses))}
             </button>
           </form>
-          <p :if={@visible_campuses == []} id="campus-none" class="py-4 text-sm text-base-content/60">
+          <p :if={@visible_campuses == []} id="campus-none" class="py-4 text-sm text-base-content/70">
             {if @q == "",
               do: gettext("No campus has other names yet. Search one to add."),
               else: gettext("No campus matches «%{q}».", q: @q)}
@@ -937,13 +946,13 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           id="metric-categories"
           class="space-y-3"
         >
-          <p class="text-sm text-base-content/60">
+          <p class="text-sm text-base-content/70">
             {gettext(
               "Other names for each category, and whether it adds to the attendance on the map and weekly summary."
             )}
           </p>
           <div class="rounded-xl border border-base-300">
-            <div class="hidden gap-4 rounded-t-xl bg-base-200/60 px-4 py-2 text-xs text-base-content/60 md:grid md:grid-cols-[10rem_1fr_16rem]">
+            <div class="hidden gap-4 rounded-t-xl bg-base-200/60 px-4 py-2 text-xs text-base-content/70 md:grid md:grid-cols-[10rem_1fr_16rem]">
               <span>{gettext("Category")}</span>
               <span>{gettext("Also called")}</span>
               <span>{gettext("How it counts")}</span>
@@ -977,7 +986,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
                     </option>
                   </select>
                 </form>
-                <span :if={c.format == "currency"} class="text-xs text-base-content/50">
+                <span :if={c.format == "currency"} class="text-xs text-base-content/70">
                   {gettext("Money: never adds to attendance")}
                 </span>
               </li>

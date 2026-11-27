@@ -56,11 +56,15 @@ defmodule ReportesCmWeb.Admin.SettingsLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} active={:settings} counts={assigns[:nav_counts] || %{}}>
-      <div class="">
-        <h1 class="text-2xl font-semibold mb-6">{gettext("AI and limits")}</h1>
-
-        <p id="key-status" class="mb-4 text-sm">
+    <Layouts.app
+      flash={@flash}
+      active={:settings}
+      counts={assigns[:nav_counts] || %{}}
+      title={gettext("AI and limits")}
+      subtitle={gettext("The assistant's API key, model and usage limits.")}
+    >
+      <div class="space-y-4 rounded-xl border border-base-300 bg-base-100 p-5">
+        <p id="key-status" class="text-sm text-base-content/70">
           <%= if @key_hint do %>
             {gettext("Key configured (%{hint})", hint: @key_hint)}
           <% else %>

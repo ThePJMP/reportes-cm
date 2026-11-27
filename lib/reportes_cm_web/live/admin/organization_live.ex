@@ -153,8 +153,13 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} active={:organization} counts={assigns[:nav_counts] || %{}}>
-      <div class="mx-auto max-w-3xl">
+    <Layouts.app
+      flash={@flash}
+      active={:organization}
+      counts={assigns[:nav_counts] || %{}}
+      title={gettext("Organization")}
+    >
+      <div>
         <.link
           id="open-wizard"
           navigate={~p"/admin/onboarding"}
@@ -162,14 +167,13 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
         >
           <span>
             <strong class="block">{gettext("First time? Use the step-by-step wizard")}</strong>
-            <span class="text-base-content/60">{gettext("This page is for advanced settings.")}</span>
+            <span class="text-base-content/70">{gettext("This page is for advanced settings.")}</span>
           </span>
           <.icon name="hero-arrow-right" class="size-5" />
         </.link>
-        <h1 class="text-2xl font-semibold mb-2">{gettext("Organization")}</h1>
         <.form for={@form} id="org-form" phx-change="validate" phx-submit="save" class="space-y-6">
           <.section title={gettext("General")} icon="hero-building-office">
-            <div class="grid gap-x-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
               <div class="sm:col-span-2"><.input field={@form[:name]} label={gettext("Name")} /></div>
               <.input
                 field={@form[:language]}
@@ -189,7 +193,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
           </.section>
 
           <.section title={gettext("Church Metrics")} icon="hero-chart-bar">
-            <div class="grid gap-x-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
               <.input field={@form[:cm_email]} label={gettext("Church Metrics email")} />
               <.secret
                 name="cm_api_key"
@@ -224,7 +228,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
               {gettext("Webhook URL for WAHA:")}
               <code id="webhook-url" class="rounded bg-base-200 px-1.5 py-0.5">{@webhook_url}</code>
             </p>
-            <div class="grid gap-x-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
               <.input field={@form[:waha_url]} label={gettext("WAHA URL")} />
               <.secret
                 name="waha_api_key"
@@ -275,7 +279,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
           </.section>
 
           <.section title={gettext("Reports")} icon="hero-document-chart-bar">
-            <div class="grid gap-x-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
               <div class="sm:col-span-2">
                 <.input
                   field={@form[:summary_day]}

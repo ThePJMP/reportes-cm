@@ -432,7 +432,7 @@ defmodule ReportesCmWeb.AssistantLive do
         phx-update="stream"
         class="space-y-3"
       >
-        <div id="messages-empty" class="hidden text-sm text-base-content/60 only:block">
+        <div id="messages-empty" class="hidden text-sm text-base-content/70 only:block">
           {gettext("No messages yet. Try: \"How are my campuses doing?\"")}
         </div>
         <div
@@ -497,14 +497,14 @@ defmodule ReportesCmWeb.AssistantLive do
                         :for={t <- tiles}
                         class="rounded-xl border border-base-300 bg-base-100 px-3.5 py-3"
                       >
-                        <div class="text-xs text-base-content/60">{t.label}</div>
+                        <div class="text-xs text-base-content/70">{t.label}</div>
                         <div class={[
                           "text-2xl font-bold tabular-nums tracking-tight",
                           t.down? && "text-error"
                         ]}>
                           {t.value}
                         </div>
-                        <div :if={t.note} class="text-xs text-base-content/60">{t.note}</div>
+                        <div :if={t.note} class="text-xs text-base-content/70">{t.note}</div>
                       </div>
                     </div>
                   <% {:chart, rows} when rows != [] -> %>

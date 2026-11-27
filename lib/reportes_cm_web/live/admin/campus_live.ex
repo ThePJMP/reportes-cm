@@ -104,7 +104,7 @@ defmodule ReportesCmWeb.Admin.CampusLive do
 
     ~H"""
     <Layouts.app flash={@flash} active={:campuses} counts={@counts} wide>
-      <nav id="campus-crumb" class="text-sm text-base-content/60">
+      <nav id="campus-crumb" class="text-sm text-base-content/70">
         <.link navigate={~p"/admin/campuses"} class="hover:text-primary">Campus</.link> / {@name}
       </nav>
 
@@ -132,33 +132,33 @@ defmodule ReportesCmWeb.Admin.CampusLive do
 
       <dl id="campus-stats" class="grid gap-3 sm:grid-cols-3">
         <div class="rounded-xl border border-base-300 bg-base-100 px-4 py-3">
-          <dt class="text-sm text-base-content/60">{gettext("Latest week")}</dt>
+          <dt class="text-sm text-base-content/70">{gettext("Latest week")}</dt>
           <dd id="campus-current" class="font-serif text-3xl font-medium tabular-nums">
             {num(@health[:current])}
           </dd>
         </div>
         <div class="rounded-xl border border-base-300 bg-base-100 px-4 py-3">
-          <dt class="text-sm text-base-content/60">{gettext("Recent average")}</dt>
+          <dt class="text-sm text-base-content/70">{gettext("Recent average")}</dt>
           <dd id="campus-average" class="font-serif text-3xl font-medium tabular-nums">
             {num(@health[:reference_avg])}
           </dd>
-          <p :if={@health[:reference_weeks]} class="text-xs text-base-content/60">
+          <p :if={@health[:reference_weeks]} class="text-xs text-base-content/70">
             {gettext("Previous %{n} recorded weeks", n: @health.reference_weeks)}
           </p>
         </div>
         <div class="rounded-xl border border-base-300 bg-base-100 px-4 py-3">
-          <dt class="text-sm text-base-content/60">{gettext("Weeks without a record")}</dt>
+          <dt class="text-sm text-base-content/70">{gettext("Weeks without a record")}</dt>
           <dd id="campus-missing" class="font-serif text-3xl font-medium tabular-nums">
             {@missing}
           </dd>
-          <p class="text-xs text-base-content/60">{gettext("in the last %{n}", n: length(@weeks))}</p>
+          <p class="text-xs text-base-content/70">{gettext("in the last %{n}", n: length(@weeks))}</p>
         </div>
       </dl>
 
       <div class="grid gap-4 lg:grid-cols-[1.25fr_1fr] lg:items-start">
         <section id="campus-history" class="rounded-xl border border-base-300 bg-base-100 p-4">
           <h2 class="text-sm font-semibold">{gettext("Weekly history")}</h2>
-          <p class="mb-2 text-xs text-base-content/60">
+          <p class="mb-2 text-xs text-base-content/70">
             {gettext("A week without a record is left blank.")}
           </p>
           <svg
@@ -221,7 +221,7 @@ defmodule ReportesCmWeb.Admin.CampusLive do
 
         <section id="campus-notes" class="rounded-xl border border-base-300 bg-base-100 p-4">
           <h2 class="text-sm font-semibold">{gettext("Leader notes")}</h2>
-          <p :if={@notes == []} id="campus-notes-empty" class="mt-2 text-sm text-base-content/60">
+          <p :if={@notes == []} id="campus-notes-empty" class="mt-2 text-sm text-base-content/70">
             {gettext("No notes from leaders recently.")}
           </p>
           <blockquote
@@ -229,11 +229,11 @@ defmodule ReportesCmWeb.Admin.CampusLive do
             class="mt-3 border-l-[3px] border-warning pl-3 font-serif text-base leading-snug"
           >
             {String.slice(n.text, 0, 280)}
-            <footer class="mt-1 font-sans text-xs text-base-content/60">
+            <footer class="mt-1 font-sans text-xs text-base-content/70">
               {n.leader_name} · {note_date(n)}
             </footer>
           </blockquote>
-          <p :if={@notes != []} class="mt-3 text-xs text-base-content/60">
+          <p :if={@notes != []} class="mt-3 text-xs text-base-content/70">
             {gettext("Notes are leaders' own words. They aren't measured data.")}
           </p>
         </section>

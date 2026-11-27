@@ -220,7 +220,7 @@ defmodule ReportesCmWeb.Admin.UsersLive do
                 selected={List.wrap(@form[:campus_ids].value)}
               />
             </fieldset>
-            <p class="text-xs text-base-content/60">
+            <p class="text-xs text-base-content/70">
               {gettext("No email is sent: give the user their password yourself.")}
             </p>
             <button id="create-user" class="btn btn-sm btn-primary">
@@ -281,7 +281,7 @@ defmodule ReportesCmWeb.Admin.UsersLive do
             </div>
 
             <div class="mt-3 sm:pl-12">
-              <p :if={u.role == :admin} class="text-sm text-base-content/60">
+              <p :if={u.role == :admin} class="text-sm text-base-content/70">
                 {gettext("All campuses")}
               </p>
               <details

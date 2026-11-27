@@ -180,7 +180,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
     <Layouts.app flash={@flash} active={:dashboard} counts={@counts} wide>
       <header id="dashboard-header" class="flex flex-wrap items-baseline justify-between gap-3">
         <h1 class="font-serif text-3xl font-medium tracking-tight">{gettext("Overview")}</h1>
-        <p id="reporting-period" class="text-sm text-base-content/60">
+        <p id="reporting-period" class="text-sm text-base-content/70">
           {@org_name} · {gettext("Reporting period")}: {short_date(@net.monday)} – {short_date(
             Date.add(@net.monday, 6)
           )}
@@ -208,14 +208,14 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
           <.icon name="hero-exclamation-triangle" class="size-5 text-warning" />
           {gettext("Could not import past reports. It will retry tonight.")}
         </p>
-        <p class="mt-1 text-base-content/60">{elem(@history, 1)}</p>
+        <p class="mt-1 text-base-content/70">{elem(@history, 1)}</p>
         <button type="button" id="retry-history" phx-click="retry_history" class="btn btn-xs mt-2">
           {gettext("Retry")}
         </button>
       </section>
 
       <section id="network" aria-label={gettext("Key indicators")}>
-        <p :if={@net.sin_datos} id="network-empty" class="text-sm text-base-content/60">
+        <p :if={@net.sin_datos} id="network-empty" class="text-sm text-base-content/70">
           {gettext("No data for this week yet. It syncs from Church Metrics every day.")}
         </p>
         <dl
@@ -223,16 +223,16 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
           class="grid gap-3 sm:grid-cols-3"
         >
           <div class="space-y-1 rounded-xl border border-base-300 bg-base-100 px-4 py-3">
-            <dt class="text-sm text-base-content/60">
+            <dt class="text-sm text-base-content/70">
               {gettext("Recorded attendance")}
             </dt>
             <dd id="network-total" class="font-serif text-3xl font-medium tabular-nums">
               {@net.totals[:asistencia] || "—"}
-              <span class="text-base font-normal text-base-content/60">{gettext("people")}</span>
+              <span class="text-base font-normal text-base-content/70">{gettext("people")}</span>
             </dd>
           </div>
           <div class="space-y-1 rounded-xl border border-base-300 bg-base-100 px-4 py-3">
-            <dt class="text-sm text-base-content/60">
+            <dt class="text-sm text-base-content/70">
               {gettext("Change vs previous week")}
             </dt>
             <dd id="network-delta-block">
@@ -246,22 +246,22 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
               >
                 {gettext("%{pct}% vs the previous week", pct: signed(@ov.headline.delta_pct))}
               </span>
-              <span :if={!@ov.headline.delta_pct} class="text-sm text-base-content/60">
+              <span :if={!@ov.headline.delta_pct} class="text-sm text-base-content/70">
                 {gettext("Not enough comparable records")}
               </span>
-              <span :if={@ov.headline.delta_pct} class="mt-1 block text-xs text-base-content/60">
+              <span :if={@ov.headline.delta_pct} class="mt-1 block text-xs text-base-content/70">
                 {gettext("campuses that reported both weeks: %{n}", n: @ov.headline.compared)}
               </span>
             </dd>
           </div>
           <div class="space-y-1 rounded-xl border border-base-300 bg-base-100 px-4 py-3">
-            <dt class="text-sm text-base-content/60">
+            <dt class="text-sm text-base-content/70">
               {gettext("Reporting coverage")}
             </dt>
             <dd id="network-captured" class="font-serif text-3xl font-medium tabular-nums">
-              {@ov.headline.reported}<span class="text-base font-normal text-base-content/60"> / {@ov.headline.reported +
+              {@ov.headline.reported}<span class="text-base font-normal text-base-content/70"> / {@ov.headline.reported +
                 @ov.headline.missing}</span>
-              <span class="block text-xs font-normal text-base-content/60">
+              <span class="block text-xs font-normal text-base-content/70">
                 {gettext("Campuses with numbers: %{n} of %{total}",
                   n: @ov.headline.reported,
                   total: @ov.headline.reported + @ov.headline.missing
@@ -286,7 +286,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
             type="text"
             maxlength="300"
             placeholder={gettext("Ask about your campuses…")}
-            class="min-w-0 flex-1 border-0 bg-transparent font-serif text-lg placeholder:text-base-content/50 focus:outline-none"
+            class="min-w-0 flex-1 border-0 bg-transparent font-serif text-lg placeholder:text-base-content/70 focus:outline-none"
           />
           <button
             type="submit"
@@ -434,12 +434,12 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
             <h2 class="border-b border-base-300 px-5 py-3 text-sm font-semibold">
               {gettext("Opportunities for pastoral follow-up")}
             </h2>
-            <p class="px-5 pt-3 text-xs text-base-content/60">
+            <p class="px-5 pt-3 text-xs text-base-content/70">
               {gettext(
                 "Statistical signals on recorded attendance. They say nothing about spiritual health."
               )}
             </p>
-            <p :if={@ov.accompany == []} class="px-5 py-4 text-sm text-base-content/60">
+            <p :if={@ov.accompany == []} class="px-5 py-4 text-sm text-base-content/70">
               {gettext("No campus is below its own recent average this week.")}
             </p>
             <ul class="divide-y divide-base-300">
@@ -450,7 +450,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
                     navigate={~p"/admin/campuses/#{c.name}"}
                     class="block truncate font-medium hover:text-primary"
                   >{c.name}</.link>
-                  <p class="text-xs text-base-content/60 tabular-nums">
+                  <p class="text-xs text-base-content/70 tabular-nums">
                     {gettext("%{n} people recorded", n: c[:current])}
                     <span :if={c[:avg_diff_pct]}>
                       · {gettext("%{pct}% vs their average", pct: signed(c.avg_diff_pct))}
@@ -464,7 +464,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
             </ul>
             <p
               :if={@ov.accompany_total > length(@ov.accompany)}
-              class="border-t border-base-300 px-5 py-2 text-xs text-base-content/60"
+              class="border-t border-base-300 px-5 py-2 text-xs text-base-content/70"
             >
               {gettext("Showing %{n} of %{total}; ask CM AIde for the rest.",
                 n: length(@ov.accompany),
@@ -478,7 +478,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
               <h2 class="border-b border-base-300 px-5 py-3 text-sm font-semibold">
                 {gettext("To celebrate")}
               </h2>
-              <p :if={@ov.celebrate == []} class="px-5 py-4 text-sm text-base-content/60">
+              <p :if={@ov.celebrate == []} class="px-5 py-4 text-sm text-base-content/70">
                 {gettext("No clear growth to report this week.")}
               </p>
               <ul class="divide-y divide-base-300">
@@ -488,7 +488,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
                     navigate={~p"/admin/campuses/#{c.name}"}
                     class="flex-1 truncate hover:text-primary"
                   >{c.name}</.link>
-                  <span class="text-base-content/60 tabular-nums">
+                  <span class="text-base-content/70 tabular-nums">
                     {gettext("+%{n} people", n: c.change.diff)}
                   </span>
                 </li>
@@ -500,7 +500,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
               class="space-y-2 rounded-xl border border-base-300 bg-base-100 px-5 py-4 text-sm"
             >
               <h2 class="text-sm font-semibold">{gettext("Data completeness")}</h2>
-              <p :if={@ov.missing == [] and @ov.few_data == 0} class="text-base-content/60">
+              <p :if={@ov.missing == [] and @ov.few_data == 0} class="text-base-content/70">
                 {gettext("Every campus has a record and enough history.")}
               </p>
               <p :if={@ov.missing != []} id="network-missing" class="text-base-content/70">
@@ -572,7 +572,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
         <h2 class="border-b border-base-300 px-4 py-3 text-sm font-semibold">
           {gettext("Recent reports")}
         </h2>
-        <p :if={@recent == []} id="recent-empty" class="px-4 py-6 text-sm text-base-content/60">
+        <p :if={@recent == []} id="recent-empty" class="px-4 py-6 text-sm text-base-content/70">
           {gettext(
             "No reports yet. When an authorized leader messages the bot, it will show up here."
           )}
@@ -585,7 +585,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
           >
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium">{snippet(r.text)}</p>
-              <p class="text-xs text-base-content/60">{name || r.chat_id} · {ago(r.received_at)}</p>
+              <p class="text-xs text-base-content/70">{name || r.chat_id} · {ago(r.received_at)}</p>
               <p
                 :for={note <- notes(r)}
                 id={"note-#{r.id}"}

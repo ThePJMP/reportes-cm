@@ -40,6 +40,9 @@ defmodule ReportesCmWeb.Admin.CampusesLiveTest do
     assert has_element?(view, "#campus-row-#{campus.id}", "SG 518")
     assert has_element?(view, "#campus-row-#{campus.id}", "Ana")
     assert has_element?(view, "#sync-campuses")
+    assert has_element?(view, "#campus-admin #campus-row-#{campus.id}")
+    assert has_element?(view, "#campus-explore-#{campus.id}")
+    assert has_element?(view, "#tab-more")
   end
 
   test "without WhatsApp the responsible people are the users with the campus", %{conn: conn} do
