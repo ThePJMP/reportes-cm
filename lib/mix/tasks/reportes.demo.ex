@@ -58,8 +58,8 @@ defmodule Mix.Tasks.Reportes.Demo do
 
   defp notes(org, true) do
     with {:ok, _} <- ReportesCm.ChurchMetrics.Sync.run(org),
-         {:ok, n} <- Demo.backfill_notes(org) do
-      Mix.shell().info("#{n} notes published to CM (#{org.cm_email}).")
+         {:ok, counts} <- Demo.backfill_notes(org) do
+      Mix.shell().info("Notes in CM: #{inspect(counts)} (create-only, existing ones untouched).")
       {:ok, n} = ReportesCm.ChurchMetrics.History.sync(org)
       Mix.shell().info("History synced (#{n} records); notes now readable by the assistant.")
     else
@@ -68,8 +68,11 @@ defmodule Mix.Tasks.Reportes.Demo do
   end
 
   defp notes(org, _yes) do
+    n = length(Demo.note_bodies(org))
+
     Mix.shell().info(
-      "Would publish one note per «SG» campus and week (about 550) to #{org.cm_email}. Add --yes."
+      "Would publish up to #{n} notes (one per «SG» campus and week with a leader text) to #{org.cm_email}, " <>
+        "only the ones CM does not have yet; existing notes are never touched. Add --yes."
     )
   end
 
@@ -77,7 +80,7 @@ defmodule Mix.Tasks.Reportes.Demo do
     with {:ok, _} <- ReportesCm.ChurchMetrics.Sync.run(org),
          {:ok, n} <- Demo.backfill_history(org),
          {:ok, notes} <- Demo.backfill_notes(org) do
-      Mix.shell().info("#{n} records and #{notes} notes published to CM (#{org.cm_email}).")
+      Mix.shell().info("#{n} records published to CM; notes: #{inspect(notes)}.")
       {:ok, n} = ReportesCm.ChurchMetrics.History.sync(org)
       Mix.shell().info("#{n} records synced: they now show on the map.")
     else

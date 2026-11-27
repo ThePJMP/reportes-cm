@@ -15,6 +15,7 @@ defmodule ReportesCm.Demo do
   alias ReportesCm.Setup.{Campus, Category}
 
   require Ash.Query
+  require Logger
 
   @groups 40
   @test_groups 20
@@ -287,53 +288,113 @@ defmodule ReportesCm.Demo do
 
   @doc """
   Publishes to CM the leaders' notes for the same weeks: one note per campus and Thursday
-  (CM allows one), the week's report texts joined. Silent weeks have none. Safe to repeat:
-  a note CM already has gets its text replaced. `{:ok, n}` | `{:error, reason}`.
+  (CM allows one), the week's report texts joined. Create-only: a note CM already has
+  (matched by campus and service time) is never touched, so repeating it, even after the
+  rolling window shifts, writes nothing already there. Reads CM before any write; if that
+  fails nothing is written. `{:ok, %{created:, preserved:, skipped:, failed:}}` | `{:error, reason}`.
   """
-  def backfill_notes(org, weeks \\ 14, today \\ Date.utc_today()) do
+  def backfill_notes(org, weeks \\ 14, today \\ Date.utc_today(), opts \\ []) do
     creds = %{email: org.cm_email, api_key: org.cm_api_key}
+    thursdays = last_thursdays(today, weeks)
+    bodies = note_bodies(org, weeks, today)
+
+    # CM files a Thursday-evening service one week above `History.week_reference/1`: look one past the end.
+    first = ReportesCm.ChurchMetrics.History.week_reference(List.first(thursdays))
+
+    weeks_range =
+      first..(ReportesCm.ChurchMetrics.History.week_reference(List.last(thursdays)) + 1)
+
+    with {:ok, existing} <- existing_note_keys(creds, weeks_range) do
+      {have, missing} = Enum.split_with(bodies, &MapSet.member?(existing, note_key(&1)))
+
+      # dry_run: true reads CM and reports what it would create, writing nothing.
+      results =
+        if opts[:dry_run] do
+          Enum.map(missing, fn _ -> :created end)
+        else
+          missing
+          |> Task.async_stream(&post_note(creds, &1), max_concurrency: 4, timeout: :infinity)
+          |> Enum.map(fn {:ok, r} -> r end)
+        end
+
+      {:ok,
+       %{
+         created: Enum.count(results, &(&1 == :created)),
+         preserved: length(have),
+         skipped: Enum.count(results, &(&1 == :skipped)),
+         failed: Enum.count(results, &(&1 == :failed))
+       }}
+    end
+  end
+
+  @doc "The notes `backfill_notes/4` intends to publish (POST bodies), nothing sent."
+  def note_bodies(org, weeks \\ 14, today \\ Date.utc_today()) do
     mapping = ReportesCm.Reports.Mapping.load(org)
     thursdays = last_thursdays(today, weeks)
 
-    bodies =
-      for %{name: "SG " <> _ = name} = campus <- mapping.campuses,
-          campus.service_time_cm_id && campus.time_of_day,
-          n = group_number(name),
-          n in 1..40,
-          group = Enum.at(Zones.groups(), n - 1),
-          {date, i} <- Enum.with_index(thursdays),
-          texts = ReportesCm.Demo.Stories.notes(group, i),
-          texts != [] do
-        %{
-          campus_id: campus.cm_id,
-          service_time_id: campus.service_time_cm_id,
-          service_date_time: "#{date}T#{campus.time_of_day}Z",
-          service_timezone: campus.cm_timezone,
-          text: Enum.join(texts, "\n\n")
-        }
-      end
+    for %{name: "SG " <> _ = name} = campus <- mapping.campuses,
+        campus.service_time_cm_id && campus.time_of_day,
+        n = group_number(name),
+        n in 1..40,
+        group = Enum.at(Zones.groups(), n - 1),
+        {date, i} <- Enum.with_index(thursdays),
+        texts = ReportesCm.Demo.Stories.notes(group, i),
+        texts != [] do
+      %{
+        campus_id: campus.cm_id,
+        service_time_id: campus.service_time_cm_id,
+        service_date_time: local_to_utc_iso(date, campus.time_of_day),
+        service_timezone: campus.cm_timezone,
+        text: Enum.join(texts, "\n\n")
+      }
+    end
+  end
 
-    bodies
-    |> Task.async_stream(&put_note(creds, &1), max_concurrency: 4, timeout: :infinity)
-    |> Enum.reduce_while({:ok, 0}, fn
-      {:ok, {:ok, _}}, {:ok, n} -> {:cont, {:ok, n + 1}}
-      {:ok, {:error, error}}, _ -> {:halt, {:error, error}}
+  # CM's Input screen files a note by the real UTC instant of the service (Thursday 20:00 New York
+  # is Friday 00:00Z/01:00Z). Writing the local clock time with a "Z" left the note unattached.
+  # Demo campuses are all in @timezone.
+  defp local_to_utc_iso(date, time_of_day) do
+    date
+    |> DateTime.new!(Time.from_iso8601!(to_string(time_of_day)), @timezone)
+    |> DateTime.shift_zone!("Etc/UTC")
+    |> DateTime.to_iso8601()
+  end
+
+  defp existing_note_keys(creds, weeks) do
+    Enum.reduce_while(weeks, {:ok, MapSet.new()}, fn week, {:ok, keys} ->
+      case Client.list_notes(creds, week) do
+        {:ok, rows} -> {:cont, {:ok, Enum.reduce(rows, keys, &MapSet.put(&2, note_key(&1)))}}
+        {:error, _} = error -> {:halt, error}
+      end
     end)
   end
 
-  # CM keeps one note per campus and time: when it exists, its text is replaced (PUT).
-  defp put_note(creds, body) do
-    case Client.create_note(creds, body) do
-      {:error, {:http, 422, _} = error} = res ->
-        with true <- exists?(error),
-             [_, id] <- Regex.run(~r/id (\d+)/, inspect(elem(error, 2))) do
-          Client.update_note(creds, String.to_integer(id), body.text)
-        else
-          _ -> res
-        end
+  # A CM note is identified by its campus and service moment.
+  defp note_key(%{"service_date_time" => at} = n),
+    do: {get_in(n, ["campus", "id"]) || n["campus_id"], utc_seconds(at)}
 
-      other ->
-        other
+  defp note_key(%{service_date_time: at, campus_id: id}), do: {id, utc_seconds(at)}
+
+  defp utc_seconds(at) do
+    {:ok, dt, _} = DateTime.from_iso8601(at)
+    DateTime.to_unix(dt)
+  end
+
+  # POST only. A 422 "already exists" means CM has it after all: left as is, never PUT.
+  defp post_note(creds, body) do
+    case Client.create_note(creds, body) do
+      {:ok, _} ->
+        :created
+
+      {:error, {:http, 422, _} = error} ->
+        Logger.info(
+          "CM note not created (#{body.campus_id} #{body.service_date_time}): #{inspect(error)}"
+        )
+
+        if(exists?(error), do: :skipped, else: :failed)
+
+      {:error, _} ->
+        :failed
     end
   end
 
