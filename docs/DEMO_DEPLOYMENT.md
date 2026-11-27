@@ -14,7 +14,15 @@ Never enable it against a real organization's database.
 | `PHX_HOST`, `PORT` | Public host name |
 | `ANTHROPIC_API_KEY` | Needed for the assistant. Use a key with a spend cap |
 
-Optional: `ANTHROPIC_MODEL`.
+Optional: `ANTHROPIC_MODEL`, `CARTO_BASEMAP_API_KEY`.
+
+### Map basemap (`CARTO_BASEMAP_API_KEY`)
+
+The Campuses map uses CARTO Positron (Dark Matter in dark mode), which requires a free key: request one at <https://carto.com/basemaps/apikey/>. Set it as an environment variable on the host; never commit it. Without it the map falls back to OpenStreetMap Standard.
+
+- The key is sent to the browser in the tile URLs (unavoidable for raster tiles): in the CARTO dashboard, restrict it to the demo's host name.
+- Check CARTO's basemap terms and monthly tile limits (free tier differs between commercial and non-commercial use) before going public: <https://carto.com/basemaps/>.
+- OpenStreetMap's own tile server has a usage policy that discourages heavy use; the fallback is meant for development and small demos.
 
 ## Demo behavior (enforced in the backend)
 

@@ -641,6 +641,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
               phx-update="ignore"
               data-markers={Jason.encode!(@markers)}
               data-mode={@mode}
+              data-carto-key={Application.get_env(:reportes_cm, :carto_basemap_key)}
               class="h-72 w-full overflow-hidden rounded-xl border border-base-300 sm:h-96"
             >
             </div>

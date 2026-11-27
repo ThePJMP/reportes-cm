@@ -9,7 +9,7 @@ export const CampusMap = {
     this.map = L.map(this.el, {scrollWheelZoom: false})
     this.layer = L.layerGroup().addTo(this.map)
 
-    // CARTO basemaps (Positron / Dark Matter) follow the app theme, same in both map modes.
+    // CARTO Positron / Dark Matter follow the app theme, same in both map modes.
     this.tiles = null
     this.setBasemap()
     this.observer = new MutationObserver(() => this.setBasemap())
@@ -32,11 +32,16 @@ export const CampusMap = {
     if (this.tiles && this.dark === dark) return
     this.dark = dark
     this.tiles?.remove()
-    this.tiles = L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? "dark_all" : "light_all"}/{z}/{x}/{y}{r}.png`, {
-      maxZoom: 19,
-      subdomains: "abcd",
-      attribution: "&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors &copy; <a href='https://carto.com/attributions'>CARTO</a>"
-    }).addTo(this.map)
+    // The key comes from CARTO_BASEMAP_API_KEY via data-carto-key; without it, OSM Standard.
+    const key = this.el.dataset.cartoKey
+    const osm = "&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors"
+    this.tiles = key
+      ? L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${dark ? "dark_all" : "light_all"}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(key)}`, {
+          maxZoom: 19,
+          attribution: `${osm} &copy; <a href='https://carto.com/attributions'>CARTO</a>`
+        })
+      : L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: osm})
+    this.tiles.addTo(this.map)
   },
 
   draw(markers, mode, fit) {
