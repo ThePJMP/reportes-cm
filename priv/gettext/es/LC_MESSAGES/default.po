@@ -1872,3 +1872,23 @@ msgstr "Conoce a AIde"
 #, elixir-autogen, elixir-format
 msgid "AIde is the AI-powered ministry assistant of CM AIde. Ask about attendance, trends and recent reports across your campuses."
 msgstr "AIde es el asistente ministerial con IA de CM AIde. Pregunta por la asistencia, las tendencias y los reportes recientes de tus campus."
+
+#, elixir-autogen, elixir-format
+msgid "Demo environment · Synthetic data · Read-only"
+msgstr "Entorno de demostración · Datos sintéticos · Solo lectura"
+
+#, elixir-autogen, elixir-format
+msgid "Explore CM AIde for free. AI usage is limited per visitor to ensure fair access for everyone during the hackathon."
+msgstr "Explora CM AIde gratis. El uso de IA está limitado por visitante para garantizar un acceso justo a todos durante el hackathon."
+
+#, elixir-autogen, elixir-format
+msgid "This demo uses synthetic ministry data to protect church privacy. Analytics are calculated from the demonstration dataset, and AIde generates responses dynamically using Anthropic Claude."
+msgstr "Esta demo usa datos ministeriales sintéticos para proteger la privacidad de la iglesia. Las analíticas se calculan a partir del conjunto de datos de demostración y AIde genera sus respuestas dinámicamente con Anthropic Claude."
+
+#, elixir-autogen, elixir-format
+msgid "The demo's AI usage limit has been reached. You can still explore ministry analytics, campuses, and historical trends."
+msgstr "Se alcanzó el límite de uso de IA de la demo. Aún puedes explorar las analíticas ministeriales, los campus y las tendencias históricas."
+
+#, elixir-autogen, elixir-format
+msgid "%{left} of %{limit} questions left today."
+msgstr "Te quedan %{left} de %{limit} preguntas hoy."

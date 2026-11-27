@@ -107,14 +107,6 @@ defmodule ReportesCmWeb.Layouts do
     assigns = assign(assigns, core_nav: core_nav, admin_nav: admin_nav, demo?: demo?)
 
     ~H"""
-    <p
-      :if={@demo?}
-      id="demo-badge"
-      class="border-b border-[#ecd9a8] bg-[#faf0d9] px-4 py-1.5 text-xs text-[#6b4608]"
-    >
-      <b class="font-semibold">{gettext("Demo environment")}</b>
-      · {gettext("synthetic data, read-only")}
-    </p>
     <div class={["min-h-screen", @menu && "lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]"]}>
       <aside
         :if={@menu}
@@ -235,47 +227,60 @@ defmodule ReportesCmWeb.Layouts do
         </button>
       </nav>
 
-      <main class={["min-w-0 px-4 py-6 pb-24 sm:px-8 lg:py-8 lg:pb-8", @menu && "bg-base-200"]}>
-        <div class={["mx-auto space-y-6", if(@wide, do: "max-w-7xl", else: "max-w-3xl")]}>
-          <.link
-            :if={!@menu}
-            navigate={~p"/admin"}
-            class="flex items-center gap-2.5 font-semibold"
-          >
-            <img src={~p"/images/logo.svg"} width="26" alt="" /> CM AIde
-          </.link>
-          <div
-            :if={@in_config?}
-            id="config-tabs"
-            role="tablist"
-            aria-label={gettext("Configuration")}
-            class="flex w-full gap-1 overflow-x-auto rounded-xl border border-base-300 bg-base-100 p-1"
-          >
+      <%!-- The badge lives in the content column so the page stays exactly one screen tall --%>
+      <div class="flex min-w-0 flex-col">
+        <p
+          :if={@demo?}
+          id="demo-badge"
+          class="border-b border-[#ecd9a8] bg-[#faf0d9] px-4 py-1.5 text-xs text-[#6b4608]"
+        >
+          <b class="font-semibold">{gettext("Demo environment · Synthetic data · Read-only")}</b>
+        </p>
+        <main class={[
+          "min-w-0 flex-1 px-4 py-6 pb-24 sm:px-8 lg:py-8 lg:pb-8",
+          @menu && "bg-base-200"
+        ]}>
+          <div class={["mx-auto space-y-6", if(@wide, do: "max-w-7xl", else: "max-w-3xl")]}>
             <.link
-              :for={{key, {label, path}} <- @config_tabs}
-              id={"config-tab-#{key}"}
-              navigate={path}
-              role="tab"
-              aria-current={if(@active == key, do: "page")}
-              class={[
-                "min-h-10 flex-1 whitespace-nowrap rounded-lg px-4 py-2 text-center text-sm transition-colors",
-                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-                if(@active == key,
-                  do: "bg-primary/10 font-semibold text-primary",
-                  else: "text-base-content/80 hover:bg-base-200"
-                )
-              ]}
+              :if={!@menu}
+              navigate={~p"/admin"}
+              class="flex items-center gap-2.5 font-semibold"
             >
-              {Gettext.gettext(ReportesCmWeb.Gettext, label)}
+              <img src={~p"/images/logo.svg"} width="26" alt="" /> CM AIde
             </.link>
+            <div
+              :if={@in_config?}
+              id="config-tabs"
+              role="tablist"
+              aria-label={gettext("Configuration")}
+              class="flex w-full gap-1 overflow-x-auto rounded-xl border border-base-300 bg-base-100 p-1"
+            >
+              <.link
+                :for={{key, {label, path}} <- @config_tabs}
+                id={"config-tab-#{key}"}
+                navigate={path}
+                role="tab"
+                aria-current={if(@active == key, do: "page")}
+                class={[
+                  "min-h-10 flex-1 whitespace-nowrap rounded-lg px-4 py-2 text-center text-sm transition-colors",
+                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                  if(@active == key,
+                    do: "bg-primary/10 font-semibold text-primary",
+                    else: "text-base-content/80 hover:bg-base-200"
+                  )
+                ]}
+              >
+                {Gettext.gettext(ReportesCmWeb.Gettext, label)}
+              </.link>
+            </div>
+            <header :if={@title}>
+              <h1 class="font-serif text-3xl font-medium tracking-tight">{@title}</h1>
+              <p :if={@subtitle} class="mt-1 text-sm text-base-content/70">{@subtitle}</p>
+            </header>
+            {render_slot(@inner_block)}
           </div>
-          <header :if={@title}>
-            <h1 class="font-serif text-3xl font-medium tracking-tight">{@title}</h1>
-            <p :if={@subtitle} class="mt-1 text-sm text-base-content/70">{@subtitle}</p>
-          </header>
-          {render_slot(@inner_block)}
-        </div>
-      </main>
+        </main>
+      </div>
     </div>
 
     <.flash_group flash={@flash} />

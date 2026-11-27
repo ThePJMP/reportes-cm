@@ -57,6 +57,10 @@ defmodule ReportesCm.Assistant.Budget do
     end
   end
 
+  @doc "Questions the user may still ask today (for the demo notice)."
+  def questions_left(user, today \\ Date.utc_today()),
+    do: max(config(:user_daily_questions) - questions_today(user, today), 0)
+
   @doc "Adds a question and its tokens to the day's usage."
   def record(user, input_tokens, output_tokens, today \\ Date.utc_today()) do
     row = Ash.create!(Usage, %{user_id: user.id, day: today}, action: :touch, authorize?: false)

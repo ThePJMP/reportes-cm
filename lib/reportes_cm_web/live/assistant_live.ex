@@ -24,11 +24,24 @@ defmodule ReportesCmWeb.AssistantLive do
        history: messages,
        pending?: false,
        error: nil,
+       demo?: ReportesCm.Demo.Mode.enabled?(),
        form: to_form(%{"question" => prefill(params)})
      )
+     |> assign_budget()
      |> assign(:next, messages |> List.last() |> next_questions())
      |> stream(:messages, messages)}
   end
+
+  # Demo notice data: the real limits, and whether the shared monthly budget is spent.
+  defp assign_budget(%{assigns: %{demo?: true, current_user: user}} = socket) do
+    assign(socket,
+      daily_limit: Budget.config(:user_daily_questions),
+      questions_left: Budget.questions_left(user),
+      budget_exhausted?: Budget.check(user) == {:error, :global_monthly}
+    )
+  end
+
+  defp assign_budget(socket), do: assign(socket, budget_exhausted?: false)
 
   # `/assistant?q=...` (suggested questions on the overview) pre-fills the box; it never sends.
   defp prefill(%{"q" => q}) when is_binary(q), do: String.slice(q, 0, 300)
@@ -127,7 +140,8 @@ defmodule ReportesCmWeb.AssistantLive do
   end
 
   def handle_async(:ask, {:ok, {:error, reason}}, socket),
-    do: {:noreply, assign(socket, pending?: false, error: error_text(reason))}
+    do:
+      {:noreply, socket |> assign(pending?: false, error: error_text(reason)) |> assign_budget()}
 
   def handle_async(:ask, {:exit, _}, socket),
     do: {:noreply, assign(socket, pending?: false, error: error_text(:crash))}
@@ -135,8 +149,11 @@ defmodule ReportesCmWeb.AssistantLive do
   defp error_text(:user_daily),
     do: gettext("You've reached today's question limit. Come back tomorrow.")
 
-  defp error_text(:global_monthly),
-    do: gettext("The assistant has reached its monthly usage limit.")
+  defp error_text(:global_monthly) do
+    if ReportesCm.Demo.Mode.enabled?(),
+      do: demo_budget_text(),
+      else: gettext("The assistant has reached its monthly usage limit.")
+  end
 
   defp error_text(:iteration_cap),
     do: gettext("The question needed too many steps. Try a more specific one.")
@@ -417,6 +434,12 @@ defmodule ReportesCmWeb.AssistantLive do
     "https://gravatar.com/avatar/#{hash}?s=72&d=404"
   end
 
+  defp demo_budget_text,
+    do:
+      gettext(
+        "The demo's AI usage limit has been reached. You can still explore ministry analytics, campuses, and historical trends."
+      )
+
   @impl true
   def render(assigns) do
     ~H"""
@@ -427,6 +450,32 @@ defmodule ReportesCmWeb.AssistantLive do
       title={gettext("AI Assistant")}
       subtitle={gettext("Ask about your campuses' metrics")}
     >
+      <div
+        :if={@demo?}
+        id="demo-ai-notice"
+        class="mb-3 space-y-1 rounded-lg border border-[#ecd9a8] bg-[#faf0d9]/60 px-3.5 py-2.5 text-xs leading-relaxed text-[#6b4608]"
+      >
+        <p :if={@budget_exhausted?} id="demo-budget-exhausted" class="font-medium">
+          {demo_budget_text()}
+        </p>
+        <p :if={not @budget_exhausted?} id="demo-usage-notice">
+          {gettext(
+            "Explore CM AIde for free. AI usage is limited per visitor to ensure fair access for everyone during the hackathon."
+          )}
+          <span id="demo-usage-limits" class="whitespace-nowrap font-medium">
+            {gettext("%{left} of %{limit} questions left today.",
+              left: @questions_left,
+              limit: @daily_limit
+            )}
+          </span>
+        </p>
+        <p id="demo-privacy-notice">
+          {gettext(
+            "This demo uses synthetic ministry data to protect church privacy. Analytics are calculated from the demonstration dataset, and AIde generates responses dynamically using Anthropic Claude."
+          )}
+        </p>
+      </div>
+
       <div
         id="messages"
         phx-update="stream"

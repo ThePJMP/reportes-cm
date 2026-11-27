@@ -295,6 +295,36 @@ defmodule ReportesCm.Demo.ModeTest do
       assert :ok = Budget.check(ub)
     end
 
+    test "the assistant shows the demo notices with the real limits", %{conn: conn} do
+      conn = get(conn, "/demo")
+      {:ok, view, _} = live(recycle(conn), "/assistant")
+
+      assert has_element?(view, "#demo-badge")
+      assert has_element?(view, "#demo-usage-notice")
+      assert has_element?(view, "#demo-usage-limits", "8 of 8")
+      assert has_element?(view, "#demo-privacy-notice")
+      refute has_element?(view, "#demo-budget-exhausted")
+
+      [visitor] = Ash.read!(ReportesCm.Accounts.User, authorize?: false)
+      Budget.record(visitor, 10, 10)
+      {:ok, view, _} = live(recycle(conn), "/assistant")
+      assert has_element?(view, "#demo-usage-limits", "7 of 8")
+    end
+
+    test "when the global budget is spent the notice says so and asking stays refused", %{
+      conn: conn
+    } do
+      conn = get(conn, "/demo")
+      [visitor] = Ash.read!(ReportesCm.Accounts.User, authorize?: false)
+      Budget.record(visitor, 200_000, 100_000)
+      assert {:error, :global_monthly} = Budget.check(visitor)
+
+      {:ok, view, _} = live(recycle(conn), "/assistant")
+      assert has_element?(view, "#demo-budget-exhausted")
+      refute has_element?(view, "#demo-usage-notice")
+      assert has_element?(view, "#demo-privacy-notice")
+    end
+
     test "assistant limits are the demo ones" do
       assert Budget.config(:user_daily_questions) == 8
       assert Budget.config(:global_monthly_tokens) == 300_000
