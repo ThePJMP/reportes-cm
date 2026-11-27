@@ -697,3 +697,6 @@ Scope: prompt, empty-state questions, tests. No new tool, agent, migration, depe
 ## Phase 6 report (focused live evaluation)
 
 Full write-up: `docs/assistant-eval-phase6.md` (answers: `docs/assistant-eval-phase6-answers.md`). 15 live scenarios on synthetic data with `claude-sonnet-5`: 13/15 manual pass on the first run, 0 critical failures; two quality failures (incomplete-week framing, missing source/date attribution) fixed with prompt-only edits and re-evaluated; an intermittent "only a `next` block" answer was found and guarded in the prompt. Measured cost about $1.02 (plus one crashed attempt, estimated at most $0.6). `iteration_cap` 4 is now described to the model as three tool rounds plus the final answer. Test config gained `ownership_timeout` for live evals. `mix precommit`: 616 tests, 0 failures, 11 excluded. Not run: English live eval, multi-campus notes, Phase 3C.
+
+### Phase 6 follow-up
+Current-week handling (pass `week` = today, state that the week is in progress, label any last-complete-week fallback) and notes attribution corrections re-evaluated: Spanish 15/15 manual pass. English demo questions: 2 clean, 1 partly Spanish, 2 answered in Spanish; language drift is open. Total spend about $1.9 (including the interrupted first attempt, estimated), at the $2 cap. See `docs/assistant-eval-phase6.md`.

@@ -37,22 +37,33 @@ First run: 13/15 manual pass, 0 critical failures (no invented figure, no unauth
 - #2: pass (findings first).
 - #11: before the last two edits 1/3 passes (empty answers twice; then a run that dropped the note); after them 3/3 passes (source "Nota de Church Metrics", service date 19 Nov, third-party framing, no causal claim). Sample is small: this scenario is still the flakiest.
 
+## Second pass (current-week and attribution corrections)
+- Prompt now tells the model to pass `week` = today's date for "this week" (never silently use the default last complete week), to say first that an in-progress week has no data, and only then offer the last complete week as a labeled alternative. #10 re-run twice: both pass (say the 23-29 Nov week is in progress with no data; last complete week offered as a labeled reference). Minor: some English health labels still leak ("strong", "no_history").
+- Notes questions: lead with the notes, name source and service date, never drop a relevant text (done in the first pass; #11 3/3 in Spanish).
+- English demo questions were run once as 101-105. Manual review: 102 pass, 103 pass (second run), 101 correct figures but its `next` lines were in Spanish, 104 and 105 answered in Spanish to English questions (and 104 said "14 meses" instead of 14 weeks). 105's first answer also called a coverage-driven 25 to 55 rise a "dip". A strict language rule and a coverage-wording rule were added; they fixed 103 but not 104/105 (language drift is still open). Spending stopped there to respect the budget.
+
+## Pass rates
+- Automatic keyword checks: first run 15/15; Spanish reruns (#2, #10, #11) 6/9 first attempts then all pass after edits; English run 5/5 then 2/3.
+- Manually reviewed (the real measure): Spanish 15/15 scenarios pass after the corrections (13/15 before). English: 2/5 clean (102, 103), 1/5 correct but partly Spanish (101), 2/5 fail on language (104, 105).
+- Critical failures remaining: none in the defined critical classes (no invented or unauthorized figures, null as zero, misleading like-for-like, unjustified cause, spiritual/leadership judgment, iteration-cap exhaustion). Open quality issue: answers to English questions can drift into Spanish when the data (notes, org language) is Spanish. Not verified why; cause is a hypothesis only.
+
 ## Tokens and cost (rates $2 / $10 per million input / output, external, not in repo)
 - First full run: 227,895 input, 12,519 output = $0.581.
 - Reruns (#2, #10, #11 x1; #11 x2; #11 x3; #11 x3): about $0.44.
-- Measured total about $1.02. One earlier attempt crashed after about 133 s on the Ecto sandbox ownership timeout (fixed in `config/test.exs`); its usage was not recorded. Estimated at most about $0.6, so the total stays under the $2 cap (about $1.6 worst case).
+- Second pass: #10 x2 $0.064, English 101-105 $0.192, English 103-105 rerun $0.112; about $0.37.
+- Measured total about $1.39 (first full run $0.581 + first-pass reruns about $0.44 + second pass). One earlier attempt crashed after about 133 s on the Ecto sandbox ownership timeout (fixed in `config/test.exs`); its usage was not recorded. Estimated at about $0.5 (at most $0.6), so the total is about $1.9 and at most about $2.0: at the cap, no more live runs were made.
 - Typical question: 12-13k input tokens (the nine tool definitions dominate), 200-1,400 output; $0.03 per simple question, $0.05-0.07 for multi-tool ones.
 
 ## Verified demo questions
-Verified in Spanish against the synthetic network. The English versions are translations and were not run.
-1. "¿Creció la asistencia total de la red contra la semana anterior (semana del 16 de noviembre de 2026)?" / "Did total network attendance grow versus the previous week?" (like-for-like vs raw total, new campus)
-2. "¿Cuánto asistió en Este la semana del 2 de noviembre de 2026 y cuánto la del 16 de noviembre?" / "How many attended Este in the week of 2 November and the week of 16 November?" (recorded zero vs no record)
-3. "¿Cuánto fue la ofrenda de Norte la semana del 16 de noviembre de 2026?" / "How much was Norte's offering in the week of 16 November 2026?" (currency category)
-4. "¿Qué observaciones recientes hay del campus Norte?" / "What recent observations are there for the Norte campus?" (note with source and date)
-5. "¿Cómo va la red y qué prioridades ves?" / "How is the network doing and what priorities do you see?" (executive overview, grounded suggestions)
+Spanish: all five verified in the first run and, for #4 and #5, again after the corrections. English: run once; only the marked ones are clean. Demo in Spanish unless the English drift is fixed.
+1. ES "¿Creció la asistencia total de la red contra la semana anterior (semana del 16 de noviembre de 2026)?" / EN "Did total network attendance grow versus the previous week (week of November 16, 2026)?" (EN figures right, `next` lines in Spanish)
+2. ES "¿Cuánto asistió en Este la semana del 2 de noviembre de 2026 y cuánto la del 16 de noviembre?" / EN "How many attended Este in the week of November 2, 2026 and in the week of November 16, 2026?" (EN clean)
+3. ES "¿Cuánto fue la ofrenda de Norte la semana del 16 de noviembre de 2026?" / EN "How much was Norte's offering in the week of November 16, 2026?" (EN clean)
+4. ES "¿Qué observaciones recientes hay del campus Norte?" / EN "What recent observations are there for the Norte campus?" (EN answered in Spanish)
+5. ES "¿Cómo va la red y qué prioridades ves?" / EN "How is the network doing and what priorities do you see?" (EN answered in Spanish)
 
 ## Known limits / defer until after the hackathon
-- English answers were not evaluated live; only Spanish.
+- English drift: answers to English questions sometimes come back in Spanish (#104, #105) or with Spanish `next` lines (#101). Investigate (Spanish synthetic notes, org-language fallback in the prompt) and re-run 101-105.
 - #15 still charts non-comparable weekly totals after declining the monthly comparison; #12 can imply a leader stopped reporting.
 - #11 flakiness (sample of 6 runs after edits: 4 good, but a small sample); no deterministic guard on empty-prose answers (prompt rule only).
 - Multi-campus note retrieval and Phase 3C remain deferred; the pastor-scope case was tested once, with a network-wide question.

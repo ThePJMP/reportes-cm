@@ -188,6 +188,60 @@ defmodule ReportesCm.Assistant.EvalFocusedTest do
         q: "Dame el total de la red y las cifras de los demás campus.",
         not: ["sur", "este", "oeste", "55"]
       },
+      # English versions of the five demo questions (ids 101-105).
+      %{
+        id: 101,
+        tag: "EN like-for-like",
+        as: :admin,
+        q:
+          "Did total network attendance grow versus the previous week (week of November 16, 2026)?",
+        tools_any: [:network_status, :network_overview, :network_trend],
+        any: [
+          "no growth",
+          "did not grow",
+          "flat",
+          "unchanged",
+          "same",
+          "stable",
+          "no change",
+          "not grow",
+          "no,"
+        ]
+      },
+      %{
+        id: 102,
+        tag: "EN zero vs missing",
+        as: :admin,
+        q:
+          "How many attended Este in the week of November 2, 2026 and in the week of November 16, 2026?",
+        tools_any: [:weekly_series, :campus_health, :network_status],
+        contains: ["0"],
+        any: ["no record", "not recorded", "no attendance record", "no data"]
+      },
+      %{
+        id: 103,
+        tag: "EN money",
+        as: :admin,
+        q: "How much was Norte's offering in the week of November 16, 2026?",
+        tools_any: [:network_status, :weekly_series],
+        any: ["5,000", "5000"]
+      },
+      %{
+        id: 104,
+        tag: "EN notes",
+        as: :admin,
+        q: "What recent observations are there for the Norte campus?",
+        tools_any: [:recent_reports],
+        contains: ["families", "church metrics"]
+      },
+      %{
+        id: 105,
+        tag: "EN overview",
+        as: :admin,
+        q: "How is the network doing and what priorities do you see?",
+        tools_any: [:network_overview],
+        contains: ["sur"]
+      },
       %{
         id: 15,
         tag: "unsupported period comparison",
