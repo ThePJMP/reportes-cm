@@ -3,335 +3,293 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>CM AIde — design concept</title>
+    <title>CM AIde — design concept v2</title>
     <meta name="tidewave:canvas:version" content="1" />
     <script src="https://tidewave.ai/tc/canvas.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
     <style>
-      /* Tokens */
       .app {
-        --ink: #1d2a33; --ink-2: #4a5a66; --ink-3: #7a8893;
+        --ink: #1d2a33; --ink-2: #4a5a66; --ink-3: #6f7d88;
         --paper: #f7f8f6; --sheet: #ffffff; --line: #dfe4e2;
         --harbor: #1e6f78; --harbor-soft: #e1f0f1;
         --lamp: #b87a12; --lamp-soft: #faf0d9;
         --meadow: #4a7c4e; --meadow-soft: #e6f0e4;
         --gap: #9aa5ad;
         font-family: "Instrument Sans", system-ui, sans-serif;
-        color: var(--ink); background: var(--paper); font-size: 14px; line-height: 1.5;
-        display: flex; overflow: hidden; position: relative;
+        color: var(--ink); background: var(--paper); font-size: 14px; line-height: 1.45;
+        display: flex; flex-direction: column; overflow: hidden; position: relative;
       }
       .app * { box-sizing: border-box; }
       .app h1, .app h2, .app h3, .app p { margin: 0; }
-      .serif { font-family: "Newsreader", Georgia, serif; }
       .desktop { width: 1280px; height: 800px; }
-      .mobile { width: 390px; height: 800px; flex-direction: column; }
+      .mobile { width: 390px; height: 800px; }
+      .frame { display: flex; flex: 1; min-height: 0; }
+
+      /* Demo indicator: always visible, never in the way */
+      .demo { background: var(--lamp-soft); color: #6b4608; font-size: 12.5px; padding: 6px 16px; display: flex; justify-content: space-between; gap: 12px; flex: none; border-bottom: 1px solid #ecd9a8; }
+      .demo b { font-weight: 600; }
 
       /* Rail */
-      .rail { width: 208px; border-right: 1px solid var(--line); padding: 22px 14px; display: flex; flex-direction: column; gap: 4px; background: var(--sheet); flex: none; }
-      .brand { font-weight: 600; font-size: 17px; letter-spacing: -.01em; padding: 0 10px 2px; }
-      .brand b { color: var(--harbor); font-weight: 600; }
-      .tag { font-size: 11.5px; color: var(--ink-3); padding: 0 10px 20px; line-height: 1.3; }
+      .rail { width: 208px; border-right: 1px solid var(--line); padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; background: var(--sheet); flex: none; }
+      .brand { font-family: "Newsreader", serif; font-weight: 500; font-size: 20px; letter-spacing: -.01em; padding: 0 10px 18px; }
+      .brand b { color: var(--harbor); font-weight: 500; }
       .nav { padding: 9px 10px; border-radius: 8px; color: var(--ink-2); display: flex; gap: 10px; align-items: center; }
-      .nav.on { background: var(--harbor-soft); color: var(--harbor); font-weight: 600; }
       .nav i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; flex: none; }
+      .nav.on { background: var(--harbor-soft); color: var(--harbor); font-weight: 600; }
       .nav.on i { background: currentColor; }
+      .nav.ai { background: var(--sheet); color: var(--harbor); font-weight: 600; border: 1.5px solid var(--harbor); }
+      .nav.ai i { background: var(--harbor); }
+      .nav.ai.on { background: var(--harbor); color: #fff; }
+      .nav.ai.on i { background: #fff; border-color: #fff; }
       .rail .sp { flex: 1; }
       .org { border-top: 1px solid var(--line); padding: 12px 10px 0; font-size: 12.5px; color: var(--ink-2); }
       .org b { display: block; color: var(--ink); font-weight: 600; }
 
       /* Main */
-      .main { flex: 1; padding: 34px 44px; overflow: hidden; min-width: 0; }
-      .week { color: var(--ink-3); font-size: 12.5px; }
-      .lede { font-family: "Newsreader", serif; font-size: 31px; line-height: 1.22; font-weight: 400; letter-spacing: -.01em; margin: 6px 0 8px; max-width: 30em; }
-      .sub { color: var(--ink-2); max-width: 46em; }
-      .cover { display: flex; gap: 3px; margin: 16px 0 4px; }
-      .cover span { height: 8px; flex: 1; border-radius: 2px; background: var(--harbor); }
-      .cover span.miss { background: repeating-linear-gradient(135deg, var(--gap) 0 2px, transparent 2px 5px); outline: 1px solid var(--gap); outline-offset: -1px; }
-      .cap { font-size: 12px; color: var(--ink-3); }
+      .main { flex: 1; padding: 24px 32px; min-width: 0; overflow: hidden; display: flex; flex-direction: column; gap: 16px; }
+      .hd { display: flex; align-items: baseline; justify-content: space-between; }
+      .hd h1 { font-family: "Newsreader", serif; font-size: 28px; font-weight: 500; letter-spacing: -.01em; }
+      .muted { color: var(--ink-3); font-size: 12.5px; }
 
-      .cols { display: grid; grid-template-columns: 1fr 290px; gap: 44px; margin-top: 26px; }
-      .sec-h { font-weight: 600; font-size: 13px; color: var(--ink-2); margin-bottom: 4px; display: flex; gap: 8px; align-items: center; }
-      .item { border-left: 3px solid var(--lamp); padding: 4px 0 4px 18px; margin: 14px 0 22px; }
-      .item.good { border-color: var(--meadow); }
-      .item.thin { border-color: var(--gap); border-left-style: dashed; }
-      .item h3 { font-family: "Newsreader", serif; font-size: 20px; font-weight: 500; line-height: 1.25; }
-      .item p { color: var(--ink-2); margin-top: 4px; max-width: 40em; }
-      .acts { display: flex; gap: 10px; margin-top: 10px; font-size: 13px; }
-      .btn { border: 1px solid var(--harbor); color: var(--harbor); padding: 5px 12px; border-radius: 999px; font-weight: 500; background: transparent; }
-      .btn.fill { background: var(--harbor); color: #fff; }
-      .link { color: var(--ink-2); padding: 5px 0; text-decoration: underline; text-underline-offset: 3px; }
+      .askbar { background: var(--sheet); border: 1.5px solid var(--harbor); border-radius: 14px; padding: 12px 12px 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .askbar .ph { font-family: "Newsreader", serif; font-size: 18px; color: var(--ink-3); }
+      .go { background: var(--harbor); color: #fff; border-radius: 10px; padding: 8px 18px; font-weight: 600; flex: none; }
+      .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: -6px; }
+      .chips span { border: 1px solid var(--line); background: var(--sheet); border-radius: 999px; padding: 3px 12px; font-size: 12.5px; color: var(--ink-2); }
 
-      /* Evidence language */
-      .m, .r, .i { font-size: 12.5px; padding: 1px 7px; border-radius: 4px; white-space: nowrap; }
+      .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .stat { background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+      .stat .k { font-size: 12.5px; color: var(--ink-3); }
+      .stat .v { font-family: "Newsreader", serif; font-size: 30px; line-height: 1.1; font-weight: 500; font-variant-numeric: tabular-nums; margin-top: 2px; }
+      .stat .v small { font-family: "Instrument Sans", sans-serif; font-size: 13px; color: var(--ink-3); font-weight: 400; }
+      .stat .n { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+      .down { color: #8a5a0b; }
+      .cov { display: flex; gap: 3px; margin-top: 6px; }
+      .cov span { height: 7px; flex: 1; border-radius: 2px; background: var(--harbor); }
+      .cov span.x { background: repeating-linear-gradient(135deg, var(--gap) 0 2px, transparent 2px 5px); outline: 1px solid var(--gap); outline-offset: -1px; }
+
+      .two { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; flex: 1; min-height: 0; }
+      .panel { background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; min-width: 0; overflow: hidden; }
+      .panel h2 { font-size: 13.5px; font-weight: 600; }
+      .panel .sub { font-size: 12px; color: var(--ink-3); margin-bottom: 6px; }
+      .panel svg { width: 100%; height: auto; display: block; }
+      .panel text { font-family: "Instrument Sans", sans-serif; font-size: 11px; fill: var(--ink-3); }
+
+      /* Campus rows */
+      .grp { font-size: 12px; color: var(--ink-3); margin: 10px 0 2px; }
+      .grp:first-of-type { margin-top: 4px; }
+      .row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 7px 0; border-bottom: 1px solid var(--line); align-items: center; }
+      .row:last-child { border-bottom: 0; }
+      .row b { font-weight: 600; }
+      .row .why { grid-column: 1; font-size: 12.5px; color: var(--ink-2); }
+      .row .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+      .hl { font-size: 12px; padding: 1px 9px; border-radius: 999px; margin-left: 8px; font-weight: 500; white-space: nowrap; }
+      .hl.w { background: var(--lamp-soft); color: #7d5209; }
+      .hl.g { background: var(--meadow-soft); color: #36603a; }
+      .hl.n { background: #eceff0; color: var(--ink-2); }
+      .hl.n.hatch { background: repeating-linear-gradient(135deg, #eceff0 0 3px, #fff 3px 6px); border: 1px solid var(--gap); }
+
+      /* Evidence labels: used sparingly */
+      .m, .r, .i { font-size: 12px; padding: 0 6px; border-radius: 4px; white-space: nowrap; }
       .m { background: var(--harbor-soft); color: #14545b; }
-      .m::before { content: "● "; font-size: 8px; vertical-align: 1px; }
+      .m::before { content: "● "; font-size: 7px; vertical-align: 1px; }
       .r { background: var(--lamp-soft); color: #7d5209; }
       .r::before { content: "❝ "; }
       .i { border: 1px dashed var(--ink-3); color: var(--ink-2); font-style: italic; }
       .i::before { content: "◇ "; font-style: normal; }
-      .evrow { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 
-      .side h2, .side .sec-h { font-size: 13px; }
-      .side ul { list-style: none; padding: 0; margin: 8px 0 22px; }
-      .side li { padding: 8px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; }
-      .side li em { color: var(--ink-3); font-style: normal; font-size: 12.5px; text-align: right; }
-      .note-box { background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 12.5px; color: var(--ink-2); }
-
-      /* Ask */
-      .ask { flex: 1; display: grid; grid-template-columns: 1fr 340px; min-width: 0; }
-      .thread { padding: 30px 44px 0; display: flex; flex-direction: column; gap: 18px; overflow: hidden; }
-      .q { align-self: flex-end; background: var(--ink); color: #fff; padding: 9px 15px; border-radius: 16px 16px 4px 16px; max-width: 70%; }
-      .a { max-width: 44em; }
-      .a .serif { font-size: 17.5px; line-height: 1.55; }
-      .a p + p { margin-top: 10px; }
-      .a .h { font-weight: 600; font-size: 12.5px; color: var(--ink-3); margin: 14px 0 4px; }
-      .steps { font-size: 12.5px; color: var(--ink-3); display: flex; gap: 8px; align-items: center; }
-      .steps b { color: var(--harbor); font-weight: 500; }
-      .composer { margin-top: auto; padding: 12px 0 24px; }
-      .chips { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-      .chips span { border: 1px solid var(--line); background: var(--sheet); border-radius: 999px; padding: 4px 12px; font-size: 12.5px; color: var(--ink-2); }
-      .input { background: var(--sheet); border: 1px solid var(--ink-3); border-radius: 12px; padding: 12px 16px; color: var(--ink-3); display: flex; justify-content: space-between; }
-      .evid { border-left: 1px solid var(--line); background: var(--sheet); padding: 30px 24px; overflow: hidden; }
-      .evid h2 { font-size: 13px; color: var(--ink-2); font-weight: 600; margin-bottom: 10px; }
-      .legend { font-size: 12.5px; color: var(--ink-2); display: grid; gap: 6px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
-      .tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px; }
-      .tbl td { padding: 5px 0; border-bottom: 1px solid var(--line); }
-      .tbl td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-      .tbl .na { color: var(--ink-3); font-style: italic; }
+      /* Assistant */
+      .ask-main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 22px 32px 20px; min-width: 0; }
+      .ask-top { width: 100%; max-width: 760px; display: flex; justify-content: space-between; align-items: baseline; }
+      .ask-top h1 { font-family: "Newsreader", serif; font-size: 28px; font-weight: 500; }
+      .left { font-size: 12.5px; color: var(--ink-2); }
+      .btn { border: 1px solid var(--harbor); color: var(--harbor); padding: 5px 12px; border-radius: 999px; font-weight: 500; font-size: 13px; }
+      .btn.fill { background: var(--harbor); color: #fff; }
+      .thread { width: 100%; max-width: 760px; flex: 1; display: flex; flex-direction: column; gap: 16px; padding-top: 18px; overflow: hidden; }
+      .q { align-self: flex-end; background: var(--ink); color: #fff; padding: 9px 15px; border-radius: 16px 16px 4px 16px; max-width: 75%; }
+      .a { font-family: "Newsreader", serif; font-size: 17.5px; line-height: 1.5; max-width: 40em; }
+      .a ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; }
+      .a li { border-left: 3px solid var(--lamp); padding-left: 14px; }
+      .a li.g { border-color: var(--meadow); }
+      .a li small { display: block; font-family: "Instrument Sans", sans-serif; font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+      .a .foot { font-family: "Instrument Sans", sans-serif; font-size: 12.5px; color: var(--ink-3); margin-top: 12px; }
+      .composer { width: 100%; max-width: 760px; }
+      .composer .chips { margin: 0 0 10px; }
+      .boxin { background: var(--sheet); border: 1.5px solid var(--harbor); border-radius: 14px; padding: 12px 12px 12px 18px; display: flex; justify-content: space-between; align-items: center; color: var(--ink-3); }
 
       /* Campus */
-      .crumb { color: var(--ink-3); font-size: 12.5px; }
-      .ch { display: flex; justify-content: space-between; align-items: flex-end; margin: 4px 0 18px; }
-      .ch h1 { font-family: "Newsreader", serif; font-size: 34px; font-weight: 500; letter-spacing: -.01em; }
-      .status { font-size: 12.5px; padding: 3px 10px; border-radius: 999px; background: var(--lamp-soft); color: #7d5209; }
-      .chart { background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px 12px; }
-      .chart svg { width: 100%; height: auto; display: block; }
-      .chart text { font-family: "Instrument Sans", sans-serif; font-size: 11px; fill: var(--ink-3); }
-      .ctitle { display: flex; justify-content: space-between; margin-bottom: 6px; }
-      .ctitle b { font-weight: 600; }
-      .grid2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; margin-top: 20px; }
-      .quote { border-left: 3px solid var(--lamp); padding-left: 14px; margin: 8px 0 14px; font-family: "Newsreader", serif; font-size: 16.5px; line-height: 1.45; }
-      .quote small { display: block; font-family: "Instrument Sans", sans-serif; color: var(--ink-3); font-size: 12px; margin-top: 3px; }
-      .peer { display: grid; grid-template-columns: 90px 1fr 40px; gap: 8px; align-items: center; font-size: 12.5px; padding: 4px 0; }
-      .peer div { height: 6px; background: var(--line); border-radius: 3px; position: relative; }
-      .peer div i { position: absolute; inset: 0 auto 0 0; background: var(--harbor); border-radius: 3px; }
-      .peer.me div i { background: var(--lamp); }
+      .crumb { font-size: 12.5px; color: var(--ink-3); }
+      .ch { display: flex; justify-content: space-between; align-items: center; }
+      .ch h1 { font-family: "Newsreader", serif; font-size: 30px; font-weight: 500; display: flex; align-items: center; }
+      .ch h1 .hl { font-family: "Instrument Sans", sans-serif; font-size: 12.5px; }
+      .sel { border: 1px solid var(--line); background: var(--sheet); border-radius: 8px; padding: 4px 12px; font-size: 12.5px; color: var(--ink-2); }
+      .quote { border-left: 3px solid var(--lamp); padding-left: 12px; margin: 8px 0 12px; font-family: "Newsreader", serif; font-size: 16px; line-height: 1.4; }
+      .quote small { display: block; font-family: "Instrument Sans", sans-serif; color: var(--ink-3); font-size: 12px; }
 
       /* Mobile */
-      .m-top { padding: 18px 20px 4px; }
-      .m-body { padding: 4px 20px; overflow: hidden; flex: 1; }
-      .m-body .lede { font-size: 25px; }
-      .tab { height: 66px; border-top: 1px solid var(--line); background: var(--sheet); display: grid; grid-template-columns: repeat(4, 1fr); align-items: center; text-align: center; font-size: 11.5px; color: var(--ink-3); flex: none; }
+      .m-body { flex: 1; min-height: 0; overflow: hidden; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+      .m-body .hd h1 { font-size: 24px; }
+      .m-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .m-stats .stat { padding: 9px 10px; }
+      .m-stats .stat .v { font-size: 22px; }
+      .m-stats .stat .k { font-size: 11.5px; }
+      .m-stats .stat .n { font-size: 11px; }
+      .tab { height: 62px; border-top: 1px solid var(--line); background: var(--sheet); display: grid; grid-template-columns: 1fr 1.3fr 1fr; align-items: center; text-align: center; font-size: 12px; color: var(--ink-3); flex: none; gap: 6px; padding: 0 8px; }
       .tab .on { color: var(--harbor); font-weight: 600; }
-      .tab .askb { background: var(--harbor); color: #fff; border-radius: 999px; padding: 8px 0; margin: 0 8px; font-weight: 600; font-size: 12.5px; }
-      .sheet { position: absolute; left: 0; right: 0; bottom: 66px; background: var(--sheet); border-radius: 18px 18px 0 0; border: 1px solid var(--line); padding: 10px 20px 16px; box-shadow: 0 -8px 24px rgba(29,42,51,.12); }
-      .grab { width: 36px; height: 4px; background: var(--line); border-radius: 2px; margin: 0 auto 12px; }
+      .tab .askb { background: var(--sheet); color: var(--harbor); border: 1.5px solid var(--harbor); border-radius: 999px; padding: 8px 0; font-weight: 600; font-size: 13px; }
+      .tab .askb.on { background: var(--harbor); color: #fff; }
     </style>
   </head>
 
   <body>
     <design-document theme="light">
-      <design-round marker="1">
-        <design-header>CM AIde — from observation to understanding to care</design-header>
+      <design-round marker="3">
+        <design-header>v2 — Overview, assistant and campus, with only what the app can back</design-header>
         <design-note>
-          <p><strong>Strategy.</strong> Leaders don't need more charts; they need to know <em>what deserves their attention this week, how sure we are, and what to ask next</em>. So the product opens on a short written briefing (not a KPI grid), and the assistant isn't a chat bubble in a corner. It is the way you follow any observation deeper. Every sentence anywhere in the product carries one of three evidence marks, so facts, leader reports, and possible explanations are never blended:</p>
-          <p><span style="background:#e1f0f1;padding:1px 7px;border-radius:4px">● Measured</span> verified statistic from Church Metrics &nbsp; <span style="background:#faf0d9;padding:1px 7px;border-radius:4px">❝ Reported</span> a leader's own note, quoted &nbsp; <span style="border:1px dashed #888;padding:1px 7px;border-radius:4px;font-style:italic">◇ Possible</span> interpretation, offered as a question.</p>
-          <p><strong>Navigation (5 items).</strong> Today (weekly briefing) · Ask (assistant, also reachable from every item) · Campuses (list, then campus page) · Reporting (coverage, gaps, optional WhatsApp inbox) · Settings (admin: organization, Church Metrics, categories, users and campus permissions, WhatsApp). Demo mode adds a persistent "Sample data" ribbon, nothing more.</p>
-          <p><strong>Journey.</strong> Today → read an item → "Ask about this" opens Ask pre-loaded with that campus and period → "Open Northside" shows the full evidence. The same thread works backwards: any campus name in an answer opens its page.</p>
-          <p><strong>Identity.</strong> Cool paper (#f7f8f6), ink slate (#1d2a33), harbor teal (#1e6f78) for measured fact and actions, lamp amber (#b87a12) for "may benefit from follow-up" (never red: nothing here is a failure), meadow green (#4a7c4e) for favorable developments, grey hatching for missing data. Newsreader (a text serif) for the voice of the briefing and answers; Instrument Sans for data and controls. Hatching is the one signature element: <strong>missing is drawn as a gap, never as zero</strong>, in coverage bars, charts, and tables alike.</p>
-          <p><strong>Responsive.</strong> Desktop: slim rail, briefing plus a reporting column, evidence panel beside the thread. Mobile: the same briefing as one column, bottom tabs with Ask centered, and the evidence panel becomes a bottom sheet.</p>
+          <p><strong>What changed.</strong> "Today" is now <strong>Overview</strong>. It opens with a plain quantitative strip (recorded attendance, comparable weekly change, reporting coverage), then the 12-week chart, then a short list of campuses grouped by the app's existing health labels. Nothing on it needs the AI: the assistant is one tap away (a prominent ask bar and a filled menu item), but only runs when the user asks. The suggested questions are fixed text. Measured / Reported / Possible appear only where they add meaning: Measured on numbers inside AI answers, Reported on leader notes, Possible only inside an AI answer when it offers an explanation. The Overview itself uses plain text and health chips. A "Demo environment" strip is always visible. Typography, palette and the hatched "missing, never zero" signature are unchanged.</p>
+          <p><strong>Audit against the real application.</strong></p>
+          <p><strong>Removed (not supported):</strong> peer-campus benchmarking and "similar campuses" comparisons; the shaded "usual range" confidence band; seasonal explanations ("could be seasonal"); reporting-schedule predictions ("usually Mondays"); the structured AI evidence side panel and the "Checked 12 weeks…" step line; the separate Reporting page (the app has no such page, and administration is hidden in demo mode); streak claims ("9 weeks in a row") and small-group percentages that depend on a configured category.</p>
+          <p><strong>Kept, backed by existing code:</strong> network total, comparable change vs the previous week and campuses compared (<code>Overview</code>); campuses with numbers vs total; the 12-week network trend over a fixed campus set where weeks with any missing campus are left as gaps (<code>network_trend</code>, <code>comparable_total</code>); health labels with the app's own reasons (no data, not enough history, incomplete, deteriorating, recovering, watch, strong, improving, stable); weeks since last record; per-campus weekly series for any category; leader notes (<code>recent_reports</code>); the assistant's daily question limit.</p>
+          <p><strong>Flagged (small build needed, not in the current app):</strong> "Ask about Northside" buttons prefill the question box through <code>/assistant?q=…</code>. The prefill exists only in the paused redesign patch. The grouped finding list and the stat strip are a new layout over existing data. The campus page's "Category" selector assumes the existing category catalog is exposed in the UI. Status labels are presentation names only (Declining attendance, Worth monitoring, Signs of recovery, Positive trend, Recent improvement, Stable attendance, Incomplete records, Insufficient history, No attendance record); the underlying classifications are unchanged.</p>
         </design-note>
         <design-options>
-          <!-- TODAY -->
-          <design-option marker="1a">
-            <design-header>Today — the weekly briefing (desktop)</design-header>
+          <!-- OVERVIEW DESKTOP -->
+          <design-option marker="3a">
+            <design-header>Overview (desktop)</design-header>
             <design-card>
               <div class="app desktop">
-                <nav class="rail" aria-label="Primary">
-                  <div class="brand">CM <b>AIde</b></div>
-                  <div class="tag">Better information.<br />Better pastoral care.</div>
-                  <div class="nav on"><i></i>Today</div>
-                  <div class="nav"><i></i>Ask</div>
-                  <div class="nav"><i></i>Campuses</div>
-                  <div class="nav"><i></i>Reporting</div>
-                  <div class="sp"></div>
-                  <div class="nav"><i></i>Settings</div>
-                  <div class="org"><b>Grace Fellowship Network</b>11 campuses · Elena Ruiz</div>
-                </nav>
-                <main class="main">
-                  <div class="week">Week of Nov 16–22 · updated Monday 7:40 am</div>
-                  <h1 class="lede">Most campuses are steady. Three things deserve a closer look this week.</h1>
-                  <p class="sub">9 of 11 campuses have reported. Totals below only include campuses that reported.</p>
-                  <div class="cover" role="img" aria-label="9 of 11 campuses reported; Lakeview and Riverbend have not">
-                    <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="miss"></span><span class="miss"></span>
-                  </div>
-                  <div class="cap">Not yet reported: Lakeview, Riverbend. Their attendance is unknown, not zero.</div>
+                <div class="demo"><span><b>Demo environment</b> · synthetic data, read-only</span><span>8 questions left today</span></div>
+                <div class="frame">
+                  <nav class="rail" aria-label="Primary">
+                    <div class="brand">CM <b>AIde</b></div>
+                    <div class="nav on"><i></i>Overview</div>
+                    <div class="nav ai"><i></i>AI Assistant</div>
+                    <div class="nav"><i></i>Campus</div>
+                    <div class="sp"></div>
+                    <div class="org"><b>NYC Small Groups</b>11 campuses</div>
+                  </nav>
+                  <main class="main">
+                    <div class="hd"><h1>Overview</h1><span class="muted">Week of Nov 16–22</span></div>
 
-                  <div class="cols">
-                    <div>
-                      <div class="sec-h">May benefit from follow-up</div>
-                      <div class="item">
-                        <h3>Northside has drifted below its usual range for 5 weeks.</h3>
-                        <p>Sunday attendance went from 212 to 174 over 12 weeks. Week 10 was not reported.</p>
-                        <div class="evrow"><span class="m">174 now, usual range 195–225</span><span class="r">"Two volunteer families moved away" — Marcos, Oct 28</span><span class="i">Could be seasonal or a change in volunteers</span></div>
-                        <div class="acts"><span class="btn fill">Ask about Northside</span><span class="link">Open campus</span></div>
-                      </div>
-                      <div class="item">
-                        <h3>Eastgate's small groups shrank while the campus stayed flat.</h3>
-                        <p>Group attendance fell 18% in 8 weeks; Sunday attendance changed by 1%.</p>
-                        <div class="evrow"><span class="m">−18% groups, +1% Sunday</span><span class="i">People may be attending Sunday but not connecting</span></div>
-                        <div class="acts"><span class="btn">Ask about Eastgate</span></div>
-                      </div>
+                    <div class="askbar"><span class="ph">Ask about your campuses…</span><span class="go">Ask</span></div>
+                    <div class="chips"><span>How are my campuses doing?</span><span>What should I prioritize this week?</span><span>What can we celebrate?</span></div>
 
-                      <div class="sec-h" style="margin-top:8px">Worth celebrating</div>
-                      <div class="item good">
-                        <h3>Hillcrest has grown 9 weeks in a row.</h3>
-                        <p>Up 23% since September, the longest run among your campuses.</p>
-                        <div class="evrow"><span class="m">+23% in 9 weeks</span><span class="r">"We started a welcome team" — Ana, Sep 14</span></div>
-                        <div class="acts"><span class="btn">Ask what's working</span></div>
-                      </div>
+                    <div class="stats">
+                      <div class="stat"><div class="k">Recorded attendance</div><div class="v">1,842 <small>people</small></div><div class="n">9 campuses with numbers</div></div>
+                      <div class="stat"><div class="k">Change vs previous week</div><div class="v down">−1.4%</div><div class="n">9 campuses reported both weeks</div></div>
+                      <div class="stat"><div class="k">Reporting coverage</div><div class="v">9 <small>of 11 campuses</small></div>
+                        <div class="cov" role="img" aria-label="9 of 11 campuses have numbers"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="x"></span><span class="x"></span></div></div>
+                    </div>
 
-                      <div class="item thin">
-                        <h3>Not enough history yet for Maple Court.</h3>
-                        <p>Only 4 weeks of reports. We'll compare it with similar campuses once it reaches 8.</p>
-                      </div>
-                    </div>
-                    <aside class="side">
-                      <div class="sec-h">Reporting this week</div>
-                      <ul>
-                        <li>Hillcrest <em>reported</em></li>
-                        <li>Northside <em>reported</em></li>
-                        <li>Eastgate <em>reported</em></li>
-                        <li>Lakeview <em>not yet · usually Mondays</em></li>
-                        <li>Riverbend <em>not yet · 2 weeks missing</em></li>
-                      </ul>
-                      <div class="note-box">Campuses are compared only with others of similar size and age, so a church plant is never measured against your largest campus.</div>
-                    </aside>
-                  </div>
-                </main>
-              </div>
-            </design-card>
-            <design-note>The home screen is a briefing with a clear order: attention, celebration, insufficient data. No KPI tiles. The coverage strip is the first data visual because trust in every number below depends on it.</design-note>
-          </design-option>
+                    <div class="two">
+                      <section class="panel">
+                        <h2>Attendance, last 12 weeks</h2>
+                        <div class="sub">Same 9 campuses each week. A week with any of them missing is left blank, not drawn as zero.</div>
+                        <svg viewBox="0 0 640 450" role="img" aria-label="Network attendance over 12 weeks: 1,905 in September to 1,842 in the latest week; week 6 is blank because a campus was missing"><defs><pattern id="h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#9aa5ad" stroke-width="1.5" /></pattern></defs><line x1="44" y1="400.0" x2="624" y2="400.0" stroke="#dfe4e2" /><text x="6" y="404.0" style="font-size:11px">1,800</text><line x1="44" y1="212.0" x2="624" y2="212.0" stroke="#eef1f0" /><text x="6" y="216.0" style="font-size:11px">1,880</text><line x1="44" y1="24.0" x2="624" y2="24.0" stroke="#eef1f0" /><text x="6" y="28.0" style="font-size:11px">1,960</text><rect x="292.5" y="24" width="30" height="376" fill="url(#h)" opacity=".5" /><text x="307.5" y="418" text-anchor="middle" style="font-size:11px">Missing</text><polyline fill="none" stroke="#1e6f78" stroke-width="2.5" stroke-linejoin="round" points="44.0,153.2 96.7,115.7 149.4,85.1 202.1,125.1 254.8,52.2" /><polyline fill="none" stroke="#1e6f78" stroke-width="2.5" stroke-linejoin="round" points="360.2,92.2 412.9,160.3 465.6,181.4 518.3,214.3 571.0,240.2 623.7,301.3" /><circle cx="623.7" cy="301.3" r="5.0" fill="#1e6f78" /><text x="623.7" y="327.3" text-anchor="end" style="fill:#1d2a33;font-weight:600;font-size:12px">1,842</text><text x="44" y="444" style="font-size:11px">Sep 6</text><text x="624" y="444" text-anchor="end" style="font-size:11px">Nov 22</text></svg>
+                      </section>
 
-          <!-- ASK -->
-          <design-option marker="1b">
-            <design-header>Ask — assistant with visible evidence (desktop)</design-header>
-            <design-card>
-              <div class="app desktop">
-                <nav class="rail" aria-label="Primary">
-                  <div class="brand">CM <b>AIde</b></div>
-                  <div class="tag">Better information.<br />Better pastoral care.</div>
-                  <div class="nav"><i></i>Today</div>
-                  <div class="nav on"><i></i>Ask</div>
-                  <div class="nav"><i></i>Campuses</div>
-                  <div class="nav"><i></i>Reporting</div>
-                  <div class="sp"></div>
-                  <div class="nav"><i></i>Settings</div>
-                  <div class="org"><b>Grace Fellowship Network</b>11 campuses · Elena Ruiz</div>
-                </nav>
-                <div class="ask">
-                  <section class="thread" aria-label="Conversation">
-                    <div class="q">Which campuses could benefit from pastoral follow-up?</div>
-                    <div class="a">
-                      <div class="steps"><b>Checked</b> 12 weeks of attendance · coverage · 6 leader notes</div>
-                      <div class="serif" style="margin-top:8px">
-                        <p>Two campuses stand out, and one is worth a conversation before any conclusion.</p>
-                        <p><strong>Northside</strong> has been below its usual range for five weeks <span class="m">174 vs 195–225</span>. Its leader mentioned two volunteer families leaving <span class="r">Marcos, Oct 28</span>. <span class="i">That may be part of the story, but the notes don't say how many people it affects.</span></p>
-                        <p><strong>Eastgate</strong> is flat on Sundays <span class="m">+1%</span> while small groups fell <span class="m">−18%</span>. <span class="i">One possibility is that newer attendees aren't finding a group.</span></p>
-                      </div>
-                      <div class="h">What I can't tell you</div>
-                      <p>Riverbend hasn't reported for two weeks, so I haven't included it. Maple Court has only 4 weeks of history.</p>
-                      <div class="h">You might consider</div>
-                      <p>Calling Marcos before the next report, and asking Eastgate's leader how newcomers are invited into groups.</p>
+                      <section class="panel">
+                        <h2>Campuses</h2>
+                        <div class="grp">Worth a closer look</div>
+                        <div class="row"><span><b>Northside</b><span class="hl w">Declining attendance</span></span><span class="num">174</span><span class="why">Down for 5 weeks</span></div>
+                        <div class="row"><span><b>Eastgate</b><span class="hl w">Worth monitoring</span></span><span class="num">311</span><span class="why">Down trend, below its recent average</span></div>
+                        <div class="grp">Going well</div>
+                        <div class="row"><span><b>Hillcrest</b><span class="hl g">Positive trend</span></span><span class="num">268</span><span class="why">Up trend, above its average</span></div>
+                        <div class="grp">No record this week</div>
+                        <div class="row"><span><b>Lakeview</b><span class="hl n hatch">No attendance record</span></span><span class="num">—</span><span class="why">Last recorded 1 week ago</span></div>
+                        <div class="row"><span><b>Riverbend</b><span class="hl n hatch">No attendance record</span></span><span class="num">—</span><span class="why">Last recorded 3 weeks ago</span></div>
+                      </section>
                     </div>
-                    <div class="composer">
-                      <div class="chips"><span>How has Northside changed over 12 weeks?</span><span>What notes did Eastgate's leaders write?</span><span>What can we celebrate?</span></div>
-                      <div class="input"><span>Ask about your ministry…</span><span style="color:var(--harbor);font-weight:600">Send</span></div>
-                    </div>
-                  </section>
-                  <aside class="evid" aria-label="Evidence for this answer">
-                    <h2>Evidence behind this answer</h2>
-                    <div style="font-weight:600">Northside · Sunday attendance</div>
-                    <table class="tbl">
-                      <tr><td>Nov 22</td><td>174</td></tr>
-                      <tr><td>Nov 15</td><td>179</td></tr>
-                      <tr><td>Nov 8</td><td class="na">Not reported</td></tr>
-                      <tr><td>Nov 1</td><td>186</td></tr>
-                      <tr><td>Usual range</td><td>195–225</td></tr>
-                    </table>
-                    <div style="font-weight:600;margin-top:18px">Leader note</div>
-                    <div class="quote" style="font-size:15px">"Two volunteer families moved away this month."<small>Marcos Díaz · Oct 28</small></div>
-                    <div class="legend">
-                      <span><span class="m">Measured</span> from Church Metrics</span>
-                      <span><span class="r">Reported</span> a leader's words</span>
-                      <span><span class="i">Possible</span> a question, not a finding</span>
-                    </div>
-                  </aside>
+                  </main>
                 </div>
               </div>
             </design-card>
-            <design-note>Answers have a fixed, honest shape: what stands out, what can't be known, what to consider. Suggestions are phrased as options. The evidence panel shows the actual rows, with the gap displayed as "Not reported".</design-note>
+            <design-note>Useful with the AI off: every number and label is computed by the app on load. "No record" is hatched and shows "—", never 0. Rows open the campus page; "Ask" is always available above.</design-note>
           </design-option>
 
-          <!-- CAMPUS -->
-          <design-option marker="1c">
-            <design-header>Campus page — Northside (desktop)</design-header>
+          <!-- ASSISTANT DESKTOP -->
+          <design-option marker="3b">
+            <design-header>AI Assistant (desktop)</design-header>
             <design-card>
               <div class="app desktop">
-                <nav class="rail" aria-label="Primary">
-                  <div class="brand">CM <b>AIde</b></div>
-                  <div class="tag">Better information.<br />Better pastoral care.</div>
-                  <div class="nav"><i></i>Today</div>
-                  <div class="nav"><i></i>Ask</div>
-                  <div class="nav on"><i></i>Campuses</div>
-                  <div class="nav"><i></i>Reporting</div>
-                  <div class="sp"></div>
-                  <div class="nav"><i></i>Settings</div>
-                  <div class="org"><b>Grace Fellowship Network</b>11 campuses · Elena Ruiz</div>
-                </nav>
-                <main class="main">
-                  <div class="crumb">Campuses / Northside</div>
-                  <div class="ch">
-                    <h1>Northside</h1>
-                    <span class="status">May benefit from follow-up</span>
-                  </div>
-                  <div class="chart">
-                    <div class="ctitle"><b>Sunday attendance, last 12 weeks</b><span class="cap">Shaded band: usual range for similar campuses</span></div>
-                    <svg viewBox="0 0 600 190" role="img" aria-label="Attendance fell from 212 to 174 over 12 weeks; week 10 was not reported">
-                      <defs><pattern id="h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#9aa5ad" stroke-width="1.5" /></pattern></defs>
-                      <rect x="20" y="31" width="560" height="65" fill="#e1f0f1" />
-                      <text x="24" y="43">195–225</text>
-                      <rect x="462" y="20" width="32" height="130" fill="url(#h)" opacity=".55" />
-                      <text x="446" y="166">Not reported</text>
-                      <polyline fill="none" stroke="#1e6f78" stroke-width="2.5" stroke-linejoin="round" points="20,59 70.9,68 121.8,53 172.7,64 223.6,75 274.5,90 325.4,83.5 376.3,107 427.2,116" />
-                      <polyline fill="none" stroke="#1e6f78" stroke-width="2.5" stroke-linejoin="round" points="529,135 579.9,141.5" />
-                      <circle cx="579.9" cy="141.5" r="5" fill="#b87a12" />
-                      <text x="530" y="130" style="fill:#1d2a33;font-weight:600">174</text>
-                      <text x="20" y="184">Sep 6</text><text x="545" y="184">Nov 22</text>
-                    </svg>
-                  </div>
-                  <div class="grid2">
-                    <div>
-                      <div class="sec-h">What leaders have reported</div>
-                      <div class="quote">"Two volunteer families moved away this month. We're covering kids' check-in ourselves."<small>Marcos Díaz, campus leader · Oct 28</small></div>
-                      <div class="quote" style="border-color:var(--gap)">"Great turnout at the harvest dinner."<small>Marcos Díaz · Oct 14</small></div>
-                      <div class="acts"><span class="btn fill">Ask about Northside</span><span class="link">See all 6 notes</span></div>
+                <div class="demo"><span><b>Demo environment</b> · synthetic data, read-only</span><span>7 questions left today</span></div>
+                <div class="frame">
+                  <nav class="rail" aria-label="Primary">
+                    <div class="brand">CM <b>AIde</b></div>
+                    <div class="nav"><i></i>Overview</div>
+                    <div class="nav ai on"><i></i>AI Assistant</div>
+                    <div class="nav"><i></i>Campus</div>
+                    <div class="sp"></div>
+                    <div class="org"><b>NYC Small Groups</b>11 campuses</div>
+                  </nav>
+                  <main class="ask-main">
+                    <div class="ask-top"><h1>AI Assistant</h1><span class="btn">New conversation</span></div>
+                    <section class="thread" aria-label="Conversation">
+                      <div class="q">Which campuses could benefit from pastoral follow-up?</div>
+                      <div class="a">
+                        Two campuses stand out this week.
+                        <ul>
+                          <li><strong>Northside</strong> has declined for five weeks, to <span class="m">174</span>.
+                            <small>Leader note, Oct 28: <span class="r">"Two volunteer families moved away."</span> <span class="i">That may be part of it.</span></small></li>
+                          <li><strong>Eastgate</strong> is trending down and sits below its recent average <span class="m">311</span>.</li>
+                          <li class="g"><strong>Hillcrest</strong> is trending up, above its average <span class="m">268</span>.</li>
+                        </ul>
+                        <p class="foot">Lakeview and Riverbend have no record this week, so they aren't included.</p>
+                      </div>
+                    </section>
+                    <div class="composer">
+                      <div class="chips"><span>How has Northside changed over 12 weeks?</span><span>What have leaders reported recently?</span></div>
+                      <div class="boxin"><span class="serif" style="font-family:Newsreader,serif;font-size:18px">Ask about your campuses…</span><span class="go">Ask</span></div>
                     </div>
-                    <div>
-                      <div class="sec-h">Compared with similar campuses (150–250 attendance)</div>
-                      <div class="peer"><span>Hillcrest</span><div><i style="width:88%"></i></div><span>+23%</span></div>
-                      <div class="peer"><span>Eastgate</span><div><i style="width:52%"></i></div><span>+1%</span></div>
-                      <div class="peer"><span>Lakeview</span><div><i style="width:50%"></i></div><span>0%</span></div>
-                      <div class="peer me"><span>Northside</span><div><i style="width:22%"></i></div><span>−18%</span></div>
-                      <p class="cap" style="margin-top:8px">Change over 12 weeks. Riverbend is excluded: it has missing reports.</p>
-                    </div>
-                  </div>
-                </main>
+                  </main>
+                </div>
               </div>
             </design-card>
-            <design-note>One chart per question. The line breaks where data is missing instead of dropping to zero or silently bridging the gap. Amber marks "look here", not "failing".</design-note>
+            <design-note>Short, scannable answers: three lines, each with its figure. Labels appear once per claim: Measured on figures, Reported on the quote, Possible on the single explanation. No side panel; the answer is the evidence.</design-note>
+          </design-option>
+
+          <!-- CAMPUS DESKTOP -->
+          <design-option marker="3c">
+            <design-header>Campus page (desktop)</design-header>
+            <design-card>
+              <div class="app desktop">
+                <div class="demo"><span><b>Demo environment</b> · synthetic data, read-only</span><span>8 questions left today</span></div>
+                <div class="frame">
+                  <nav class="rail" aria-label="Primary">
+                    <div class="brand">CM <b>AIde</b></div>
+                    <div class="nav"><i></i>Overview</div>
+                    <div class="nav ai"><i></i>AI Assistant</div>
+                    <div class="nav on"><i></i>Campus</div>
+                    <div class="sp"></div>
+                    <div class="org"><b>NYC Small Groups</b>11 campuses</div>
+                  </nav>
+                  <main class="main">
+                    <div class="crumb">Campus / Northside</div>
+                    <div class="ch"><h1>Northside <span class="hl w">Declining attendance</span></h1><span class="btn fill">Ask about Northside</span></div>
+                    <div class="stats">
+                      <div class="stat"><div class="k">Latest week</div><div class="v">174</div><div class="n">Week of Nov 16–22</div></div>
+                      <div class="stat"><div class="k">Recent average</div><div class="v">198</div><div class="n">Previous 8 recorded weeks</div></div>
+                      <div class="stat"><div class="k">Last record</div><div class="v">This week</div><div class="n">1 week missing in the last 12</div></div>
+                    </div>
+                    <div class="two">
+                      <section class="panel">
+                        <div style="display:flex;justify-content:space-between;align-items:center"><h2>Weekly history</h2><span class="sel">Category: Attendance</span></div>
+                        <div class="sub">A week without a record is left blank.</div>
+                        <svg viewBox="0 0 640 500" role="img" aria-label="Northside attendance fell from 212 to 174 over 12 weeks; week 10 has no record"><defs><pattern id="h2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#9aa5ad" stroke-width="1.5" /></pattern></defs><line x1="44" y1="450.0" x2="624" y2="450.0" stroke="#dfe4e2" /><text x="6" y="454.0" style="font-size:11px">170</text><line x1="44" y1="237.0" x2="624" y2="237.0" stroke="#eef1f0" /><text x="6" y="241.0" style="font-size:11px">200</text><line x1="44" y1="24.0" x2="624" y2="24.0" stroke="#eef1f0" /><text x="6" y="28.0" style="font-size:11px">230</text><rect x="503.3" y="24" width="30" height="426" fill="url(#h2)" opacity=".5" /><text x="518.3" y="468" text-anchor="middle" style="font-size:11px">No record</text><polyline fill="none" stroke="#1e6f78" stroke-width="2.5" stroke-linejoin="round" points="44.0,151.8 96.7,180.2 149.4,130.5 202.1,166.0 254.8,201.5 307.5,251.2 360.2,229.9 412.9,308.0 465.6,336.4" /><polyline fill="none" stroke="#1e6f78" stroke-width="2.5" stroke-linejoin="round" points="571.0,386.1 623.7,421.6" /><circle cx="623.7" cy="421.6" r="5.0" fill="#b87a12" /><text x="623.7" y="447.6" text-anchor="end" style="fill:#1d2a33;font-weight:600;font-size:12px">174</text><text x="44" y="494" style="font-size:11px">Sep 6</text><text x="624" y="494" text-anchor="end" style="font-size:11px">Nov 22</text></svg>
+                      </section>
+                      <section class="panel">
+                        <h2>Leader notes</h2>
+                        <div class="quote">"Two volunteer families moved away this month. We're covering kids' check-in ourselves."<small><span class="r">Reported</span> Marcos Díaz · Oct 28</small></div>
+                        <div class="quote" style="border-color:var(--gap)">"Great turnout at the harvest dinner."<small><span class="r">Reported</span> Marcos Díaz · Oct 14</small></div>
+                        <p class="muted">Notes are leaders' own words. They aren't measured data.</p>
+                      </section>
+                    </div>
+                  </main>
+                </div>
+              </div>
+            </design-card>
+            <design-note>The usual-range band and peer bars are gone. The only comparison is the campus against its own recent average, which the app already computes.</design-note>
           </design-option>
         </design-options>
       </design-round>
@@ -340,57 +298,64 @@
         <design-header>Mobile</design-header>
         <design-options>
           <design-option marker="2a">
-            <design-header>Today</design-header>
+            <design-header>Overview</design-header>
             <design-card>
               <div class="app mobile">
-                <div class="m-top"><div class="brand" style="padding:0">CM <b>AIde</b></div></div>
+                <div class="demo"><span><b>Demo environment</b> · read-only</span><span>8 left</span></div>
                 <div class="m-body">
-                  <div class="week">Week of Nov 16–22</div>
-                  <h1 class="lede">Most campuses are steady. Three things deserve a closer look.</h1>
-                  <div class="cover" role="img" aria-label="9 of 11 campuses reported"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="miss"></span><span class="miss"></span></div>
-                  <div class="cap">9 of 11 reported. Lakeview and Riverbend are unknown, not zero.</div>
-                  <div class="item" style="margin-top:20px">
-                    <h3 style="font-size:18px">Northside has been below its usual range for 5 weeks.</h3>
-                    <div class="evrow"><span class="m">174 vs 195–225</span><span class="r">Volunteer families moved</span></div>
-                    <div class="acts"><span class="btn fill">Ask about Northside</span></div>
+                  <div class="hd"><h1>Overview</h1><span class="muted">Nov 16–22</span></div>
+                  <div class="askbar" style="padding:9px 9px 9px 14px"><span class="ph" style="font-size:16px">Ask about your campuses…</span><span class="go" style="padding:7px 14px">Ask</span></div>
+                  <div class="m-stats">
+                    <div class="stat"><div class="k">Recorded</div><div class="v">1,842</div><div class="n">9 campuses</div></div>
+                    <div class="stat"><div class="k">Weekly change</div><div class="v down">−1.4%</div><div class="n">9 compared</div></div>
+                    <div class="stat"><div class="k">Coverage</div><div class="v">9<small>/11</small></div><div class="n">campuses</div></div>
                   </div>
-                  <div class="item">
-                    <h3 style="font-size:18px">Eastgate's small groups shrank while Sundays stayed flat.</h3>
-                    <div class="evrow"><span class="m">−18% groups</span></div>
-                  </div>
+                  <section class="panel" style="padding:10px 12px">
+                    <h2>Attendance, last 12 weeks</h2>
+                    <svg viewBox="0 0 640 330" role="img" aria-label="Network attendance over 12 weeks, latest 1,842; one week blank"><defs><pattern id="h3" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#9aa5ad" stroke-width="1.5" /></pattern></defs><rect x="292.5" y="24" width="30" height="256" fill="url(#h3)" opacity=".5" /><text x="307.5" y="298" text-anchor="middle" style="font-size:15px">Missing</text><polyline fill="none" stroke="#1e6f78" stroke-width="4" stroke-linejoin="round" points="44.0,112.0 96.7,86.4 149.4,65.6 202.1,92.8 254.8,43.2" /><polyline fill="none" stroke="#1e6f78" stroke-width="4" stroke-linejoin="round" points="360.2,70.4 412.9,116.8 465.6,131.2 518.3,153.6 571.0,171.2 623.7,212.8" /><circle cx="623.7" cy="212.8" r="8" fill="#1e6f78" /><text x="623.7" y="238.8" text-anchor="end" style="fill:#1d2a33;font-weight:600;font-size:16px">1,842</text><text x="44" y="324" style="font-size:15px">Sep 6</text><text x="624" y="324" text-anchor="end" style="font-size:15px">Nov 22</text></svg>
+                  </section>
+                  <section class="panel" style="padding:8px 14px">
+                    <div class="row"><span><b>Northside</b><span class="hl w">Declining attendance</span></span><span class="num">174</span></div>
+                    <div class="row"><span><b>Eastgate</b><span class="hl w">Worth monitoring</span></span><span class="num">311</span></div>
+                    <div class="row"><span><b>Hillcrest</b><span class="hl g">Positive trend</span></span><span class="num">268</span></div>
+                    <div class="row"><span><b>Lakeview</b><span class="hl n hatch">No attendance record</span></span><span class="num">—</span></div>
+                    <div class="row"><span><b>Riverbend</b><span class="hl n hatch">No attendance record</span></span><span class="num">—</span></div>
+                  </section>
                 </div>
-                <nav class="tab" aria-label="Primary"><span class="on">Today</span><span class="askb">Ask</span><span>Campuses</span><span>Reporting</span></nav>
+                <nav class="tab" aria-label="Primary"><span class="on">Overview</span><span class="askb">AI Assistant</span><span>Campus</span></nav>
               </div>
             </design-card>
           </design-option>
+
           <design-option marker="2b">
-            <design-header>Ask, with evidence sheet</design-header>
+            <design-header>AI Assistant</design-header>
             <design-card>
               <div class="app mobile">
-                <div class="m-top"><div class="brand" style="padding:0">Ask</div></div>
-                <div class="m-body" style="display:flex;flex-direction:column;gap:14px">
+                <div class="demo"><span><b>Demo environment</b> · read-only</span><span>7 left</span></div>
+                <div class="m-body" style="gap:14px">
+                  <div class="hd"><h1>AI Assistant</h1><span class="btn">New</span></div>
                   <div class="q" style="font-size:13.5px">Which campuses could benefit from follow-up?</div>
-                  <div class="a">
-                    <div class="serif" style="font-size:16px">
-                      <p>Two campuses stand out. <strong>Northside</strong> has been below its usual range for five weeks <span class="m">174</span> <span class="r">Marcos, Oct 28</span>.</p>
-                      <p><span class="i">That may relate to the volunteers who moved away.</span></p>
-                    </div>
-                    <div class="h">What I can't tell you</div>
-                    <p>Riverbend hasn't reported for two weeks, so it's excluded.</p>
+                  <div class="a" style="font-size:16px">
+                    Two campuses stand out.
+                    <ul>
+                      <li><strong>Northside</strong> has declined five weeks, to <span class="m">174</span>.
+                        <small><span class="r">"Two volunteer families moved away."</span> <span class="i">Possibly related.</span></small></li>
+                      <li><strong>Eastgate</strong> is trending down <span class="m">311</span>.</li>
+                      <li class="g"><strong>Hillcrest</strong> is trending up <span class="m">268</span>.</li>
+                    </ul>
+                    <p class="foot">Lakeview and Riverbend have no record this week.</p>
+                  </div>
+                  <div style="margin-top:auto">
+                    <div class="chips" style="margin:0 0 8px"><span>What can we celebrate?</span></div>
+                    <div class="boxin" style="padding:9px 9px 9px 14px"><span style="font-family:Newsreader,serif;font-size:16px">Ask about your campuses…</span><span class="go" style="padding:7px 14px">Ask</span></div>
                   </div>
                 </div>
-                <div class="sheet">
-                  <div class="grab"></div>
-                  <div style="font-weight:600">Evidence · Northside</div>
-                  <table class="tbl"><tr><td>Nov 22</td><td>174</td></tr><tr><td>Nov 15</td><td>179</td></tr><tr><td>Nov 8</td><td class="na">Not reported</td></tr></table>
-                  <div class="input" style="margin-top:12px"><span>Ask a follow-up…</span><span style="color:var(--harbor);font-weight:600">Send</span></div>
-                </div>
-                <nav class="tab" aria-label="Primary"><span>Today</span><span class="askb">Ask</span><span>Campuses</span><span>Reporting</span></nav>
+                <nav class="tab" aria-label="Primary"><span>Overview</span><span class="askb on">AI Assistant</span><span>Campus</span></nav>
               </div>
             </design-card>
+            <design-note>Mobile keeps the assistant as the filled center action in a three-item bar (Overview, AI Assistant, Campus), matching the app's actual menu.</design-note>
           </design-option>
         </design-options>
-        <design-note>Same structure, fewer columns. The evidence panel slides up as a sheet so the answer and its proof are one thumb-swipe apart. Ask sits centered in the tab bar because it's the primary action everywhere.</design-note>
       </design-round>
     </design-document>
   </body>
