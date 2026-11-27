@@ -205,8 +205,10 @@ Behavior instructions to incorporate:
 | 1A | Completed 2026-11-26, committed in `9e103b9` | See "Phase 1A report" below. `mix test`: 485 tests, 0 failures, 10 excluded; `mix format --check-formatted` OK; `mix precommit` OK. | `weekly/3` keeps every configured category in `parts`; presentation consumers guarded. |
 | 1B | Completed 2026-11-26, committed as the Phase 1B checkpoint (`git log --grep 'phase 1B'`) | See "Phase 1B report" below. `mix test`: 514 tests, 0 failures, 10 excluded; format and `mix precommit` OK. | Nullable accessor, calendar series, coverage, like-for-like comparison, stale-campus markers, local-midnight windows. |
 | 2 | Completed 2026-11-26, checkpoint commit `a092872` | See "Phase 2 report" below. `mix test`: 557 tests, 0 failures, 10 excluded; format, `ash.codegen --check` and `mix precommit` exit 0. | Seven tools; `value` rename; catalog; state+reason from one rule table. |
-| 3A | Completed 2026-11-26, uncommitted | See "Phase 3A report" below. `mix test`: 577 tests, 0 failures, 10 excluded; format, `ash.codegen --check` and `mix precommit` exit 0. | `network_overview` (eighth tool) reusing `Overview`. |
-| 3B–6 | Pending | Not started | Confirm Phase 3A report |
+| 3A | Completed 2026-11-26, checkpoint commit `ad2a2ea` | See "Phase 3A report" below. `mix test`: 577 tests, 0 failures, 10 excluded; format, `ash.codegen --check` and `mix precommit` exit 0. | `network_overview` (eighth tool) reusing `Overview`. |
+| 3B | Completed 2026-11-27 (checkpoint commit: see git log, `feat(assistant): phase 3B network_trend tool`) | See "Phase 3B report" below. `mix test`: 611 tests, 0 failures, 10 excluded; format, `ash.codegen --check` and `mix precommit` exit 0. | `network_trend` (ninth tool); fixed-cohort semantics; `Metrics.trend/1` made public, not duplicated. |
+| 3C | Deferred (not implemented) | Not started | Implement only if the Phase 6 eval or real usage shows a need; see unsupported use cases in the 3B report |
+| 4–6 | Pending | Not started | Confirm Phase 3B report |
 
 ## Phase 0 report
 
@@ -515,6 +517,145 @@ No composite score. Follow-up suggestions are left to the model, which is told t
 - `attention` excludes campuses with no record that week even if historically `deteriorating`; they appear in `no_record` with their historical `health`.
 - Prompt unchanged: routing to `network_overview` relies on the tool description until the Phase 6 eval.
 - Paid evals not run.
+
+## Phase 3B report
+
+Phase 3A checkpoint: `ad2a2ea`. Baseline before 3B: 577 tests, 0 failures, 10 excluded.
+
+### Contract: `network_trend(week?, weeks?, category?)`
+`week`: any date of the anchor week (default last complete; a future week is an `InvalidArgument`). `weeks`: 1-26, default 12. `category`: canonical name or synonym via the shared resolver (omit = attendance).
+
+```
+category: {name, unit, currency?, attendance, parent, children, active, ...}   # same metadata as the catalog
+period: {from, to, weeks, anchor_in_progress}
+order: "newest_first"
+active_campuses
+cohort: {policy, size, comparable_weeks}
+weeks: [{monday, recorded_total, recorded_campuses, cohort_recorded, comparable_total, in_progress?}]
+change: {from, to, from_total, to_total, diff, pct} | null
+trend:  {pct, label: up|down|flat, weeks, from, to} | null
+trend_note: string | null                      # why there is no trend
+```
+
+### Fixed-cohort policy
+- Cohort = campuses (visible to the actor) with a recorded value of the metric in the anchor week. This is the existing `Metrics.network_trend` policy, kept because it is the only one that guarantees every member has a defined, current value, and it follows the campuses that exist now.
+- `recorded_total` is everything recorded that week (nil = nobody). It moves with who reports and is never a basis for growth or decline.
+- `comparable_total` is the cohort's sum only when every cohort campus recorded that week; otherwise **null**. A missing record is never 0 and the campus is never silently dropped from that week (`cohort_recorded` vs `cohort.size` shows the gap). Explicit zeros are kept.
+- Example from the brief: A 10 -> 12, B 20 -> absent. Recorded 30 -> 12, cohort {A} comparable 10 -> 12, `change.pct` 20.0.
+- Limitations: a campus that stopped reporting before the anchor week is not in the cohort (representativeness is `cohort.size` vs `active_campuses`); a campus that started recently makes its earlier weeks non-comparable (null), shrinking `comparable_weeks`; when the anchor is the current in-progress week the cohort is only the campuses that have recorded so far and may not represent the network, even though that week is excluded from `change` and `trend` (the tool description and `cohort.note` say so; the cohort policy is unchanged), so the previous week is the better anchor. No alternative policy was implemented.
+
+### Statistical methodology
+- `Metrics.trend/1` (previously private, used by the campus classification) is now public and applied to the cohort's comparable totals; no second implementation, thresholds untouched (linear regression, last 12 weeks, minimum `Metrics.min_trend/0` = 6 points, label by +-10%).
+- Only comparable weeks (non-null) enter `change` and `trend`; the in-progress anchor week is excluded. `trend` is null with `trend_note` naming one of four distinct reasons: no comparison cohort; insufficient comparable observations (fewer than 6 over the whole request); insufficient observations inside the 12-week regression window (6+ comparable weeks overall but fewer than 6 in the window, reported as "k of n"); or a zero/unusable regression baseline. `trend.weeks/from/to` report the sample actually used; with `weeks` > 12 the regression still uses the last 12 weeks (`Metrics.trend_window/1`), so `trend.from`/`to`/`weeks` describe exactly those in-window observations (tested with 25 comparable weeks: `weeks` 12, `from` = anchor - 11 weeks), while `change` spans all comparable weeks.
+- `change` compares the first and last comparable observation, computed in the backend (`pct` null on a zero base). It is NOT a comparison of sums or averages of two multi-week periods; "How did this month compare with last month?" is not fully supported.
+- Calendar weeks use the organization's timezone (a Sunday-night local record stays in its week; tested with America/Cancun).
+
+### Category support
+Supported (attendance first, then any configured category): the weekly engine already stores every configured category in `parts`, summed per campus-week, so cohort and coverage are computed per category independently of attendance. Currency categories carry unit/currency; inactive categories keep their records; a parent returns only values recorded directly under it (never summed from children; the note says so); meaning is never inferred from names.
+
+### Payload (40 synthetic campuses)
+| Response | Serialized JSON |
+|---|---|
+| `network_trend`, 12 weeks | 1,944 bytes |
+| `network_trend`, 26 weeks | 3,590 bytes |
+| `network_status` (same network) | 11,206 bytes |
+No per-campus history is returned; size depends on the number of weeks, not campuses. Related: `network_overview` 3,889 bytes (Phase 3A).
+
+### Tests
+`network_trend_test.exs` (34; adds window-insufficiency, zero-baseline, no-cohort, range/sample-size and current-week cohort note): empty organization, single campus, stable coverage, spec example (recorded vs comparable), cohort member with a missing week, changing participation, explicit zero vs absent, missing calendar weeks, no cohort, insufficient history, up/down/flat, equality with `Metrics.trend`, historical anchor and later-record isolation, Monday selection, current week flagged and excluded, future rejection, timezone boundary, currency/inactive/parent/unknown categories, scoped viewer, no WhatsApp, dashboard-line shape, serialized schema, registry callbacks (default 12, 26 ok, 27/0/bad date/future/no actor errors), code interface, 40-campus payload. Tool-count assertions updated to nine.
+
+| Command | Exit | Result |
+|---|---|---|
+| `mix test` | 0 | 611 tests, 0 failures, 10 excluded |
+| `mix test test/reportes_cm/assistant` + metrics + overview | 0 | 190 tests, 0 failures, 1 excluded |
+| Metrics baseline + Overview + dashboard LiveView | 0 | 26 tests, 0 failures |
+| `mix format --check-formatted` | 0 | |
+| `mix ash.codegen --check` | 0 | |
+| `mix precommit` | 0 | 611 tests, 0 failures |
+
+One full run failed once (exit 2) on a deadlock in my new tests (concurrent async tests inserting the same user email); fixed with unique emails, then the new files passed 3 consecutive runs and the full suite and precommit passed.
+
+### Phase 3C (`compare_periods`): deferred, not completed
+No tool was added. Do not implement one until the Phase 6 evaluation or real usage shows it is needed. Use cases `network_trend` does NOT support, recorded for Phase 6:
+- monthly period-to-period comparisons;
+- quarterly period-to-period comparisons;
+- weekly averages across different periods;
+- year-over-year comparisons;
+- comparisons requiring more than 26 weeks.
+The assistant should say these are not directly supported (the tool description instructs it to) and offer the weekly trend instead.
+
+### Remaining limitations
+- `favorable` only means "clear growth this week" (Overview's criterion); a steady `strong`/`improving` campus without a big weekly jump is not listed.
+- `attention` excludes campuses with no record that week even if historically `deteriorating`; they appear in `no_record` with their historical `health`.
+- Prompt unchanged: routing to `network_overview` relies on the tool description until the Phase 6 eval.
+- Paid evals not run.
+
+## Phase 3B report
+
+Phase 3A checkpoint: `ad2a2ea`. Baseline before 3B: 577 tests, 0 failures, 10 excluded.
+
+### Contract: `network_trend(week?, weeks?, category?)`
+`week`: any date of the anchor week (default last complete; a future week is an `InvalidArgument`). `weeks`: 1-26, default 12. `category`: canonical name or synonym via the shared resolver (omit = attendance).
+
+```
+category: {name, unit, currency?, attendance, parent, children, active, ...}   # same metadata as the catalog
+period: {from, to, weeks, anchor_in_progress}
+order: "newest_first"
+active_campuses
+cohort: {policy, size, comparable_weeks}
+weeks: [{monday, recorded_total, recorded_campuses, cohort_recorded, comparable_total, in_progress?}]
+change: {from, to, from_total, to_total, diff, pct} | null
+trend:  {pct, label: up|down|flat, weeks, from, to} | null
+trend_note: string | null                      # why there is no trend
+```
+
+### Fixed-cohort policy
+- Cohort = campuses (visible to the actor) with a recorded value of the metric in the anchor week. This is the existing `Metrics.network_trend` policy, kept because it is the only one that guarantees every member has a defined, current value, and it follows the campuses that exist now.
+- `recorded_total` is everything recorded that week (nil = nobody). It moves with who reports and is never a basis for growth or decline.
+- `comparable_total` is the cohort's sum only when every cohort campus recorded that week; otherwise **null**. A missing record is never 0 and the campus is never silently dropped from that week (`cohort_recorded` vs `cohort.size` shows the gap). Explicit zeros are kept.
+- Example from the brief: A 10 -> 12, B 20 -> absent. Recorded 30 -> 12, cohort {A} comparable 10 -> 12, `change.pct` 20.0.
+- Limitations: a campus that stopped reporting before the anchor week is not in the cohort (representativeness is `cohort.size` vs `active_campuses`); a campus that started recently makes its earlier weeks non-comparable (null), shrinking `comparable_weeks`; when the anchor is the current in-progress week the cohort is only the campuses that have recorded so far and may not represent the network, even though that week is excluded from `change` and `trend` (the tool description and `cohort.note` say so; the cohort policy is unchanged), so the previous week is the better anchor. No alternative policy was implemented.
+
+### Statistical methodology
+- `Metrics.trend/1` (previously private, used by the campus classification) is now public and applied to the cohort's comparable totals; no second implementation, thresholds untouched (linear regression, last 12 weeks, minimum `Metrics.min_trend/0` = 6 points, label by +-10%).
+- Only comparable weeks (non-null) enter `change` and `trend`; the in-progress anchor week is excluded. `trend` is null with `trend_note` naming one of four distinct reasons: no comparison cohort; insufficient comparable observations (fewer than 6 over the whole request); insufficient observations inside the 12-week regression window (6+ comparable weeks overall but fewer than 6 in the window, reported as "k of n"); or a zero/unusable regression baseline. `trend.weeks/from/to` report the sample actually used; with `weeks` > 12 the regression still uses the last 12 weeks (`Metrics.trend_window/1`), so `trend.from`/`to`/`weeks` describe exactly those in-window observations (tested with 25 comparable weeks: `weeks` 12, `from` = anchor - 11 weeks), while `change` spans all comparable weeks.
+- `change` compares the first and last comparable observation, computed in the backend (`pct` null on a zero base). It is NOT a comparison of sums or averages of two multi-week periods; "How did this month compare with last month?" is not fully supported.
+- Calendar weeks use the organization's timezone (a Sunday-night local record stays in its week; tested with America/Cancun).
+
+### Category support
+Supported (attendance first, then any configured category): the weekly engine already stores every configured category in `parts`, summed per campus-week, so cohort and coverage are computed per category independently of attendance. Currency categories carry unit/currency; inactive categories keep their records; a parent returns only values recorded directly under it (never summed from children; the note says so); meaning is never inferred from names.
+
+### Payload (40 synthetic campuses)
+| Response | Serialized JSON |
+|---|---|
+| `network_trend`, 12 weeks | 1,944 bytes |
+| `network_trend`, 26 weeks | 3,590 bytes |
+| `network_status` (same network) | 11,206 bytes |
+No per-campus history is returned; size depends on the number of weeks, not campuses. Related: `network_overview` 3,889 bytes (Phase 3A).
+
+### Tests
+`network_trend_test.exs` (34; adds window-insufficiency, zero-baseline, no-cohort, range/sample-size and current-week cohort note): empty organization, single campus, stable coverage, spec example (recorded vs comparable), cohort member with a missing week, changing participation, explicit zero vs absent, missing calendar weeks, no cohort, insufficient history, up/down/flat, equality with `Metrics.trend`, historical anchor and later-record isolation, Monday selection, current week flagged and excluded, future rejection, timezone boundary, currency/inactive/parent/unknown categories, scoped viewer, no WhatsApp, dashboard-line shape, serialized schema, registry callbacks (default 12, 26 ok, 27/0/bad date/future/no actor errors), code interface, 40-campus payload. Tool-count assertions updated to nine.
+
+| Command | Exit | Result |
+|---|---|---|
+| `mix test` | 0 | 606 tests, 0 failures, 10 excluded |
+| `mix test test/reportes_cm/assistant` | 0 | 159 tests, 0 failures, 1 excluded |
+| Metrics baseline + Overview + dashboard LiveView | 0 | 26 tests, 0 failures |
+| `mix format --check-formatted` | 0 | |
+| `mix ash.codegen --check` | 0 | |
+| `mix precommit` | 0 | 606 tests, 0 failures |
+
+One full run failed once (exit 2) on a deadlock in my new tests (concurrent async tests inserting the same user email); fixed with unique emails, then the new files passed 3 consecutive runs and the full suite and precommit passed.
+
+### Is Phase 3C (`compare_periods`) needed?
+Not now. `network_trend` (up to 26 weeks) plus `change` covers "last N weeks vs before" and quarterly shape; `network_overview` covers the week. What remains uncovered: sum vs weekly-average over periods of different meeting counts, and spans over 26 weeks (year over year); those would force the model to do arithmetic across weeks. Recommend deferring until the Phase 6 eval or real usage shows monthly/quarterly questions failing.
+
+### Remaining limitations
+- A late-joining campus or one with a historical hole reduces comparable weeks (explicit nulls, by design).
+- The regression window stays 12 weeks even when more weeks are requested.
+- `change` is endpoint-to-endpoint (first vs last comparable week), so it is sensitive to a single unusual week; no period sums or averages.
+- An intermediate LLM eval is proposed, not run: `docs/assistant-eval-intermediate-proposal.md`.
+- Routing among overview/status/trend/series relies on tool descriptions; unevaluated until Phase 6. Paid evals not run.
 
 Closing format for each phase:
 - Implemented work and affected files.

@@ -9,7 +9,7 @@ defmodule ReportesCm.Assistant.ContractsTest do
   alias ReportesCm.Reports.CmRecord
 
   @m ~D[2026-11-16]
-  @tools ~w(network_overview network_status campus_health weekly_series recent_reports declining_campuses missing_reports categories)a
+  @tools ~w(network_overview network_trend network_status campus_health weekly_series recent_reports declining_campuses missing_reports categories)a
 
   describe "serialized tool schemas (AshAi.Tools.list/1)" do
     setup do
@@ -19,7 +19,7 @@ defmodule ReportesCm.Assistant.ContractsTest do
 
     defp props(tool), do: tool.parameter_schema["properties"]["input"]["properties"] || %{}
 
-    test "all eight tools are registered", %{tools: tools} do
+    test "all nine tools are registered", %{tools: tools} do
       assert tools |> Map.keys() |> Enum.sort() == @tools |> Enum.map(&to_string/1) |> Enum.sort()
     end
 

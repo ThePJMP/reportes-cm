@@ -200,27 +200,46 @@ defmodule ReportesCm.Metrics do
   end
 
   @doc """
-  Network attendance for the `n` weeks ending at `monday`, oldest first, always summing the same
-  campuses (those captured in `monday`) so the line moves with people, not with who reported.
-  `covered` is how many of them have a captured week; below `campuses` the point is partial.
+  Network history of a metric (`:asistencia` or a category's cm_id) for the `n` calendar weeks
+  ending at `monday`, oldest first. The comparison cohort is fixed: the campuses with a recorded
+  value of the metric in `monday`. Per week:
+
+  - `recorded_total` / `recorded_campuses`: what every campus recorded (`nil` = nobody), whoever
+    it was; NOT comparable across weeks when participation changes.
+  - `covered`: how many cohort campuses recorded the week; `total`: their sum (partial when
+    `covered` is below the cohort size, kept for the dashboard line).
+  - `comparable_total`: the cohort's sum, only when every cohort campus recorded the week,
+    otherwise `nil`. A missing record is never replaced by 0 nor dropped from the cohort.
   """
-  def network_trend(weeks_by_campus, monday, n \\ 12) do
-    captured =
+  def network_trend(weeks_by_campus, monday, n \\ 12, key \\ :asistencia) do
+    values =
       Map.new(weeks_by_campus, fn {id, ws} ->
-        {id, Map.new(Enum.filter(ws, & &1.captured), &{&1.monday, &1})}
+        {id, for(w <- ws, v = recorded(w, key), into: %{}, do: {w.monday, v})}
       end)
 
-    ids = for {id, by_monday} <- captured, Map.has_key?(by_monday, monday), do: id
+    ids = for {id, by_monday} <- values, Map.has_key?(by_monday, monday), do: id
 
     weeks =
       for i <- (n - 1)..0//-1 do
         m = Date.add(monday, -7 * i)
-        found = for id <- ids, w = captured[id][m], do: w
-        %{monday: m, total: Enum.sum_by(found, & &1.asistencia), covered: length(found)}
+        found = for id <- ids, v = values[id][m], do: v
+        all = for {_id, by_monday} <- values, v = by_monday[m], do: v
+
+        %{
+          monday: m,
+          total: Enum.sum(found),
+          covered: length(found),
+          recorded_total: if(all != [], do: Enum.sum(all)),
+          recorded_campuses: length(all),
+          comparable_total: if(ids != [] and length(found) == length(ids), do: Enum.sum(found))
+        }
       end
 
     %{campuses: length(ids), weeks: weeks}
   end
+
+  @doc "Weeks a trend needs (the classification's own minimum)."
+  def min_trend, do: @min_trend
 
   defp previous([_]), do: nil
 
@@ -271,11 +290,22 @@ defmodule ReportesCm.Metrics do
     end
   end
 
-  # Linear regression over the captured weeks of the last 12 (min. 6).
-  defp trend([current | _] = weeks) do
-    min_days = (@trend_window - 1) * 7 + @tolerance_days
+  @doc "The weeks (newest first) that fall inside the regression window of `trend/1`: the last 12 from the newest."
+  def trend_window([]), do: []
 
-    weeks_used = Enum.filter(weeks, &(Date.diff(current.monday, &1.monday) <= min_days))
+  def trend_window([current | _] = weeks) do
+    max_days = (@trend_window - 1) * 7 + @tolerance_days
+    Enum.filter(weeks, &(Date.diff(current.monday, &1.monday) <= max_days))
+  end
+
+  @doc """
+  Linear regression over the weeks of the last 12 (min. 6): `weeks` are `%{monday, asistencia}`,
+  newest first (the same trend the campus classification uses). `nil` when not supported.
+  """
+  def trend([]), do: nil
+
+  def trend([current | _] = weeks) do
+    weeks_used = trend_window(weeks)
 
     pts =
       for w <- weeks_used do

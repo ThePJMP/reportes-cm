@@ -12,7 +12,16 @@ defmodule ReportesCm.Assistant.NetworkOverviewTest do
   # the past to always be complete, with `@m + 7` still a past week.
   @m ~D[2026-11-16]
 
-  defp admin, do: Accounts.ensure_admin!("admin@iglesia.mx", "supersecreta1")
+  # Unique emails: async tests inserting the same user row can deadlock on its unique index.
+  defp admin do
+    Process.get(:admin) ||
+      Accounts.ensure_admin!(
+        "admin#{System.unique_integer([:positive])}@iglesia.mx",
+        "supersecreta1"
+      )
+      |> tap(&Process.put(:admin, &1))
+  end
+
   defp org!, do: organization!() |> tap(&category!(&1, %{cm_id: 101, name: "Att", metric: :suma}))
 
   defp campus_ids(org),
@@ -234,7 +243,13 @@ defmodule ReportesCm.Assistant.NetworkOverviewTest do
       org = org!()
       seven!(org)
       [up] = Enum.filter(campus_ids(org), &(&1.name == "Up"))
-      pastor = Accounts.ensure_pastor!("a@iglesia.mx", "supersecreta1", [up.id])
+
+      pastor =
+        Accounts.ensure_pastor!(
+          "p#{System.unique_integer([:positive])}@iglesia.mx",
+          "supersecreta1",
+          [up.id]
+        )
 
       o = overview(pastor)
       assert o.data_availability.coverage == %{recorded: 1, active: 1}
@@ -248,7 +263,14 @@ defmodule ReportesCm.Assistant.NetworkOverviewTest do
     test "a viewer without campuses sees an empty network" do
       org = org!()
       seven!(org)
-      nobody = Accounts.ensure_pastor!("n@iglesia.mx", "supersecreta1", [])
+
+      nobody =
+        Accounts.ensure_pastor!(
+          "n#{System.unique_integer([:positive])}@iglesia.mx",
+          "supersecreta1",
+          []
+        )
+
       o = overview(nobody)
       assert o.data_availability.coverage == %{recorded: 0, active: 0}
       assert o.attendance.recorded_total == nil

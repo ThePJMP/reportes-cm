@@ -91,6 +91,24 @@ defmodule ReportesCm.Assistant.Insights do
       end
     end
 
+    action :network_trend, :map do
+      argument :week, :date,
+        description:
+          "Any date in the newest week; default: last complete week. Not in the future."
+
+      argument :weeks, :integer,
+        default: 12,
+        constraints: [min: 1, max: 26],
+        description: "Number of calendar weeks, 1 to 26 (default 12)."
+
+      argument :category, :string, description: "Category name or synonym; omit for attendance."
+
+      run fn input, ctx ->
+        a = input.arguments
+        call(ctx.actor, &Queries.network_trend(&1, a[:week], a[:weeks] || 12, a[:category]))
+      end
+    end
+
     action :categories, :map do
       run fn _input, ctx -> call(ctx.actor, &Queries.categories/1) end
     end

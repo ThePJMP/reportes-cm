@@ -154,6 +154,125 @@ defmodule ReportesCm.Assistant.Queries do
     Metrics.network_trend(ctx.weeks, ctx.monday)
   end
 
+  @max_trend_weeks 26
+  @trend_window_weeks 12
+
+  @doc """
+  Historical network evolution of attendance (or one category) for `weeks` calendar weeks ending
+  at `week` (default: last complete; a future week is an error), `newest_first`.
+
+  Two kinds of figure, never interchangeable: `recorded_total` (everything recorded that week, so it
+  moves with who reported) and `comparable_total` (the fixed cohort: campuses with a record in the
+  anchor week; `nil` for a week where any cohort member has no record). `change` and `trend` use
+  only comparable weeks, and never the current in-progress week. The trend is
+  `Metrics.trend/1`, the same regression the campus classification uses.
+  """
+  def network_trend(actor, week, weeks, category) do
+    ctx = context(actor, week)
+
+    with {:ok, in_progress?} <- not_future(ctx),
+         {:ok, cat} <- resolve_category(ctx, category) do
+      key = if cat, do: cat.cm_id, else: :asistencia
+      n = weeks |> max(1) |> min(@max_trend_weeks)
+      t = Metrics.network_trend(ctx.weeks, ctx.monday, n, key)
+
+      # The in-progress week is partial by definition: shown, never part of a comparison.
+      usable = Enum.reject(t.weeks, &(in_progress? and &1.monday == ctx.monday))
+      comparable = for w <- usable, w.comparable_total != nil, do: w
+      newest_first = Enum.reverse(comparable)
+
+      points = Enum.map(newest_first, &%{monday: &1.monday, asistencia: &1.comparable_total})
+
+      {:ok,
+       %{
+         category: describe(ctx, cat),
+         period: %{
+           from: hd(t.weeks).monday,
+           to: ctx.monday,
+           weeks: n,
+           anchor_in_progress: in_progress?
+         },
+         order: "newest_first",
+         active_campuses: map_size(ctx.names),
+         cohort:
+           %{
+             policy: "campuses with a recorded value in the anchor week",
+             size: t.campuses,
+             comparable_weeks: length(comparable)
+           }
+           |> put_partial_note(in_progress?),
+         weeks: t.weeks |> Enum.reverse() |> Enum.map(&trend_week(&1, ctx, in_progress?)),
+         change: change_over(comparable),
+         trend: Metrics.trend(points),
+         trend_note: trend_note(points, t.campuses)
+       }}
+    end
+  end
+
+  defp put_partial_note(cohort, true),
+    do:
+      Map.put(
+        cohort,
+        :note,
+        "The anchor week is in progress: the cohort is only the campuses that have recorded so far and may not represent the network."
+      )
+
+  defp put_partial_note(cohort, false), do: cohort
+
+  defp trend_week(w, ctx, in_progress?) do
+    base = %{
+      monday: w.monday,
+      recorded_total: w.recorded_total,
+      recorded_campuses: w.recorded_campuses,
+      cohort_recorded: w.covered,
+      comparable_total: w.comparable_total
+    }
+
+    if in_progress? and w.monday == ctx.monday, do: Map.put(base, :in_progress, true), else: base
+  end
+
+  # First to last comparable week, computed here so the model does no arithmetic.
+  defp change_over([_, _ | _] = comparable) do
+    first = hd(comparable)
+    last = List.last(comparable)
+    diff = last.comparable_total - first.comparable_total
+
+    %{
+      from: first.monday,
+      to: last.monday,
+      from_total: first.comparable_total,
+      to_total: last.comparable_total,
+      diff: diff,
+      pct: if(first.comparable_total != 0, do: diff * 100 / first.comparable_total)
+    }
+  end
+
+  defp change_over(_), do: nil
+
+  # Four distinct reasons for a null trend; never all described as a zero baseline.
+  defp trend_note(_points, 0),
+    do: "No campus recorded the anchor week: there is no comparison cohort."
+
+  defp trend_note(points, _size) do
+    min = Metrics.min_trend()
+    in_window = length(Metrics.trend_window(points))
+
+    cond do
+      length(points) < min ->
+        "Insufficient comparable observations: #{length(points)} comparable weeks, #{min} needed."
+
+      in_window < min ->
+        "Insufficient observations within the regression window (last #{@trend_window_weeks} weeks): " <>
+          "#{in_window} of #{length(points)} comparable weeks fall inside it, #{min} needed."
+
+      Metrics.trend(points) == nil ->
+        "The regression baseline is zero or unusable: no percentage trend can be computed."
+
+      true ->
+        nil
+    end
+  end
+
   # With a category, each campus also carries that category's value for the week (`current` is attendance).
   defp put_value(summary, ctx, id, key) when key != :asistencia do
     week = ctx.weeks |> Map.get(id, []) |> Enum.find(&(&1.monday == ctx.monday))
