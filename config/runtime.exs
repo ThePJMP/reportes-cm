@@ -41,7 +41,8 @@ if config_env() == :dev do
 end
 
 # Public demo: read-only, synthetic data, per-visitor history (see ReportesCm.Demo.Mode).
-if System.get_env("DEMO_MODE") == "true" do
+# Tests switch it on themselves, so a stray DEMO_MODE in the shell cannot break the suite.
+if config_env() != :test and System.get_env("DEMO_MODE") == "true" do
   config :reportes_cm, :demo_mode, true
   # No sync/summary jobs: the demo never talks to Church Metrics or WhatsApp.
   config :reportes_cm, Oban, cron: false
