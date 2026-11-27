@@ -2,9 +2,7 @@ name: CI
 
 on:
   pull_request:
-  push:
-    branches: [main]
-  workflow_call:
+  workflow_call: # main and manual runs reach this through docker.yml, so push to main is not listed here
 
 concurrency:
   group: ${{ github.workflow }}-ci-${{ github.ref }}
@@ -47,7 +45,7 @@ jobs:
       - run: mix format --check-formatted
       - run: mix compile --warnings-as-errors
       - run: mix deps.audit
-      # Hay avisos abiertos (ash, ash_ai, assent, db_connection): visible pero no bloquea hasta actualizar.
+      # deps.audit (vulnerabilidades) bloquea arriba. hex.audit solo avisa de paquetes retirados (ash, ash_ai, assent, db_connection): visible pero no bloquea hasta actualizar.
       - run: mix hex.audit
         continue-on-error: true
       - run: mix test
