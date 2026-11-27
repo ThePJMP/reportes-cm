@@ -45,7 +45,13 @@ jobs:
       - run: mix format --check-formatted
       - run: mix compile --warnings-as-errors
       - run: mix deps.audit
-      # deps.audit (vulnerabilidades) bloquea arriba. hex.audit solo avisa de paquetes retirados (ash, ash_ai, assent, db_connection): visible pero no bloquea hasta actualizar.
-      - run: mix hex.audit
-        continue-on-error: true
+      # hex.audit also lists retired packages: those only warn, but any security advisory fails the job.
+      - name: mix hex.audit
+        shell: bash
+        run: |
+          set +e
+          mix hex.audit | tee audit.txt
+          status=${PIPESTATUS[0]}
+          if grep -qi "security advisor" audit.txt; then echo "::error::Security advisories found"; exit 1; fi
+          if [ "$status" -ne 0 ]; then echo "::warning::Retired packages found (no security advisories)"; fi
       - run: mix test
