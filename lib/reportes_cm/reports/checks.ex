@@ -6,7 +6,6 @@ defmodule ReportesCm.Reports.Checks do
   """
   import Ecto.Query
 
-  alias ReportesCm.ChurchMetrics.History
   alias ReportesCm.Repo
 
   @recent_weeks 8
@@ -56,13 +55,14 @@ defmodule ReportesCm.Reports.Checks do
   Without `outlier_min_weeks` weeks of history, no judgment is made. → `[%{category_cm_id, value, usual}]`.
   """
   def outliers(org, campus_cm_id, date, values) do
-    week = History.week_reference(date)
+    # Compare by service date: CM's week_reference can sit one above History.week_reference/1.
+    monday = DateTime.new!(ReportesCm.Metrics.monday_of(date), ~T[00:00:00])
 
     history =
       from(c in "cm_records",
         where:
           c.organization_id == type(^org.id, :binary_id) and c.campus_cm_id == ^campus_cm_id and
-            c.week_reference < ^week and c.category_cm_id in ^Map.keys(values),
+            c.service_at < ^monday and c.category_cm_id in ^Map.keys(values),
         group_by: [c.category_cm_id, c.week_reference],
         select: {c.category_cm_id, c.week_reference, sum(c.value)}
       )

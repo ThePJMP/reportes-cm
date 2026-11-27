@@ -26,6 +26,43 @@ defmodule ReportesCm.ChurchMetrics.HistoryTest do
     assert History.week_reference(~D[2026-11-23]) == 2968
   end
 
+  # Regression: CM files a Thursday-evening ("Before Sunday") service one week above the plain
+  # formula (2026-11-26 is week 2969; History.week_reference/1 says 2968). Run on Friday 11-27,
+  # the sync must still reach the Thursday's records and notes, keyed by CM's own week.
+  test "imports the newest Thursday's records and notes, filed one week above the formula" do
+    org = organization!()
+    assert History.week_reference(~D[2026-11-26]) == 2968
+
+    Req.Test.stub(Client, fn conn ->
+      week = URI.decode_query(conn.query_string)["week_reference"]
+
+      cond do
+        week != "2969" ->
+          Req.Test.json(conn, [])
+
+        conn.request_path =~ "notes" ->
+          Req.Test.json(conn, [
+            %{
+              "id" => 90,
+              "text" => "Thursday note",
+              "campus" => %{"id" => 518},
+              "service_date_time" => "2026-11-26T20:00:00.000Z",
+              "week_reference" => 2969
+            }
+          ])
+
+        true ->
+          Req.Test.json(conn, [record(91, 12, "2026-11-26T20:00:00.000Z", 2969)])
+      end
+    end)
+
+    assert {:ok, 1} = History.sync(org, ~D[2026-11-19], ~D[2026-11-27])
+    assert [%{cm_id: 91, week_reference: 2969}] = Ash.read!(CmRecord, authorize?: false)
+
+    assert [%{cm_id: 90, week_reference: 2969}] =
+             Ash.read!(ReportesCm.Reports.CmNote, authorize?: false)
+  end
+
   test "stores the notes CM has for each week, idempotently, and ignores empty ones" do
     org = organization!()
 
@@ -74,7 +111,7 @@ defmodule ReportesCm.ChurchMetrics.HistoryTest do
         else: Req.Test.json(conn, [record(1, 12)])
     end)
 
-    assert {:ok, 1} = History.sync(org, ~D[2026-11-19], ~D[2026-11-19])
+    assert {:ok, 2} = History.sync(org, ~D[2026-11-19], ~D[2026-11-19])
   end
 
   test "asks one request per week, stores records and is idempotent" do
@@ -97,15 +134,17 @@ defmodule ReportesCm.ChurchMetrics.HistoryTest do
     end)
 
     assert History.default_since(~D[2026-11-23]) == ~D[2026-05-25]
-    assert {:ok, 3} = History.sync(org, ~D[2026-11-10], ~D[2026-11-23])
+    assert {:ok, 4} = History.sync(org, ~D[2026-11-10], ~D[2026-11-23])
     assert_received {:week, "2966"}
     assert_received {:week, "2968"}
-    assert {:ok, 3} = History.sync(org, ~D[2026-11-10], ~D[2026-11-23])
+    # CM files Thursday services one week above the formula: the sync reads one week past today's
+    assert_received {:week, "2969"}
+    assert {:ok, 4} = History.sync(org, ~D[2026-11-10], ~D[2026-11-23])
 
     assert [%{campus_cm_id: 518, category_cm_id: 102, value: 12.0, timezone: "Bogota"} | _] =
              Ash.read!(CmRecord, authorize?: false)
 
-    assert length(Ash.read!(CmRecord, authorize?: false)) == 3
+    assert length(Ash.read!(CmRecord, authorize?: false)) == 4
   end
 
   test "records before the start date are not imported" do
@@ -118,7 +157,8 @@ defmodule ReportesCm.ChurchMetrics.HistoryTest do
       ])
     end)
 
-    assert {:ok, 1} = History.sync(org, ~D[2026-06-07], ~D[2026-06-07])
+    # constant stub: both weeks read (the formula week and the one above) return the same rows
+    assert {:ok, 2} = History.sync(org, ~D[2026-06-07], ~D[2026-06-07])
     assert [%{cm_id: 2}] = Ash.read!(CmRecord, authorize?: false)
   end
 
@@ -136,10 +176,10 @@ defmodule ReportesCm.ChurchMetrics.HistoryTest do
     test "a record CM no longer returns is removed and logged", %{} do
       org = organization!()
       stub_week([record(1, 5), record(2, 6)])
-      assert {:ok, 2} = sync_week(org)
+      assert {:ok, 4} = sync_week(org)
 
       stub_week([record(1, 5)])
-      assert {:ok, 1} = sync_week(org)
+      assert {:ok, 2} = sync_week(org)
 
       assert [%{cm_id: 1}] = Ash.read!(CmRecord, authorize?: false)
       assert [%{kind: :deleted, cm_id: 2, old_value: 6.0, new_value: nil}] = changes()

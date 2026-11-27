@@ -56,6 +56,33 @@ defmodule ReportesCm.Reports.ChecksTest do
     end
   end
 
+  describe "outliers/4 with CM weeks one above the formula" do
+    test "the previous Thursday still counts as history", %{org: org} do
+      # Thursdays 2026-10-15..11-19, each filed by CM under week = formula + 1
+      for {v, i} <- Enum.with_index([10, 9, 11, 10, 12, 10]) do
+        date = Date.add(~D[2026-11-19], -7 * i)
+
+        CmRecord
+        |> Ash.Changeset.for_create(:upsert, %{
+          organization_id: org.id,
+          cm_id: 9000 + i,
+          campus_cm_id: 77,
+          category_cm_id: 103,
+          service_at: DateTime.new!(date, ~T[20:00:00]),
+          week_reference: ReportesCm.ChurchMetrics.History.week_reference(date) + 1,
+          value: v
+        })
+        |> Ash.create!(authorize?: false)
+      end
+
+      # reported for Thursday 11-26: all six earlier Thursdays are history, including 11-19
+      assert [%{usual: 10}] = Checks.outliers(org, 77, ~D[2026-11-26], %{103 => 100})
+      # with min weeks 6 the 11-19 week must count (it is dropped if compared by formula week)
+      assert [%{}] =
+               Checks.outliers(%{org | outlier_min_weeks: 6}, 77, ~D[2026-11-26], %{103 => 100})
+    end
+  end
+
   describe "prior_date/3 and previous_values/4" do
     defp posted_report!(org, chat_id, age_days) do
       report =

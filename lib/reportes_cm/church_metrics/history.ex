@@ -2,8 +2,12 @@ defmodule ReportesCm.ChurchMetrics.History do
   @moduledoc """
   Local copy of the Church Metrics record history.
 
-  CM groups records into `week_reference`: Monday–Sunday weeks (UTC) numbered from
-  its epoch (2696 = week of Monday 2021-09-06; verified against real records). Requested week by
+  CM groups records into `week_reference` numbers. `week_reference/1` is a Monday–Sunday (UTC)
+  approximation from the epoch 2696 = week of Monday 2021-09-06. CM computes the real one from the
+  service time's `relation_to_sunday`, and for the Thursday-evening services of the demo
+  organization it is one above the approximation (observed on records and notes: 2026-11-19 is
+  2968, not 2967). Never derive a stored week from it: use the row's own `week_reference`, and
+  read one week past the approximation. Requested week by
   week because without a filter the API returns everything since 2021. Idempotent:
   repeating the sync updates by `cm_id`. Each week is also reconciled: what CM no longer returns
   is removed locally and what changed value is logged in `CmRecordChange`.
@@ -34,8 +38,12 @@ defmodule ReportesCm.ChurchMetrics.History do
     org = Ash.load!(org, [:cm_api_key], authorize?: false)
     creds = %{email: org.cm_email, api_key: org.cm_api_key}
 
-    Enum.reduce_while(week_reference(since)..week_reference(today), {:ok, 0}, fn week,
-                                                                                 {:ok, total} ->
+    # +1: CM files Thursday–Saturday ("Before Sunday") services one week above the approximation, so
+    # the newest services sit in a week the plain formula never reaches (see moduledoc). The extra
+    # week is empty when there is nothing; rows are still kept by their own `service_at`.
+    Enum.reduce_while(week_reference(since)..(week_reference(today) + 1), {:ok, 0}, fn week,
+                                                                                       {:ok,
+                                                                                        total} ->
       with {:ok, records} <- Client.list_records(creds, week),
            all = Enum.flat_map(records, &attrs(&1, org)),
            inputs = Enum.reject(all, &before?(&1, since)),
