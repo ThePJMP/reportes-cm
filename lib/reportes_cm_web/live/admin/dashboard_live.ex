@@ -26,6 +26,8 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
        missing: missing,
        ov: if(!net.sin_datos, do: Overview.build(net, missing)),
        trend: if(!net.sin_datos, do: trend(socket.assigns.current_user)),
+       trend_view: :recorded,
+       trend_pick: nil,
        no_totals?: no_totals?(),
        demo?: ReportesCm.Demo.Mode.enabled?(),
        org_name: org_name(),
@@ -35,6 +37,21 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
   end
 
   @impl true
+  def handle_event("trend_view", %{"view" => view}, socket)
+      when view in ~w(recorded comparable) do
+    {:noreply, assign(socket, trend_view: String.to_existing_atom(view), trend_pick: nil)}
+  end
+
+  def handle_event("trend_pick", %{"i" => i}, socket) do
+    pick =
+      case Integer.parse(to_string(i)) do
+        {n, ""} when n in 0..11 -> n
+        _ -> nil
+      end
+
+    {:noreply, assign(socket, :trend_pick, pick)}
+  end
+
   def handle_event("retry_history", _, socket) do
     Oban.insert!(SyncHistory.new(%{}))
     {:noreply, assign(socket, :history, SyncHistory.status())}
@@ -49,90 +66,102 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
       )
   end
 
-  @chart %{w: 720, h: 285, left: 52, right: 16, top: 16, bottom: 66}
+  @chart %{w: 720, h: 240, left: 52, right: 20, top: 16, bottom: 34}
 
   # Chart geometry for the 12-week network series (`Queries.network_trend/1`, unchanged logic).
-  # Two series on one scale: `recorded_total` (whatever was recorded; moves with who reported) and
-  # `comparable_total` (fixed cohort, only weeks where every cohort campus recorded). A missing value
-  # is never drawn as zero nor interpolated: a gap breaks the line.
+  # One chart, two views: `:recorded` (`recorded_total`, moves with who reported) and `:comparable`
+  # (`comparable_total`, fixed cohort, only weeks where every cohort campus recorded). A missing
+  # value is never drawn as zero nor interpolated: a gap breaks the line.
   defp trend(user) do
     t = Queries.network_trend(user)
+
+    views = %{
+      recorded: view_geometry(t, :recorded_total),
+      comparable: view_geometry(t, :comparable_total)
+    }
+
+    %{
+      campuses: t.campuses,
+      views: views,
+      left: @chart.left,
+      right: @chart.w - @chart.right,
+      base_y: @chart.h - @chart.bottom,
+      shown?: Enum.any?(views, fn {_, v} -> v.count >= 2 end)
+    }
+  end
+
+  defp view_geometry(t, key) do
     c = @chart
-
-    plotted =
-      for w <- t.weeks, v <- [w.comparable_total, w.recorded_total], v != nil, do: v
-
-    {lo, hi} = if plotted == [], do: {0, 1}, else: Enum.min_max(plotted)
+    values = for w <- t.weeks, v = Map.fetch!(w, key), v != nil, do: v
+    {lo, hi} = if values == [], do: {0, 1}, else: Enum.min_max(values)
     pad = max(round((hi - lo) * 0.15), 1)
     {ymin, ymax} = {max(lo - pad, 0), hi + pad}
-    plot_w = c.w - c.left - c.right
     plot_h = c.h - c.top - c.bottom
-    step = plot_w / max(length(t.weeks) - 1, 1)
+    step = (c.w - c.left - c.right) / max(length(t.weeks) - 1, 1)
     y = fn v -> Float.round(c.top + (ymax - v) / max(ymax - ymin, 1) * plot_h, 1) end
 
     points =
       t.weeks
       |> Enum.with_index()
       |> Enum.map(fn {w, i} ->
+        v = Map.fetch!(w, key)
+
         Map.merge(w, %{
           x: Float.round(c.left + i * step, 1),
-          y: w.comparable_total && y.(w.comparable_total),
-          rec_y: w.recorded_total && y.(w.recorded_total),
-          partial?: w.comparable_total == nil,
-          coverage: if(t.campuses > 0, do: round(w.covered / t.campuses * 100), else: 0)
+          value: v,
+          y: v && y.(v)
         })
       end)
 
     # One polyline per run of consecutive plotted weeks: a gap breaks the line.
-    runs = fn key ->
+    segments =
       points
-      |> Enum.chunk_by(&(Map.fetch!(&1, key) == nil))
-      |> Enum.reject(&(Map.fetch!(hd(&1), key) == nil))
-      |> Enum.map(fn run -> Enum.map_join(run, " ", &"#{&1.x},#{Map.fetch!(&1, key)}") end)
-    end
-
-    ticks =
-      for f <- [0, 0.5, 1] do
-        v = round(ymin + (ymax - ymin) * f)
-        %{label: v, y: y.(v)}
-      end
+      |> Enum.chunk_by(&(&1.value == nil))
+      |> Enum.reject(&(hd(&1).value == nil))
+      |> Enum.map(fn run -> Enum.map_join(run, " ", &"#{&1.x},#{&1.y}") end)
 
     %{
-      campuses: t.campuses,
       points: points,
-      segments: runs.(:y),
-      recorded_segments: runs.(:rec_y),
-      ticks: ticks,
-      base_y: c.h - c.bottom,
-      left: c.left,
+      segments: segments,
       step: step,
-      right: c.w - c.right,
-      incomplete: Enum.count(points, & &1.partial?),
-      shown?:
-        Enum.count(points, &(not &1.partial?)) >= 2 or
-          Enum.count(points, &(&1.recorded_total != nil)) >= 2
+      count: length(values),
+      ticks:
+        for f <- [0, 1 / 3, 2 / 3, 1] do
+          v = round(ymin + (ymax - ymin) * f)
+          %{label: v, y: y.(v)}
+        end
     }
   end
 
-  defp week_tip(p, cohort) do
-    recorded =
-      if p.recorded_total,
-        do: gettext("recorded %{n} (%{c} campuses)", n: p.recorded_total, c: p.recorded_campuses),
-        else: gettext("nothing recorded")
-
-    comparable =
-      if p.comparable_total,
-        do: gettext("comparable %{n}", n: p.comparable_total),
-        else: gettext("comparable: incomplete")
-
-    gettext("Week of %{date}: %{recorded}; %{comparable}; cohort coverage %{c} of %{all}",
-      date: p.monday,
-      recorded: recorded,
-      comparable: comparable,
-      c: p.covered,
-      all: cohort
-    )
+  defp week_tip(p, :recorded, cohort) do
+    if p.recorded_total,
+      do:
+        gettext("Week of %{date}: %{n} recorded, %{c} of %{all} campuses reported",
+          date: long_date(p.monday),
+          n: fmt(p.recorded_total),
+          c: p.recorded_campuses,
+          all: cohort
+        ),
+      else: gettext("Week of %{date}: nothing recorded", date: long_date(p.monday))
   end
+
+  defp week_tip(p, :comparable, cohort) do
+    if p.comparable_total,
+      do:
+        gettext("Week of %{date}: %{n} (all %{all} campuses reported)",
+          date: long_date(p.monday),
+          n: fmt(p.comparable_total),
+          all: cohort
+        ),
+      else:
+        gettext("Week of %{date}: not comparable, %{c} of %{all} campuses reported",
+          date: long_date(p.monday),
+          c: p.covered,
+          all: cohort
+        )
+  end
+
+  defp long_date(d), do: Calendar.strftime(d, "%b %-d, %Y")
 
   defp short_date(d), do: Calendar.strftime(d, "%b %-d")
 
@@ -283,7 +312,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
               id={"suggested-#{i}"}
               title={q}
               navigate={~p"/assistant?#{[q: q]}"}
-              class="block rounded-full border border-base-300 bg-base-100 px-3 py-0.5 text-[13px] text-base-content/70 transition hover:border-primary hover:text-primary"
+              class="block rounded-full border border-base-300 bg-base-100 px-3 py-0.5 text-[17px] text-base-content/70 transition hover:border-primary hover:text-primary"
             >
               {label}
             </.link>
@@ -372,13 +401,40 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
             {gettext("Last 12 weeks")}
           </h2>
           <div class="px-5 py-4">
+            <div
+              id="trend-view"
+              role="group"
+              aria-label={gettext("Chart view")}
+              class="mb-3 inline-flex rounded-lg border border-base-300 bg-base-200/60 p-0.5 text-xs font-medium"
+            >
+              <button
+                :for={
+                  {key, label} <- [recorded: gettext("Recorded"), comparable: gettext("Comparable")]
+                }
+                type="button"
+                id={"trend-view-#{key}"}
+                phx-click="trend_view"
+                phx-value-view={key}
+                aria-pressed={to_string(@trend_view == key)}
+                class={[
+                  "rounded-md px-3 py-1.5 transition-colors",
+                  if(@trend_view == key,
+                    do: "bg-base-100 text-primary shadow-sm",
+                    else: "text-base-content/70 hover:text-base-content"
+                  )
+                ]}
+              >
+                {label}
+              </button>
+            </div>
+            <% v = Map.fetch!(@trend.views, @trend_view) %>
             <svg
-              viewBox="0 0 720 285"
+              viewBox="0 0 720 240"
               class="w-full text-primary"
               role="img"
               aria-label={gettext("Network attendance over the last 12 weeks")}
             >
-              <g :for={t <- @trend.ticks}>
+              <g :for={t <- v.ticks}>
                 <line
                   x1={@trend.left}
                   x2={@trend.right}
@@ -391,95 +447,20 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
                   x={@trend.left - 8}
                   y={t.y + 4}
                   text-anchor="end"
-                  class="fill-base-content/70 text-[11px]"
+                  class="fill-base-content/70 text-[17px]"
                 >
                   {t.label}
                 </text>
               </g>
-              <%!-- Recorded attendance: muted, moves with who reported --%>
               <polyline
-                :for={seg <- @trend.recorded_segments}
+                :for={seg <- v.segments}
                 fill="none"
                 stroke="currentColor"
-                class="text-base-content/40"
-                stroke-width="1.75"
+                stroke-width="2.75"
                 stroke-linejoin="round"
                 stroke-linecap="round"
                 points={seg}
               />
-              <%!-- Comparable attendance: the fixed cohort, only complete weeks --%>
-              <polyline
-                :for={seg <- @trend.segments}
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-                stroke-linejoin="round"
-                stroke-linecap="round"
-                points={seg}
-              />
-              <text
-                x="2"
-                y={@trend.base_y + 38}
-                text-anchor="start"
-                class="fill-base-content/70 text-[10px]"
-              >
-                {gettext("Coverage")}
-              </text>
-              <%= for {p, i} <- Enum.with_index(@trend.points) do %>
-                <circle
-                  :if={p.rec_y}
-                  cx={p.x}
-                  cy={p.rec_y}
-                  r="2.5"
-                  class="fill-base-content/40"
-                />
-                <circle :if={!p.partial?} cx={p.x} cy={p.y} r="4" class="fill-current" />
-                <%!-- Subtle gap marker: the comparable value is missing, never zero --%>
-                <circle
-                  :if={p.partial?}
-                  cx={p.x}
-                  cy={@trend.base_y - 5}
-                  r="2"
-                  class="fill-none stroke-base-content/40"
-                  stroke-width="1.25"
-                />
-                <%!-- Weekly cohort coverage --%>
-                <rect
-                  x={p.x - 9}
-                  y={@trend.base_y + 30}
-                  width="18"
-                  height="8"
-                  rx="2"
-                  class="fill-base-300"
-                />
-                <rect
-                  x={p.x - 9}
-                  y={@trend.base_y + 30}
-                  width={18 * p.coverage / 100}
-                  height="8"
-                  rx="2"
-                  class="fill-current"
-                />
-                <text
-                  :if={rem(i, 2) == 0}
-                  x={p.x}
-                  y={@trend.base_y + 18}
-                  text-anchor="middle"
-                  class="fill-base-content/70 text-[11px]"
-                >
-                  {short_date(p.monday)}
-                </text>
-                <%!-- Hover/tap target with exact values and coverage --%>
-                <rect
-                  x={p.x - @trend.step / 2}
-                  y="0"
-                  width={@trend.step}
-                  height="285"
-                  fill="transparent"
-                >
-                  <title>{week_tip(p, @trend.campuses)}</title>
-                </rect>
-              <% end %>
               <line
                 x1={@trend.left}
                 x2={@trend.right}
@@ -488,33 +469,65 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
                 class="stroke-base-content/30"
                 stroke-width="1"
               />
+              <%= for {p, i} <- Enum.with_index(v.points) do %>
+                <circle
+                  :if={p.value}
+                  cx={p.x}
+                  cy={p.y}
+                  r={if(@trend_pick == i, do: 6, else: 4)}
+                  class="fill-current"
+                />
+                <text
+                  :if={rem(i, 2) == 0}
+                  x={p.x}
+                  y={@trend.base_y + 22}
+                  text-anchor="middle"
+                  class="fill-base-content/70 text-[17px]"
+                >
+                  {short_date(p.monday)}
+                </text>
+                <%!-- Hover (title) and tap (readout below) target --%>
+                <rect
+                  id={"trend-week-#{i}"}
+                  phx-click="trend_pick"
+                  phx-value-i={i}
+                  x={p.x - v.step / 2}
+                  y="0"
+                  width={v.step}
+                  height="240"
+                  fill="transparent"
+                  class="cursor-pointer"
+                >
+                  <title>{week_tip(p, @trend_view, @trend.campuses)}</title>
+                </rect>
+              <% end %>
             </svg>
-            <ul
-              id="trend-legend"
-              class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-base-content/70"
-            >
-              <li class="flex items-center gap-1.5">
-                <span class="inline-block h-0.5 w-4 rounded bg-primary"></span>
-                {gettext("Comparable: same %{n} campuses, complete weeks only", n: @trend.campuses)}
-              </li>
-              <li class="flex items-center gap-1.5">
-                <span class="inline-block h-0.5 w-4 rounded bg-base-content/40"></span>
-                {gettext("Recorded: whatever was reported")}
-              </li>
-              <li :if={@trend.incomplete > 0} class="flex items-center gap-1.5">
-                <span class="inline-block size-2 rounded-full border border-base-content/40"></span>
-                {gettext("Missing comparable week")}
-              </li>
-            </ul>
-            <p class="mt-1 text-xs text-base-content/70">
-              {gettext(
-                "Recorded totals rise and fall with how many campuses reported; read growth or decline from the comparable line. Bars below show cohort coverage per week."
-              )}
+            <p id="trend-readout" class="mt-1 min-h-5 text-sm font-medium text-base-content">
+              <%= if @trend_pick do %>
+                {week_tip(Enum.at(v.points, @trend_pick), @trend_view, @trend.campuses)}
+              <% else %>
+                <span class="font-normal text-base-content/60">
+                  {gettext("Tap or hover a week for details.")}
+                </span>
+              <% end %>
+            </p>
+            <p id="trend-note" class="mt-2 text-xs text-base-content/70">
+              <%= if @trend_view == :recorded do %>
+                {gettext(
+                  "Totals may vary with how many campuses reported that week. Gaps mean nothing was recorded."
+                )}
+              <% else %>
+                {gettext(
+                  "Same %{n} campuses every week. Gaps are weeks when at least one of them did not report.",
+                  n: @trend.campuses
+                )}
+              <% end %>
             </p>
             <table class="sr-only" id="network-trend-table">
-              <tr :for={p <- @trend.points}>
+              <tr :for={p <- @trend.views.comparable.points}>
                 <th>{p.monday}</th>
                 <td>{p.comparable_total || gettext("incomplete")}</td>
+                <td>{p.recorded_total || gettext("nothing recorded")}</td>
                 <td>{p.covered}/{@trend.campuses}</td>
               </tr>
             </table>
