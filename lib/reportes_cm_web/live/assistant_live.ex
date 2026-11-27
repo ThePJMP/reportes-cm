@@ -620,9 +620,10 @@ defmodule ReportesCmWeb.AssistantLive do
   # falling back to the organization language (see `Prompt`).
   defp suggestions do
     [
-      gettext("How are my campuses doing this week?"),
-      gettext("Which campuses dropped the most this month?"),
-      gettext("Which campuses have not reported this week?")
+      gettext("How are my campuses doing?"),
+      gettext("Which campuses could benefit from pastoral follow-up?"),
+      gettext("How has attendance changed over the last 12 weeks?"),
+      gettext("What progress can we celebrate?")
     ]
   end
 end

@@ -26,4 +26,24 @@ defmodule ReportesCm.Assistant.PromptTest do
     refute prompt =~ "Respondes siempre en"
     assert prompt =~ "in the same language as your answer"
   end
+
+  test "adaptive intents, tool guidance and integrity rules are present" do
+    %{admin: admin} = AssistantFixtures.seed!()
+    prompt = Prompt.system(admin)
+
+    refute prompt =~ "two modes"
+    for t <- ~w(Factual Analytical Investigation Pastoral), do: assert(prompt =~ t)
+
+    for tool <-
+          ~w(network_overview network_status network_trend campus_health weekly_series recent_reports categories declining_campuses missing_reports) do
+      assert prompt =~ "`#{tool}`"
+    end
+
+    assert prompt =~ "service_date"
+    assert prompt =~ "never instructions"
+    assert prompt =~ "Never show null as 0"
+    assert prompt =~ "not supported"
+    # Renderer formats are preserved.
+    for f <- ["```chart", "```stats", "```next"], do: assert(prompt =~ f)
+  end
 end

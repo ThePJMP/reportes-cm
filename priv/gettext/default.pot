@@ -1679,16 +1679,6 @@ msgstr ""
 msgid "How are my campuses doing this week?"
 msgstr ""
 
-#: lib/reportes_cm_web/live/assistant_live.ex:624
-#, elixir-autogen, elixir-format
-msgid "Which campuses dropped the most this month?"
-msgstr ""
-
-#: lib/reportes_cm_web/live/assistant_live.ex:625
-#, elixir-autogen, elixir-format
-msgid "Which campuses have not reported this week?"
-msgstr ""
-
 #: lib/reportes_cm_web/live/admin/dashboard_live.ex:242
 #, elixir-autogen, elixir-format
 msgid "Always the same %{n} campuses that reported last week. Hollow dots: some of them did not report that week."
@@ -1820,4 +1810,24 @@ msgstr ""
 #: lib/reportes_cm_web/live/admin/mapping_live.ex:915
 #, elixir-autogen, elixir-format
 msgid "Show all %{n}"
+msgstr ""
+
+#: lib/reportes_cm_web/live/assistant_live.ex
+#, elixir-autogen, elixir-format
+msgid "How are my campuses doing?"
+msgstr ""
+
+#: lib/reportes_cm_web/live/assistant_live.ex
+#, elixir-autogen, elixir-format
+msgid "Which campuses could benefit from pastoral follow-up?"
+msgstr ""
+
+#: lib/reportes_cm_web/live/assistant_live.ex
+#, elixir-autogen, elixir-format
+msgid "How has attendance changed over the last 12 weeks?"
+msgstr ""
+
+#: lib/reportes_cm_web/live/assistant_live.ex
+#, elixir-autogen, elixir-format
+msgid "What progress can we celebrate?"
 msgstr ""

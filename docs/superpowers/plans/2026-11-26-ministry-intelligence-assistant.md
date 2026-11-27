@@ -684,3 +684,12 @@ Scope: `recent_reports` only. No migration, dependency, new tool, agent or paid 
 - Week-filtered calls use the code-interface params map (`recent_reports(campus, limit, %{week: d}, actor: a)`). A positional optional `week` was rejected because it swallows the trailing opts keyword list.
 - Tests: 3 new in `insights_reports_test.exs` (late report vs week filter, ambiguous multi-date, empty). Existing key-set assertion updated. `mix precommit`: 614 tests, 0 failures, 10 excluded.
 - Deferred: multi-campus notes in one call (single campus + period is bounded and covers the criteria; revisit if Phase 5/6 shows a need). `service_date` for reports falls back to nil rather than guessing from the text. The WhatsApp week filter is by calendar `date`, not timezone-shifted (dates are already local).
+
+## Phase 5 report (accelerated)
+
+Scope: prompt, empty-state questions, tests. No new tool, agent, migration, dependency, threshold change or paid eval; nine tools and `iteration_cap` 4 unchanged.
+
+- `Prompt.system/2`: the two modes are replaced by four intents (factual, analytical, investigation, pastoral planning) with a stated purpose (informed pastoral care, no spiritual or leadership judgment). Added: per-tool selection guidance (overview first for broad questions, then selected campuses; `recent_reports` for one campus only), analytical integrity (like-for-like, complete vs. incomplete weeks, historical vs. current, insufficient history, unsupported monthly/quarterly/yearly comparisons), pastoral limits, qualitative-source rules (`service_date` vs `received_at`; a CM note's `received_at` is its service time; no notes does not imply no activity), chart values only when recorded, `next` only when useful and only for supported capabilities. The `chart`/`stats`/`next` formats and table rules are unchanged, so the renderer is unaffected.
+- Empty state: four localized questions (en/es via gettext): how are my campuses doing, pastoral follow-up, attendance over the last 12 weeks, progress to celebrate.
+- Tests: one new prompt test (intents, all nine tool names, qualitative and integrity rules, renderer formats). `mix precommit`: 615 tests, 0 failures, 10 excluded.
+- Not verified: behavior with a real model (no paid eval run). The "Try:" hint line in the empty state still uses the older "this week" wording.
