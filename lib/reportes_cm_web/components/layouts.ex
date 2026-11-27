@@ -219,7 +219,7 @@ defmodule ReportesCmWeb.Layouts do
             </.link>
           </div>
           <header :if={@title}>
-            <h1 class="text-2xl font-semibold tracking-tight">{@title}</h1>
+            <h1 class="font-serif text-3xl font-medium tracking-tight">{@title}</h1>
             <p :if={@subtitle} class="mt-1 text-sm text-base-content/60">{@subtitle}</p>
           </header>
           {render_slot(@inner_block)}

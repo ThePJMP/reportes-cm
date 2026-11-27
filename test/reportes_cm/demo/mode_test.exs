@@ -60,6 +60,21 @@ defmodule ReportesCm.Demo.ModeTest do
       refute has_element?(view, "#nav-config")
     end
 
+    test "a campus page renders for a visitor and an unknown one goes back to the list", %{
+      conn: conn
+    } do
+      conn = get(conn, "/demo")
+      {:ok, view, _} = live(recycle(conn), "/admin/campuses/Norte")
+
+      assert has_element?(view, "#campus-stats")
+      assert has_element?(view, "#campus-history")
+      assert has_element?(view, "#ask-about-campus")
+      refute has_element?(view, "#nav-users")
+
+      assert {:error, {:live_redirect, %{to: "/admin/campuses"}}} =
+               live(recycle(conn), "/admin/campuses/Nope")
+    end
+
     test "the webhook is refused and outbound calls never leave", %{conn: conn} do
       assert post(conn, "/webhooks/waha", %{}).status == 404
       assert {:error, :demo_read_only} = Mode.request(url: "http://127.0.0.1:1")

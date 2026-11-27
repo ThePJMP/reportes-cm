@@ -424,7 +424,7 @@ defmodule ReportesCmWeb.AssistantLive do
       flash={@flash}
       active={:assistant}
       admin={ReportesCm.Accounts.admin?(@current_user)}
-      title={gettext("Assistant")}
+      title={gettext("AI Assistant")}
       subtitle={gettext("Ask about your campuses' metrics")}
     >
       <div
@@ -473,10 +473,10 @@ defmodule ReportesCmWeb.AssistantLive do
               "chat-bubble text-sm",
               # Opaque mix (not /alpha) so the tail, which inherits the bg, matches.
               m.role == :user &&
-                "bg-[color-mix(in_oklab,var(--color-primary)_14%,var(--color-base-300))]",
+                "bg-base-content text-white",
               # Assistant replies sit on the page, not in a bubble; data lives in white cards.
               m.role == :assistant &&
-                "w-full max-w-3xl space-y-1.5 bg-transparent p-0 before:hidden"
+                "w-full max-w-3xl space-y-1.5 bg-transparent p-0 font-serif text-[17px] leading-relaxed before:hidden"
             ]
           }>
             <%= if m.role == :user do %>

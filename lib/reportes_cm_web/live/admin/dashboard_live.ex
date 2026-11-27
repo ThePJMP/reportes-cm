@@ -446,7 +446,10 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
               <li :for={c <- @ov.accompany} class="flex items-start gap-3 px-5 py-3 text-sm">
                 <.icon name="hero-heart" class="mt-0.5 size-5 shrink-0 text-warning" />
                 <div class="min-w-0 flex-1">
-                  <p class="truncate font-medium">{c.name}</p>
+                  <.link
+                    navigate={~p"/admin/campuses/#{c.name}"}
+                    class="block truncate font-medium hover:text-primary"
+                  >{c.name}</.link>
                   <p class="text-xs text-base-content/60 tabular-nums">
                     {gettext("%{n} people recorded", n: c[:current])}
                     <span :if={c[:avg_diff_pct]}>
@@ -481,7 +484,10 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
               <ul class="divide-y divide-base-300">
                 <li :for={c <- @ov.celebrate} class="flex items-center gap-3 px-5 py-3 text-sm">
                   <.icon name="hero-arrow-trending-up" class="size-5 text-success" />
-                  <span class="flex-1 truncate">{c.name}</span>
+                  <.link
+                    navigate={~p"/admin/campuses/#{c.name}"}
+                    class="flex-1 truncate hover:text-primary"
+                  >{c.name}</.link>
                   <span class="text-base-content/60 tabular-nums">
                     {gettext("+%{n} people", n: c.change.diff)}
                   </span>

@@ -520,7 +520,10 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
         >
           <li :for={r <- @shown} id={"campus-row-#{r.campus.id}"} class="space-y-1 p-3">
             <div class="flex items-center gap-2">
-              <span class="font-medium">{r.campus.name}</span>
+              <.link
+                navigate={~p"/admin/campuses/#{r.campus.name}"}
+                class="font-medium hover:text-primary"
+              >{r.campus.name}</.link>
               <span :if={!r.campus.active} class="badge badge-ghost">{gettext("Inactive")}</span>
               <button
                 :if={r.campus.active}
