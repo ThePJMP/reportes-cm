@@ -106,7 +106,7 @@ defmodule ReportesCm.ChurchMetrics.Client do
     ]
     |> Keyword.merge(opts)
     |> Keyword.merge(Application.get_env(:reportes_cm, __MODULE__, [])[:req_options] || [])
-    |> Req.request()
+    |> ReportesCm.Demo.Mode.request()
   end
 
   defp handle({:ok, %{status: status, body: body}}) when status in 200..299,

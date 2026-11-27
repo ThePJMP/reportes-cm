@@ -7,7 +7,7 @@ defmodule ReportesCmWeb.Admin.CampusesLive do
   use ReportesCmWeb, :live_view
   require Ash.Query
 
-  on_mount {ReportesCmWeb.LiveUserAuth, :live_admin_required}
+  on_mount {ReportesCmWeb.LiveUserAuth, :live_workspace}
 
   alias ReportesCm.ChurchMetrics.{Campuses, Sync}
   alias ReportesCm.Metrics

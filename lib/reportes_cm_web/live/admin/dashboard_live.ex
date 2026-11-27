@@ -5,7 +5,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
   """
   use ReportesCmWeb, :live_view
 
-  on_mount {ReportesCmWeb.LiveUserAuth, :live_admin_required}
+  on_mount {ReportesCmWeb.LiveUserAuth, :live_workspace}
 
   alias ReportesCm.AdminSummary
   alias ReportesCm.Overview

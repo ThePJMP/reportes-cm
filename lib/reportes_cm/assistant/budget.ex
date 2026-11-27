@@ -15,12 +15,21 @@ defmodule ReportesCm.Assistant.Budget do
     global_monthly_tokens: 1_000_000
   ]
 
+  # Demo visitors: a few questions each and a small shared cap (env still wins).
+  @demo [user_daily_questions: 8, global_monthly_tokens: 300_000]
+
   def config(key), do: Keyword.get(config(), key)
 
   defp config do
-    @defaults
-    |> Keyword.merge(Application.get_env(:reportes_cm, __MODULE__, []))
-    |> Keyword.merge(from_settings())
+    if ReportesCm.Demo.Mode.enabled?() do
+      @defaults
+      |> Keyword.merge(@demo)
+      |> Keyword.merge(Application.get_env(:reportes_cm, __MODULE__, []))
+    else
+      @defaults
+      |> Keyword.merge(Application.get_env(:reportes_cm, __MODULE__, []))
+      |> Keyword.merge(from_settings())
+    end
   end
 
   # Limits set by the admin in the UI win over config/env.

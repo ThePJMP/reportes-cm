@@ -8,6 +8,12 @@ defmodule ReportesCmWeb.WahaWebhookController do
 
   # 401 only if the signature fails; everything else is acknowledged with 200 so WAHA doesn't retry.
   def create(conn, params) do
+    if ReportesCm.Demo.Mode.enabled?(),
+      do: send_resp(conn, 404, "Not found"),
+      else: handle(conn, params)
+  end
+
+  defp handle(conn, params) do
     with {:ok, org} <- find_org(params),
          :ok <-
            Webhook.verify(

@@ -56,6 +56,7 @@ defmodule ReportesCmWeb.Router do
     pipe_through :browser
 
     get "/", PageController, :home
+    get "/demo", PageController, :demo
     auth_routes AuthController, ReportesCm.Accounts.User, path: "/auth"
 
     sign_out_route AuthController, "/sign-out",
