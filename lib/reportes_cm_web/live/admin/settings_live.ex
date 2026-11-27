@@ -2,7 +2,7 @@ defmodule ReportesCmWeb.Admin.SettingsLive do
   @moduledoc "Installation settings (admin only): Anthropic key and model. The key is write-only."
   use ReportesCmWeb, :live_view
 
-  on_mount {ReportesCmWeb.LiveUserAuth, :live_admin_required}
+  on_mount {ReportesCmWeb.LiveUserAuth, :live_demo_readonly}
 
   alias ReportesCm.AI.Anthropic
   alias ReportesCm.Assistant.Budget
@@ -32,9 +32,12 @@ defmodule ReportesCmWeb.Admin.SettingsLive do
 
   # The key is never sent to the browser: only whether it exists and its last 4 characters.
   defp load(socket) do
-    row = Settings.current()
+    demo? = ReportesCm.Demo.Mode.enabled?()
+    # Demo: the stored key is never read, not even its last characters.
+    row = if demo?, do: nil, else: Settings.current()
 
     socket
+    |> assign(:demo?, demo?)
     |> assign(:key_hint, key_hint(row && row.anthropic_api_key))
     |> assign(:models, Anthropic.supported_models())
     |> assign(
@@ -56,45 +59,63 @@ defmodule ReportesCmWeb.Admin.SettingsLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} active={:settings} counts={assigns[:nav_counts] || %{}}>
-      <div class="">
-        <h1 class="text-2xl font-semibold mb-6">{gettext("AI and limits")}</h1>
-
-        <p id="key-status" class="mb-4 text-sm">
-          <%= if @key_hint do %>
-            {gettext("Key configured (%{hint})", hint: @key_hint)}
+    <Layouts.app
+      flash={@flash}
+      active={:settings}
+      counts={assigns[:nav_counts] || %{}}
+      title={gettext("AI and limits")}
+      subtitle={gettext("The assistant's API key, model and usage limits.")}
+    >
+      <div class="space-y-4 rounded-xl border border-base-300 bg-base-100 p-5">
+        <Layouts.read_only_notice
+          :if={@demo?}
+          text={
+            gettext(
+              "The API key, model and usage limits are shown for reference and cannot be changed here."
+            )
+          }
+        />
+        <p id="key-status" class="text-sm text-base-content/70">
+          <%= if @demo? do %>
+            {gettext("Key configured (hidden in the demo)")}
           <% else %>
-            {gettext("No key configured yet")}
+            <%= if @key_hint do %>
+              {gettext("Key configured (%{hint})", hint: @key_hint)}
+            <% else %>
+              {gettext("No key configured yet")}
+            <% end %>
           <% end %>
         </p>
 
         <.form for={@form} id="settings-form" phx-submit="save" class="space-y-4">
-          <.input
-            field={@form[:anthropic_api_key]}
-            type="password"
-            label={gettext("API key (leave blank to keep the current one)")}
-            autocomplete="off"
-            value=""
-          />
-          <.input
-            field={@form[:anthropic_model]}
-            type="select"
-            label={gettext("Model")}
-            options={@models}
-          />
-          <.input
-            field={@form[:global_monthly_tokens]}
-            type="number"
-            min="1"
-            label={gettext("Assistant: monthly token limit (empty = assistant off)")}
-          />
-          <.input
-            field={@form[:user_daily_questions]}
-            type="number"
-            min="1"
-            label={gettext("Assistant: questions per user per day")}
-          />
-          <button id="save-settings" type="submit" class="btn btn-primary">{gettext("Save")}</button>
+          <fieldset disabled={@demo?} class="contents">
+            <.input
+              field={@form[:anthropic_api_key]}
+              type="password"
+              label={gettext("API key (leave blank to keep the current one)")}
+              autocomplete="off"
+              value=""
+            />
+            <.input
+              field={@form[:anthropic_model]}
+              type="select"
+              label={gettext("Model")}
+              options={@models}
+            />
+            <.input
+              field={@form[:global_monthly_tokens]}
+              type="number"
+              min="1"
+              label={gettext("Assistant: monthly token limit (empty = assistant off)")}
+            />
+            <.input
+              field={@form[:user_daily_questions]}
+              type="number"
+              min="1"
+              label={gettext("Assistant: questions per user per day")}
+            />
+            <button id="save-settings" type="submit" class="btn btn-primary">{gettext("Save")}</button>
+          </fieldset>
         </.form>
       </div>
     </Layouts.app>

@@ -34,17 +34,55 @@ defmodule ReportesCmWeb.LiveUserAuth do
     end
   end
 
+  # Overview and campuses: the admin, or (demo mode only) a read-only visitor.
+  def on_mount(:live_workspace, params, session, socket) do
+    if ReportesCm.Demo.Mode.enabled?() do
+      case socket.assigns[:current_user] do
+        nil ->
+          {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/demo")}
+
+        _user ->
+          {:cont,
+           socket
+           |> assign(:nav_counts, ReportesCm.AdminSummary.counts())
+           |> Phoenix.LiveView.attach_hook(:demo_read_only, :handle_event, &demo_event/3)}
+      end
+    else
+      on_mount(:live_admin_required, params, session, socket)
+    end
+  end
+
+  # Configuration screens: admins, or (demo mode) visitors who may look but never touch:
+  # the views render sanitized sample data and every event is refused here.
+  def on_mount(:live_demo_readonly, params, session, socket) do
+    if ReportesCm.Demo.Mode.enabled?() do
+      case socket.assigns[:current_user] do
+        nil ->
+          {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/demo")}
+
+        _user ->
+          {:cont,
+           socket
+           |> assign(:nav_counts, ReportesCm.AdminSummary.counts())
+           |> Phoenix.LiveView.attach_hook(:demo_read_only, :handle_event, &demo_blocked/3)}
+      end
+    else
+      on_mount(:live_admin_required, params, session, socket)
+    end
+  end
+
+  # Onboarding and anything else admin-only is not reachable in demo mode, for anyone.
   def on_mount(:live_admin_required, _params, _session, socket) do
-    case socket.assigns[:current_user] do
-      %{role: :admin} -> {:cont, assign(socket, :nav_counts, ReportesCm.AdminSummary.counts())}
-      nil -> {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/sign-in")}
-      _ -> {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/")}
+    if ReportesCm.Demo.Mode.enabled?() do
+      {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/admin")}
+    else
+      admin_required(socket)
     end
   end
 
   # Setup wizard: open only while no admin exists.
   def on_mount(:live_setup_or_admin, params, session, socket) do
-    if ReportesCm.Accounts.admin_exists?(),
+    if ReportesCm.Accounts.admin_exists?() or ReportesCm.Demo.Mode.enabled?(),
       do: on_mount(:live_admin_required, params, session, socket),
       else: {:cont, assign(socket, :current_user, nil)}
   end
@@ -54,6 +92,29 @@ defmodule ReportesCmWeb.LiveUserAuth do
       {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/")}
     else
       {:cont, assign(socket, :current_user, nil)}
+    end
+  end
+
+  defp admin_required(socket) do
+    case socket.assigns[:current_user] do
+      %{role: :admin} -> {:cont, assign(socket, :nav_counts, ReportesCm.AdminSummary.counts())}
+      nil -> {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/sign-in")}
+      _ -> {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/")}
+    end
+  end
+
+  # Backend guard: whatever the page renders, writes never reach the LiveView handlers.
+  defp demo_blocked(_event, _params, socket),
+    do:
+      {:halt,
+       Phoenix.LiveView.put_flash(socket, :error, "Not available in the demo environment.")}
+
+  defp demo_event(event, _params, socket) do
+    if event in ReportesCm.Demo.Mode.allowed_events() do
+      {:cont, socket}
+    else
+      {:halt,
+       Phoenix.LiveView.put_flash(socket, :error, "Not available in the demo environment.")}
     end
   end
 end

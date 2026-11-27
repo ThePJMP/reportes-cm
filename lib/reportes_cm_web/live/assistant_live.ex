@@ -12,7 +12,7 @@ defmodule ReportesCmWeb.AssistantLive do
   @context 12
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(params, _session, socket) do
     user = socket.assigns.current_user
 
     messages =
@@ -20,10 +20,19 @@ defmodule ReportesCmWeb.AssistantLive do
 
     {:ok,
      socket
-     |> assign(history: messages, pending?: false, error: nil, form: to_form(%{"question" => ""}))
+     |> assign(
+       history: messages,
+       pending?: false,
+       error: nil,
+       form: to_form(%{"question" => prefill(params)})
+     )
      |> assign(:next, messages |> List.last() |> next_questions())
      |> stream(:messages, messages)}
   end
+
+  # `/assistant?q=...` (suggested questions on the overview) pre-fills the box; it never sends.
+  defp prefill(%{"q" => q}) when is_binary(q), do: String.slice(q, 0, 300)
+  defp prefill(_), do: ""
 
   @impl true
   def handle_event("new_conversation", _params, socket) do
@@ -55,7 +64,10 @@ defmodule ReportesCmWeb.AssistantLive do
       context =
         history |> Enum.take(-@context) |> Enum.map(&%{role: &1.role, content: &1.content})
 
-      ask = Application.get_env(:reportes_cm, :assistant_ask, &Assistant.Agent.ask/2)
+      ask = Application.get_env(:reportes_cm, :assistant_ask, &Assistant.Agent.ask/3)
+
+      # The locale lives in the process dictionary; the async closure runs in another process.
+      language = Gettext.get_locale(ReportesCmWeb.Gettext)
 
       {:noreply,
        socket
@@ -67,7 +79,7 @@ defmodule ReportesCmWeb.AssistantLive do
          form: to_form(%{"question" => ""})
        )
        |> stream_insert(:messages, msg)
-       |> start_async(:ask, fn -> ask.(user, context) end)}
+       |> start_async(:ask, fn -> ask.(user, context, language: language) end)}
     end
   end
 
@@ -412,7 +424,7 @@ defmodule ReportesCmWeb.AssistantLive do
       flash={@flash}
       active={:assistant}
       admin={ReportesCm.Accounts.admin?(@current_user)}
-      title={gettext("Assistant")}
+      title={gettext("AI Assistant")}
       subtitle={gettext("Ask about your campuses' metrics")}
     >
       <div
@@ -420,8 +432,15 @@ defmodule ReportesCmWeb.AssistantLive do
         phx-update="stream"
         class="space-y-3"
       >
-        <div id="messages-empty" class="hidden text-sm text-base-content/60 only:block">
-          {gettext("No messages yet. Try: \"How are my campuses doing this week?\"")}
+        <div id="messages-empty" class="hidden space-y-1.5 pb-2 pt-4 only:block">
+          <h2 class="font-serif text-2xl font-medium tracking-tight sm:text-3xl">
+            {gettext("What would you like to understand about your ministry?")}
+          </h2>
+          <p class="max-w-xl text-sm text-base-content/70">
+            {gettext(
+              "Explore your attendance, discover meaningful changes, and find opportunities for pastoral follow-up."
+            )}
+          </p>
         </div>
         <div
           :for={{id, m} <- @streams.messages}
@@ -453,7 +472,7 @@ defmodule ReportesCmWeb.AssistantLive do
             </div>
           </div>
           <div class="chat-header">
-            {if m.role == :user, do: display_name(@current_user), else: gettext("Assistant")}
+            {if m.role == :user, do: display_name(@current_user), else: gettext("AIde")}
             <time class="text-xs opacity-50">{Calendar.strftime(m.inserted_at, "%H:%M")}</time>
           </div>
           <div class={
@@ -461,10 +480,10 @@ defmodule ReportesCmWeb.AssistantLive do
               "chat-bubble text-sm",
               # Opaque mix (not /alpha) so the tail, which inherits the bg, matches.
               m.role == :user &&
-                "bg-[color-mix(in_oklab,var(--color-primary)_14%,var(--color-base-300))]",
+                "bg-base-content text-white",
               # Assistant replies sit on the page, not in a bubble; data lives in white cards.
               m.role == :assistant &&
-                "w-full max-w-3xl space-y-1.5 bg-transparent p-0 before:hidden"
+                "w-full max-w-3xl space-y-1.5 bg-transparent p-0 font-serif text-[17px] leading-relaxed before:hidden"
             ]
           }>
             <%= if m.role == :user do %>
@@ -485,14 +504,14 @@ defmodule ReportesCmWeb.AssistantLive do
                         :for={t <- tiles}
                         class="rounded-xl border border-base-300 bg-base-100 px-3.5 py-3"
                       >
-                        <div class="text-xs text-base-content/60">{t.label}</div>
+                        <div class="text-xs text-base-content/70">{t.label}</div>
                         <div class={[
                           "text-2xl font-bold tabular-nums tracking-tight",
                           t.down? && "text-error"
                         ]}>
                           {t.value}
                         </div>
-                        <div :if={t.note} class="text-xs text-base-content/60">{t.note}</div>
+                        <div :if={t.note} class="text-xs text-base-content/70">{t.note}</div>
                       </div>
                     </div>
                   <% {:chart, rows} when rows != [] -> %>
@@ -521,26 +540,46 @@ defmodule ReportesCmWeb.AssistantLive do
           type="button"
           phx-click="ask"
           phx-value-question={q}
-          class="btn btn-sm btn-outline rounded-full"
+          class="rounded-full border border-base-300 bg-base-100 px-3.5 py-1.5 text-[13px] text-base-content/80 transition hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
         >
           {q}
         </button>
       </div>
 
+      <section :if={@history == [] and not @pending?} id="aide-welcome" class="flex items-start gap-3">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <.icon name="hero-sparkles" class="size-5" />
+        </span>
+        <div>
+          <h2 class="font-serif text-xl font-medium tracking-tight">{gettext("Meet AIde")}</h2>
+          <p class="mt-0.5 text-sm text-base-content/70">
+            {gettext(
+              "AIde is the AI-powered ministry assistant of CM AIde. Ask about attendance, trends and recent reports across your campuses."
+            )}
+          </p>
+        </div>
+      </section>
+
       <div
         :if={@history == [] and not @pending?}
         id="suggested-questions"
-        class="flex flex-wrap gap-2"
+        class="grid gap-3 sm:grid-cols-2"
       >
         <button
-          :for={{q, i} <- Enum.with_index(suggestions())}
+          :for={{{icon, title, q}, i} <- Enum.with_index(suggestions())}
           id={"suggested-question-#{i}"}
           type="button"
           phx-click="ask"
           phx-value-question={q}
-          class="btn btn-sm btn-outline rounded-full"
+          class="group flex items-start gap-3 rounded-xl border border-base-300 bg-base-100 p-4 text-left transition hover:border-primary hover:shadow-sm focus-visible:outline-2 focus-visible:outline-primary"
         >
-          {q}
+          <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <.icon name={icon} class="size-5" />
+          </span>
+          <span class="min-w-0">
+            <span class="block text-sm font-semibold">{title}</span>
+            <span class="mt-0.5 block text-[13px] leading-snug text-base-content/70">{q}</span>
+          </span>
         </button>
       </div>
 
@@ -550,7 +589,7 @@ defmodule ReportesCmWeb.AssistantLive do
             <.icon name="hero-sparkles" class="size-5" />
           </div>
         </div>
-        <div class="chat-header">{gettext("Assistant")}</div>
+        <div class="chat-header">{gettext("AIde")}</div>
         <div
           class="chat-bubble flex items-center gap-1.5 bg-transparent p-0 before:hidden"
           aria-label={gettext("Thinking…")}
@@ -582,7 +621,12 @@ defmodule ReportesCmWeb.AssistantLive do
         <.icon name="hero-plus" class="size-4" /> {gettext("New conversation")}
       </button>
 
-      <.form for={@form} id="assistant-form" phx-submit="ask" class="flex gap-2">
+      <.form
+        for={@form}
+        id="assistant-form"
+        phx-submit="ask"
+        class="sticky bottom-[4.5rem] z-10 flex gap-2 bg-base-200/90 py-2 backdrop-blur lg:bottom-0"
+      >
         <input
           type="text"
           name="question"
@@ -620,9 +664,12 @@ defmodule ReportesCmWeb.AssistantLive do
   # falling back to the organization language (see `Prompt`).
   defp suggestions do
     [
-      gettext("How are my campuses doing this week?"),
-      gettext("Which campuses dropped the most this month?"),
-      gettext("Which campuses have not reported this week?")
+      {"hero-squares-2x2", gettext("Ministry overview"), gettext("How are my campuses doing?")},
+      {"hero-heart", gettext("Pastoral follow-up"),
+       gettext("Which campuses could benefit from pastoral follow-up?")},
+      {"hero-chart-bar", gettext("Attendance trends"),
+       gettext("How has attendance changed over the last 12 weeks?")},
+      {"hero-sparkles", gettext("Celebrate progress"), gettext("What progress can we celebrate?")}
     ]
   end
 end

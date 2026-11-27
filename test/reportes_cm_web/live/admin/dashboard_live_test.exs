@@ -117,6 +117,14 @@ defmodule ReportesCmWeb.Admin.DashboardLiveTest do
       assert has_element?(view, "#network-trend circle", "")
       assert has_element?(view, "#network-trend-table tr:nth-child(8)")
       refute has_element?(view, "#network-trend-table tr:nth-child(13)")
+
+      assert has_element?(view, "#trend-view-recorded[aria-pressed=true]")
+      view |> element("#trend-view-comparable") |> render_click()
+      assert has_element?(view, "#trend-view-comparable[aria-pressed=true]")
+      view |> element("#trend-week-7") |> render_click()
+      assert has_element?(view, "#trend-readout", "Week of")
+      render_hook(view, "trend_pick", %{"i" => "99"})
+      assert has_element?(view, "#trend-readout")
       refute has_element?(view, "#setup-warning")
     end
 

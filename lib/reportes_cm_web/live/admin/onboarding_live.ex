@@ -380,7 +380,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
       <div id="onboarding" class="">
         <header class="mb-8">
           <h1 class="text-2xl font-semibold tracking-tight">{gettext("Set up your assistant")}</h1>
-          <p class="mt-1 text-sm text-base-content/60">
+          <p class="mt-1 text-sm text-base-content/70">
             {gettext(
               "A few steps, a few minutes. You can leave and come back: what you saved is kept."
             )}
@@ -410,10 +410,10 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
                     "border-success bg-success text-success-content"
 
                   n in @optional ->
-                    "border-dashed border-base-300 bg-base-100 text-base-content/50 group-hover:border-primary/60"
+                    "border-dashed border-base-300 bg-base-100 text-base-content/70 group-hover:border-primary/60"
 
                   true ->
-                    "border-base-300 bg-base-100 text-base-content/50 group-hover:border-primary/60"
+                    "border-base-300 bg-base-100 text-base-content/70 group-hover:border-primary/60"
                 end
               ]}>
                 <.icon
@@ -423,10 +423,10 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
               </span>
               <span class={[
                 "hidden text-xs sm:block",
-                if(@step == n, do: "font-semibold", else: "text-base-content/60")
+                if(@step == n, do: "font-semibold", else: "text-base-content/70")
               ]}>
                 {Gettext.gettext(ReportesCmWeb.Gettext, label)}
-                <span :if={n in @optional} class="block text-[11px] font-normal text-base-content/50">
+                <span :if={n in @optional} class="block text-[11px] font-normal text-base-content/70">
                   {gettext("Optional")}
                 </span>
               </span>
@@ -575,7 +575,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           </span>
           <span>
             <span class="block font-semibold">{gettext("Not now")}</span>
-            <span class="block text-sm text-base-content/60">
+            <span class="block text-sm text-base-content/70">
               {gettext("Use the assistant with Church Metrics data.")}
             </span>
           </span>
@@ -591,7 +591,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
           </span>
           <span>
             <span class="block font-semibold">{gettext("Connect WhatsApp")}</span>
-            <span class="block text-sm text-base-content/60">
+            <span class="block text-sm text-base-content/70">
               {gettext("Leaders send their reports by chat.")}
             </span>
           </span>
@@ -685,7 +685,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
             value={@org.report_chat_id}
             label={gettext("Group chat (…@g.us)")}
           />
-          <p :if={@sessions != []} id="no-groups" class="-mt-2 text-xs text-base-content/60">
+          <p :if={@sessions != []} id="no-groups" class="-mt-2 text-xs text-base-content/70">
             {gettext(
               "This number is not in any group right now. Add it in WhatsApp to the group where you want the bot to post and press «Reconnect and load lists», or paste the chat id by hand."
             )}
@@ -769,7 +769,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
         <.icon name="hero-check-badge" class="size-9" />
       </span>
       <h2 class="text-xl font-semibold">{gettext("All set!")}</h2>
-      <p class="mt-1 text-sm text-base-content/60">
+      <p class="mt-1 text-sm text-base-content/70">
         <%= if Organization.whatsapp?(@org) do %>
           {gettext("Send a report to the WhatsApp group to test the bot.")}
         <% else %>
@@ -780,7 +780,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
     <p
       :if={@history == :importing}
       id="history-note"
-      class="mt-2 text-center text-xs text-base-content/50"
+      class="mt-2 text-center text-xs text-base-content/70"
     >
       {gettext(
         "Past reports are importing in the background; the assistant may need a few minutes to see them."
@@ -792,7 +792,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
       class="mt-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-center text-xs"
     >
       <p>{gettext("Could not import past reports. It will retry tonight.")}</p>
-      <p class="mt-1 text-base-content/60">{elem(@history, 1)}</p>
+      <p class="mt-1 text-base-content/70">{elem(@history, 1)}</p>
       <button type="button" id="retry-history" phx-click="retry_history" class="btn btn-xs mt-2">
         {gettext("Retry")}
       </button>
@@ -824,7 +824,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
             "flex items-center gap-1",
             cond do
               @done[n] -> "text-success"
-              n in @optional -> "text-base-content/50"
+              n in @optional -> "text-base-content/70"
               true -> "text-warning"
             end
           ]}
@@ -867,7 +867,7 @@ defmodule ReportesCmWeb.Admin.OnboardingLive do
   defp heading(assigns) do
     ~H"""
     <h2 class="text-xl font-semibold tracking-tight">{@title}</h2>
-    <p class="mb-6 mt-1 text-sm text-base-content/60">{@hint}</p>
+    <p class="mb-6 mt-1 text-sm text-base-content/70">{@hint}</p>
     """
   end
 

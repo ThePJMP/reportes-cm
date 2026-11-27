@@ -16,7 +16,7 @@ msgstr ""
 msgid "\nReported by: %{name}"
 msgstr ""
 
-#: lib/reportes_cm/reports/weekly_summary.ex:124
+#: lib/reportes_cm/reports/weekly_summary.ex:144
 #, elixir-autogen, elixir-format
 msgid "%{m1} %{d1} – %{m2} %{d2}"
 msgstr ""
@@ -26,12 +26,12 @@ msgstr ""
 msgid "%{weekday} %{month} %{day}"
 msgstr ""
 
-#: lib/reportes_cm/reports/weekly_summary.ex:63
+#: lib/reportes_cm/reports/weekly_summary.ex:66
 #, elixir-autogen, elixir-format
 msgid "*%{reported} of %{total} campuses reported*"
 msgstr ""
 
-#: lib/reportes_cm/reports/weekly_summary.ex:60
+#: lib/reportes_cm/reports/weekly_summary.ex:63
 #, elixir-autogen, elixir-format
 msgid "*Total attendance: %{n}*"
 msgstr ""
@@ -66,7 +66,7 @@ msgstr ""
 msgid "December"
 msgstr ""
 
-#: lib/reportes_cm/reports/weekly_summary.ex:68
+#: lib/reportes_cm/reports/weekly_summary.ex:75
 #, elixir-autogen, elixir-format
 msgid "Deteriorating"
 msgstr ""
@@ -186,9 +186,9 @@ msgstr ""
 msgid "Monday"
 msgstr ""
 
-#: lib/reportes_cm/reports/weekly_summary.ex:67
+#: lib/reportes_cm/reports/weekly_summary.ex:72
 #, elixir-autogen, elixir-format
-msgid "No report"
+msgid "No attendance record"
 msgstr ""
 
 #: lib/reportes_cm/reports/weekly_summary.ex:24
@@ -211,7 +211,7 @@ msgstr ""
 msgid "October"
 msgstr ""
 
-#: lib/reportes_cm/reports/weekly_summary.ex:70
+#: lib/reportes_cm/reports/weekly_summary.ex:77
 #, elixir-autogen, elixir-format
 msgid "Recovering"
 msgstr ""
@@ -231,7 +231,7 @@ msgstr ""
 msgid "September"
 msgstr ""
 
-#: lib/reportes_cm/reports/weekly_summary.ex:71
+#: lib/reportes_cm/reports/weekly_summary.ex:78
 #, elixir-autogen, elixir-format
 msgid "Strong"
 msgstr ""
@@ -266,7 +266,7 @@ msgstr ""
 msgid "Tuesday"
 msgstr ""
 
-#: lib/reportes_cm/reports/weekly_summary.ex:69
+#: lib/reportes_cm/reports/weekly_summary.ex:76
 #, elixir-autogen, elixir-format
 msgid "Under watch"
 msgstr ""
@@ -286,9 +286,14 @@ msgstr ""
 msgid "Your message is too long. Send only the report, with your group's name."
 msgstr ""
 
-#: lib/reportes_cm/reports/weekly_summary.ex:111
+#: lib/reportes_cm/reports/weekly_summary.ex:125
 #, elixir-autogen, elixir-format
-msgid "_%{arrow} %{diff} (%{pct}%) vs previous week_"
+msgid "_%{arrow} %{diff} (%{pct}%) vs previous week · campuses with a record in both weeks: %{n}_"
+msgstr ""
+
+#: lib/reportes_cm/reports/weekly_summary.ex:131
+#, elixir-autogen, elixir-format
+msgid "_%{arrow} %{diff} vs previous week · campuses with a record in both weeks: %{n}_"
 msgstr ""
 
 #: lib/reportes_cm/reports/reply.ex:95
@@ -311,7 +316,7 @@ msgstr ""
 msgid "⚠️ I could not capture %{name}:"
 msgstr ""
 
-#: lib/reportes_cm/reports/weekly_summary.ex:59
+#: lib/reportes_cm/reports/weekly_summary.ex:62
 #, elixir-autogen, elixir-format
 msgid "📊 *Weekly summary*\n_%{range}_"
 msgstr ""

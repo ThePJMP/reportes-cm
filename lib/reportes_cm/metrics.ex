@@ -22,26 +22,27 @@ defmodule ReportesCm.Metrics do
   @signal_pct 20
   @min_abs 3
 
+  @doc "Monday of the week a calendar date belongs to."
+  def monday_of(%Date{} = date), do: Date.add(date, 1 - Date.day_of_week(date))
+
   @doc "Monday of the week (in the given zone) a UTC instant belongs to."
   def monday(%DateTime{} = at, tz) do
-    date = at |> DateTime.shift_zone!(tz) |> DateTime.to_date()
-    Date.add(date, 1 - Date.day_of_week(date))
+    at |> DateTime.shift_zone!(tz) |> DateTime.to_date() |> monday_of()
   end
 
   @doc """
   Groups records into weeks per campus: `%{campus_cm_id => [week]}`, the most
   recent first. `categories` = `[%{cm_id:, metric:, format:}]`.
   Each week: `%{monday, asistencia, captured, parts: %{category_cm_id => value}}`
-  (sums the week's services; `parts` carries the categories that count plus money ones, which never add to `asistencia`).
+  (sums the week's services; `parts` carries every configured category, but only those with a bucket add to `asistencia`;
+  a week whose parts all lack a bucket, e.g. money or independent categories only, is not `captured`).
   """
   def weekly(records, categories, tz) do
-    by_id = Map.new(categories, &{&1.cm_id, &1})
     keys = Map.new(categories, &{&1.cm_id, bucket(&1)})
 
+    # Every configured category is kept in `parts`; only the ones with a bucket count as attendance.
     records
-    |> Enum.filter(
-      &(keys[&1.category_cm_id] || match?(%{format: "currency"}, by_id[&1.category_cm_id]))
-    )
+    |> Enum.filter(&Map.has_key?(keys, &1.category_cm_id))
     |> Enum.group_by(& &1.campus_cm_id)
     |> Map.new(fn {campus, recs} ->
       weeks =
@@ -83,15 +84,65 @@ defmodule ReportesCm.Metrics do
   def value(week, :asistencia), do: week.asistencia
   def value(week, category_cm_id), do: Map.get(week.parts, category_cm_id, 0)
 
+  @doc """
+  Nullable value of a week for a metric: `nil` when the week has no record of it, so an absent
+  value is never mistaken for a recorded 0. `:asistencia` is only recorded in a captured week.
+  """
+  def recorded(nil, _), do: nil
+  def recorded(week, :asistencia), do: if(week.captured, do: week.asistencia)
+  def recorded(week, category_cm_id), do: Map.get(week.parts, category_cm_id)
+
+  @doc """
+  Like-for-like change of a metric between `monday` and the week before: only campuses with a
+  record of it in both weeks. `nil` when no campus qualifies; `pct` is `nil` when the base is 0.
+  """
+  def comparison(weeks_by_campus, monday, key \\ :asistencia) do
+    previous = Date.add(monday, -7)
+    at = fn weeks, day -> recorded(Enum.find(weeks, &(&1.monday == day)), key) end
+
+    pairs =
+      for {_id, weeks} <- weeks_by_campus,
+          now = at.(weeks, monday),
+          before = at.(weeks, previous),
+          do: {now, before}
+
+    if pairs != [] do
+      now = Enum.sum_by(pairs, &elem(&1, 0))
+      before = Enum.sum_by(pairs, &elem(&1, 1))
+
+      %{
+        campuses: length(pairs),
+        current: now,
+        previous: before,
+        diff: now - before,
+        pct: if(before != 0, do: (now - before) * 100 / before)
+      }
+    end
+  end
+
+  @doc """
+  Tells apart the requested week from the campus's last recorded one: adds `recorded_this_week`
+  and `weeks_since_record` (nil without attendance) to a `campus/1` result.
+  """
+  def recency(campus, monday) do
+    last = campus[:monday]
+
+    Map.merge(campus, %{
+      recorded_this_week: last == monday,
+      weeks_since_record: last && div(Date.diff(monday, last), 7)
+    })
+  end
+
   @doc "A campus's metrics from its weeks (most recent first); weeks without attendance are skipped."
   def campus(weeks), do: weeks |> Enum.filter(& &1.captured) |> do_campus()
 
-  defp do_campus([]), do: %{health: :no_data, weeks: 0}
+  defp do_campus([]), do: %{health: :no_data, reason: :no_attendance_record, weeks: 0}
 
   defp do_campus([current | _] = weeks) do
     previous = previous(weeks)
     avg = avg(weeks)
     trend = trend(weeks)
+    {health, reason} = classify(weeks, trend, avg)
 
     %{
       current: current.asistencia,
@@ -100,8 +151,10 @@ defmodule ReportesCm.Metrics do
       change: change(current, previous),
       avg_diff_pct: with(%{diff_pct: d} <- avg, do: d),
       avg_gap?: avg == :gap,
+      reference: with(%{} <- avg, do: Map.take(avg, [:avg, :weeks, :from, :to])),
       trend: trend,
-      health: health(weeks, trend, avg)
+      health: health,
+      reason: reason
     }
   end
 
@@ -112,7 +165,11 @@ defmodule ReportesCm.Metrics do
 
     by_campus =
       Map.new(weeks_by_campus, fn {id, weeks} ->
-        {id, weeks |> Enum.filter(&(Date.compare(&1.monday, monday) != :gt)) |> campus()}
+        {id,
+         weeks
+         |> Enum.filter(&(Date.compare(&1.monday, monday) != :gt))
+         |> campus()
+         |> recency(monday)}
       end)
 
     current =
@@ -137,32 +194,52 @@ defmodule ReportesCm.Metrics do
         parts:
           Enum.reduce(cw, %{}, fn w, acc -> Map.merge(acc, w.parts, fn _, a, b -> a + b end) end)
       },
-      previous_total: sum.(prev, :asistencia)
+      previous_total: sum.(prev, :asistencia),
+      comparison: comparison(weeks_by_campus, monday)
     }
   end
 
   @doc """
-  Network attendance for the `n` weeks ending at `monday`, oldest first, always summing the same
-  campuses (those captured in `monday`) so the line moves with people, not with who reported.
-  `covered` is how many of them have a captured week; below `campuses` the point is partial.
+  Network history of a metric (`:asistencia` or a category's cm_id) for the `n` calendar weeks
+  ending at `monday`, oldest first. The comparison cohort is fixed: the campuses with a recorded
+  value of the metric in `monday`. Per week:
+
+  - `recorded_total` / `recorded_campuses`: what every campus recorded (`nil` = nobody), whoever
+    it was; NOT comparable across weeks when participation changes.
+  - `covered`: how many cohort campuses recorded the week; `total`: their sum (partial when
+    `covered` is below the cohort size, kept for the dashboard line).
+  - `comparable_total`: the cohort's sum, only when every cohort campus recorded the week,
+    otherwise `nil`. A missing record is never replaced by 0 nor dropped from the cohort.
   """
-  def network_trend(weeks_by_campus, monday, n \\ 12) do
-    captured =
+  def network_trend(weeks_by_campus, monday, n \\ 12, key \\ :asistencia) do
+    values =
       Map.new(weeks_by_campus, fn {id, ws} ->
-        {id, Map.new(Enum.filter(ws, & &1.captured), &{&1.monday, &1})}
+        {id, for(w <- ws, v = recorded(w, key), into: %{}, do: {w.monday, v})}
       end)
 
-    ids = for {id, by_monday} <- captured, Map.has_key?(by_monday, monday), do: id
+    ids = for {id, by_monday} <- values, Map.has_key?(by_monday, monday), do: id
 
     weeks =
       for i <- (n - 1)..0//-1 do
         m = Date.add(monday, -7 * i)
-        found = for id <- ids, w = captured[id][m], do: w
-        %{monday: m, total: Enum.sum_by(found, & &1.asistencia), covered: length(found)}
+        found = for id <- ids, v = values[id][m], do: v
+        all = for {_id, by_monday} <- values, v = by_monday[m], do: v
+
+        %{
+          monday: m,
+          total: Enum.sum(found),
+          covered: length(found),
+          recorded_total: if(all != [], do: Enum.sum(all)),
+          recorded_campuses: length(all),
+          comparable_total: if(ids != [] and length(found) == length(ids), do: Enum.sum(found))
+        }
       end
 
     %{campuses: length(ids), weeks: weeks}
   end
+
+  @doc "Weeks a trend needs (the classification's own minimum)."
+  def min_trend, do: @min_trend
 
   defp previous([_]), do: nil
 
@@ -201,16 +278,37 @@ defmodule ReportesCm.Metrics do
 
       true ->
         avg = Enum.sum(Enum.map(window, & &1.asistencia)) / length(window)
-        if avg != 0, do: %{avg: avg, diff_pct: (current.asistencia - avg) * 100 / avg}
+
+        # A zero average is a recorded reference, not missing data; only its percentage is undefined.
+        %{
+          avg: avg,
+          diff_pct: if(avg != 0, do: (current.asistencia - avg) * 100 / avg),
+          weeks: length(window),
+          from: List.last(window).monday,
+          to: hd(window).monday
+        }
     end
   end
 
-  # Linear regression over the captured weeks of the last 12 (min. 6).
-  defp trend([current | _] = weeks) do
-    min_days = (@trend_window - 1) * 7 + @tolerance_days
+  @doc "The weeks (newest first) that fall inside the regression window of `trend/1`: the last 12 from the newest."
+  def trend_window([]), do: []
+
+  def trend_window([current | _] = weeks) do
+    max_days = (@trend_window - 1) * 7 + @tolerance_days
+    Enum.filter(weeks, &(Date.diff(current.monday, &1.monday) <= max_days))
+  end
+
+  @doc """
+  Linear regression over the weeks of the last 12 (min. 6): `weeks` are `%{monday, asistencia}`,
+  newest first (the same trend the campus classification uses). `nil` when not supported.
+  """
+  def trend([]), do: nil
+
+  def trend([current | _] = weeks) do
+    weeks_used = trend_window(weeks)
 
     pts =
-      for w <- weeks, Date.diff(current.monday, w.monday) <= min_days do
+      for w <- weeks_used do
         {-round(Date.diff(current.monday, w.monday) / 7), w.asistencia}
       end
 
@@ -236,7 +334,13 @@ defmodule ReportesCm.Metrics do
           true -> :flat
         end
 
-      %{pct: pct, label: label, weeks: n}
+      %{
+        pct: pct,
+        label: label,
+        weeks: n,
+        from: Enum.min_by(weeks_used, & &1.monday, Date).monday,
+        to: current.monday
+      }
     else
       _ -> nil
     end
@@ -251,21 +355,41 @@ defmodule ReportesCm.Metrics do
     |> length()
   end
 
-  defp health(_weeks, nil, _avg), do: :no_history
-  defp health(_weeks, _trend, :gap), do: :incomplete
-  defp health(_weeks, _trend, nil), do: :no_history
+  # The single decision table: `{state, reason}`. The reason names the rule that fired, so the
+  # state and its explanation cannot diverge. States describe recorded attendance only.
+  defp classify(_weeks, nil, _avg), do: {:no_history, :trend_not_computable}
+  defp classify(_weeks, _trend, :gap), do: {:incomplete, :gap_in_reference_weeks}
+  defp classify(_weeks, _trend, nil), do: {:no_history, :no_reference_average}
+  defp classify(_weeks, _trend, %{diff_pct: nil}), do: {:no_history, :reference_average_zero}
 
-  defp health(weeks, trend, %{diff_pct: d}) do
+  defp classify(weeks, trend, %{diff_pct: d}) do
     cond do
-      trend.pct <= @sustained_pct and trend.weeks >= @sustained_weeks -> :deteriorating
-      trend.label == :down and rising_streak(weeks) >= 2 and d >= -5 -> :recovering
-      trend.label == :down and d <= -10 -> :deteriorating
-      trend.label == :down -> :watch
-      trend.label == :up and d >= 0 -> :strong
-      trend.label == :up and d <= -10 -> :watch
-      trend.label == :flat and d >= 15 -> :improving
-      trend.label == :flat and d <= -15 -> :watch
-      true -> :stable
+      trend.pct <= @sustained_pct and trend.weeks >= @sustained_weeks ->
+        {:deteriorating, :sustained_decline}
+
+      trend.label == :down and rising_streak(weeks) >= 2 and d >= -5 ->
+        {:recovering, :down_trend_with_recent_rises}
+
+      trend.label == :down and d <= -10 ->
+        {:deteriorating, :down_trend_below_reference}
+
+      trend.label == :down ->
+        {:watch, :down_trend}
+
+      trend.label == :up and d >= 0 ->
+        {:strong, :up_trend_at_or_above_reference}
+
+      trend.label == :up and d <= -10 ->
+        {:watch, :up_trend_below_reference}
+
+      trend.label == :flat and d >= 15 ->
+        {:improving, :flat_trend_above_reference}
+
+      trend.label == :flat and d <= -15 ->
+        {:watch, :flat_trend_below_reference}
+
+      true ->
+        {:stable, :within_normal_range}
     end
   end
 end

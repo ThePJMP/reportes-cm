@@ -12,11 +12,11 @@ defmodule ReportesCm.Assistant.Agent do
   alias ReportesCm.Assistant.{Budget, Prompt}
   alias ReqLLM.Context
 
-  @tools ~w(network_status campus_health weekly_series recent_reports declining_campuses missing_reports)a
+  @tools ~w(network_overview network_trend network_status campus_health weekly_series recent_reports declining_campuses missing_reports categories)a
 
   @doc """
   `messages`: `[%{role: :user | :assistant, content: String.t()}]`. Opciones de prueba:
-  `:runner` (por defecto `AshAi.ToolLoop.run/2`) y `:api_key`.
+  `:runner` (por defecto `AshAi.ToolLoop.run/2`), `:api_key` y `:language` ("en" | "es"; por defecto el idioma de la organización).
   """
   def ask(actor, messages, opts \\ []) do
     runner = Keyword.get_lazy(opts, :runner, &default_runner/0)
@@ -33,7 +33,7 @@ defmodule ReportesCm.Assistant.Agent do
         max_iterations: Budget.config(:iteration_cap)
       ]
 
-      runner.(context(actor, messages), loop_opts) |> finish(actor)
+      runner.(context(actor, messages, opts[:language]), loop_opts) |> finish(actor)
     end
   end
 
@@ -46,8 +46,9 @@ defmodule ReportesCm.Assistant.Agent do
   defp present(key) when is_binary(key) and key != "", do: {:ok, key}
   defp present(_), do: {:error, {:anthropic, :no_api_key}}
 
-  defp context(actor, messages) do
-    [Context.system(Prompt.system(actor)) | Enum.map(messages, &message/1)]
+  defp context(actor, messages, language) do
+    prompt_opts = if language, do: [language: language], else: []
+    [Context.system(Prompt.system(actor, prompt_opts)) | Enum.map(messages, &message/1)]
   end
 
   defp message(%{role: :user, content: c}), do: Context.user(c)

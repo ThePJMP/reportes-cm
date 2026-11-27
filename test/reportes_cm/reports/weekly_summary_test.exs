@@ -58,8 +58,69 @@ defmodule ReportesCm.Reports.WeeklySummaryTest do
     assert text =~ "_16 nov – 22 nov_"
     assert text =~ "*Asistencia total: 17*"
     assert text =~ "*Reportaron 1 de 2 campus*"
-    assert text =~ "*Sin reporte*\n- SG 94"
+    assert text =~ "*Sin registro de asistencia*\n- SG 94"
     assert text =~ "*Fuertes*\n- SG 518: 17 (▲ 1)"
+  end
+
+  test "an independent category is queryable but is not added to the summary", %{org: org} do
+    Setup.upsert_category!(
+      %{organization_id: org.id, cm_id: 103, name: "Invitados", metric: :none, format: "number"},
+      authorize?: false
+    )
+
+    CmRecord
+    |> Ash.Changeset.for_create(:upsert, %{
+      organization_id: org.id,
+      cm_id: 999_001,
+      campus_cm_id: 518,
+      category_cm_id: 103,
+      service_at: DateTime.new!(~D[2026-11-19], ~T[15:00:00]),
+      value: 7
+    })
+    |> Ash.create!(authorize?: false)
+
+    text = WeeklySummary.build(org, ~D[2026-11-23])
+
+    assert text =~ "*Asistencia total: 17*"
+    assert text =~ "- Líderes: 17"
+    refute text =~ "Invitados"
+  end
+
+  describe "coverage that differs between weeks" do
+    defp record!(org, campus, weeks_before_16_nov, value) do
+      CmRecord
+      |> Ash.Changeset.for_create(:upsert, %{
+        organization_id: org.id,
+        cm_id: System.unique_integer([:positive]),
+        campus_cm_id: campus,
+        category_cm_id: 102,
+        service_at:
+          DateTime.new!(Date.add(~D[2026-11-16], -7 * weeks_before_16_nov + 3), ~T[15:00:00]),
+        value: value
+      })
+      |> Ash.create!(authorize?: false)
+    end
+
+    test "a campus that only reported last week is not shown as a drop", %{org: org} do
+      # 518: 16 -> 17. 94 reported only the previous week (8): recorded totals 24 -> 17.
+      record!(org, 94, 1, 8)
+      text = WeeklySummary.build(org, ~D[2026-11-23])
+
+      assert text =~ "*Asistencia total: 17*"
+      assert text =~ "▲ +1 (+6%) vs semana anterior"
+      assert text =~ "campus con registro en ambas semanas: 1"
+      refute text =~ "▼"
+      assert text =~ "*Sin registro de asistencia*\n- SG 94"
+    end
+
+    test "a stale campus is listed as without record, not under its old health state", %{org: org} do
+      for {v, i} <- Enum.with_index([30, 40, 50, 60, 70, 80, 90, 100]),
+          do: record!(org, 94, 3 + i, v)
+
+      text = WeeklySummary.build(org, ~D[2026-11-23])
+      assert text =~ "*Sin registro de asistencia*\n- SG 94"
+      refute text =~ "SG 94:"
+    end
   end
 
   test "nil when the week has no data", %{org: org} do

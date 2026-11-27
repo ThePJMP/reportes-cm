@@ -40,6 +40,10 @@ defmodule ReportesCmWeb.Admin.CampusesLiveTest do
     assert has_element?(view, "#campus-row-#{campus.id}", "SG 518")
     assert has_element?(view, "#campus-row-#{campus.id}", "Ana")
     assert has_element?(view, "#sync-campuses")
+    assert has_element?(view, "#campus-admin #new-campus-toggle")
+    assert has_element?(view, "#campus-menu-#{campus.id} #deactivate-#{campus.id}")
+    assert has_element?(view, "#campus-row-#{campus.id} a[href='/admin/campuses/SG%20518']")
+    assert has_element?(view, "#tab-more")
   end
 
   test "without WhatsApp the responsible people are the users with the campus", %{conn: conn} do
@@ -185,6 +189,22 @@ defmodule ReportesCmWeb.Admin.CampusesLiveTest do
     view |> element("#unreported") |> render_click()
     assert has_element?(view, "#campus-row-#{silent.id}")
     refute has_element?(view, "#campus-row-#{reported.id}")
+    # The map follows the same filter as the list.
+    assert_push_event(view, "markers", %{markers: [%{name: "SG 94", value: nil}]})
+    assert has_element?(view, "#status-select option[value=no_record][selected]")
+
+    view |> form("#campus-filter", %{"status" => "positive"}) |> render_change()
+    refute has_element?(view, "#campus-row-#{silent.id}")
+    view |> form("#campus-filter", %{"status" => "all"}) |> render_change()
+    assert has_element?(view, "#campus-row-#{reported.id}")
+
+    # Heatmap: switching mode keeps the markers; weight is nil without a record, 0 stays 0.
+    view |> element("#mode-heatmap") |> render_click()
+    assert has_element?(view, "#mode-heatmap[aria-pressed=true]")
+    assert_push_event(view, "markers", %{mode: "heatmap", markers: markers})
+    assert Enum.find(markers, &(&1.name == "SG 94")).weight == nil
+    assert Enum.find(markers, &(&1.name == "SG 518")).weight == 1.0
+    view |> element("#mode-markers") |> render_click()
 
     view |> form("#map-controls", %{"metric" => "103"}) |> render_change()
     assert_push_event(view, "markers", %{markers: [%{value: 0} | _]})

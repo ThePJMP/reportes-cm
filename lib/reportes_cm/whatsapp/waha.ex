@@ -84,7 +84,7 @@ defmodule ReportesCm.WhatsApp.Waha do
     ]
     |> Keyword.merge(extra)
     |> Keyword.merge(Application.get_env(:reportes_cm, __MODULE__, [])[:req_options] || [])
-    |> Req.request()
+    |> ReportesCm.Demo.Mode.request()
     |> case do
       {:ok, %Req.Response{status: status, body: body}} when status in 200..299 -> {:ok, body}
       {:ok, %Req.Response{status: status, body: body}} -> {:error, {:http, status, message(body)}}
@@ -135,7 +135,7 @@ defmodule ReportesCm.WhatsApp.Waha do
       retry: false
     ]
     |> Keyword.merge(Application.get_env(:reportes_cm, __MODULE__, [])[:req_options] || [])
-    |> Req.request()
+    |> ReportesCm.Demo.Mode.request()
     |> case do
       {:ok, %Req.Response{status: status, body: body}} when status in 200..299 -> {:ok, body}
       {:ok, %Req.Response{status: status}} -> {:error, {:http, status}}

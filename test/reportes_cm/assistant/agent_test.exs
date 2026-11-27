@@ -30,7 +30,7 @@ defmodule ReportesCm.Assistant.AgentTest do
      }}
   end
 
-  test "runs the loop with a system prompt, the six tools, the actor and the iteration cap", %{
+  test "runs the loop with a system prompt, the nine tools, the actor and the iteration cap", %{
     user: u
   } do
     ReportesCm.SetupFixtures.organization!()
@@ -49,7 +49,7 @@ defmodule ReportesCm.Assistant.AgentTest do
 
     assert Enum.sort(opts[:tools]) ==
              Enum.sort(
-               ~w(network_status campus_health weekly_series recent_reports declining_campuses missing_reports)a
+               ~w(network_overview network_trend network_status campus_health weekly_series recent_reports declining_campuses missing_reports categories)a
              )
 
     assert opts[:req_llm_opts][:api_key] == "k"
@@ -94,5 +94,23 @@ defmodule ReportesCm.Assistant.AgentTest do
              )
 
     refute_received {:ran, _, _}
+  end
+
+  test "the language option reaches the system prompt", %{user: u} do
+    me = self()
+
+    runner = fn ctx, _ ->
+      send(me, {:ctx, ctx})
+      {:ok, %{final_text: "ok", tool_calls_made: [], usage: %{}}}
+    end
+
+    Agent.ask(u, [%{role: :user, content: "How is the network?"}],
+      runner: runner,
+      api_key: "k",
+      language: "es"
+    )
+
+    assert_receive {:ctx, [sys | _]}
+    assert Enum.map_join(sys.content, &Map.get(&1, :text, "")) =~ "interface language is Spanish"
   end
 end

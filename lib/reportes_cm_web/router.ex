@@ -46,6 +46,7 @@ defmodule ReportesCmWeb.Router do
       live "/assistant", AssistantLive
       live "/admin/leaders", Admin.MappingLive, :leaders
       live "/admin/campuses", Admin.CampusesLive
+      live "/admin/campuses/:name", Admin.CampusLive
       live "/admin/users", Admin.UsersLive
       live "/admin/review", Admin.MappingLive, :review
       live "/admin/config", Admin.MappingLive, :config
@@ -56,6 +57,7 @@ defmodule ReportesCmWeb.Router do
     pipe_through :browser
 
     get "/", PageController, :home
+    get "/demo", PageController, :demo
     auth_routes AuthController, ReportesCm.Accounts.User, path: "/auth"
 
     sign_out_route AuthController, "/sign-out",
@@ -87,6 +89,11 @@ defmodule ReportesCmWeb.Router do
       auth_routes_prefix: "/auth",
       overrides: [ReportesCmWeb.AuthOverrides, AshAuthentication.Phoenix.Overrides.Default]
     )
+  end
+
+  # No pipeline: no session, no visitor, no auth. For load balancer / container health checks.
+  scope "/", ReportesCmWeb do
+    get "/health", PageController, :health
   end
 
   scope "/webhooks", ReportesCmWeb do

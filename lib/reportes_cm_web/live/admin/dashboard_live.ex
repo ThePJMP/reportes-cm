@@ -5,7 +5,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
   """
   use ReportesCmWeb, :live_view
 
-  on_mount {ReportesCmWeb.LiveUserAuth, :live_admin_required}
+  on_mount {ReportesCmWeb.LiveUserAuth, :live_workspace}
 
   alias ReportesCm.AdminSummary
   alias ReportesCm.Overview
@@ -26,12 +26,32 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
        missing: missing,
        ov: if(!net.sin_datos, do: Overview.build(net, missing)),
        trend: if(!net.sin_datos, do: trend(socket.assigns.current_user)),
+       trend_view: :recorded,
+       trend_pick: nil,
        no_totals?: no_totals?(),
+       demo?: ReportesCm.Demo.Mode.enabled?(),
+       org_name: org_name(),
+       questions: suggested_questions(),
        history: SyncHistory.status()
      )}
   end
 
   @impl true
+  def handle_event("trend_view", %{"view" => view}, socket)
+      when view in ~w(recorded comparable) do
+    {:noreply, assign(socket, trend_view: String.to_existing_atom(view), trend_pick: nil)}
+  end
+
+  def handle_event("trend_pick", %{"i" => i}, socket) do
+    pick =
+      case Integer.parse(to_string(i)) do
+        {n, ""} when n in 0..11 -> n
+        _ -> nil
+      end
+
+    {:noreply, assign(socket, :trend_pick, pick)}
+  end
+
   def handle_event("retry_history", _, socket) do
     Oban.insert!(SyncHistory.new(%{}))
     {:noreply, assign(socket, :history, SyncHistory.status())}
@@ -46,29 +66,132 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
       )
   end
 
-  # Points of the 12-week line in a 600x120 box (y from the lowest to the highest total).
+  @chart %{w: 720, h: 240, left: 52, right: 20, top: 16, bottom: 34}
+
+  # Chart geometry for the 12-week network series (`Queries.network_trend/1`, unchanged logic).
+  # One chart, two views: `:recorded` (`recorded_total`, moves with who reported) and `:comparable`
+  # (`comparable_total`, fixed cohort, only weeks where every cohort campus recorded). A missing
+  # value is never drawn as zero nor interpolated: a gap breaks the line.
   defp trend(user) do
     t = Queries.network_trend(user)
-    totals = Enum.map(t.weeks, & &1.total)
-    {lo, hi} = Enum.min_max(totals)
-    span = max(hi - lo, 1)
-    step = 560 / max(length(t.weeks) - 1, 1)
+
+    views = %{
+      recorded: view_geometry(t, :recorded_total),
+      comparable: view_geometry(t, :comparable_total)
+    }
+
+    %{
+      campuses: t.campuses,
+      views: views,
+      left: @chart.left,
+      right: @chart.w - @chart.right,
+      base_y: @chart.h - @chart.bottom,
+      shown?: Enum.any?(views, fn {_, v} -> v.count >= 2 end)
+    }
+  end
+
+  defp view_geometry(t, key) do
+    c = @chart
+    values = for w <- t.weeks, v = Map.fetch!(w, key), v != nil, do: v
+    {lo, hi} = if values == [], do: {0, 1}, else: Enum.min_max(values)
+    pad = max(round((hi - lo) * 0.15), 1)
+    {ymin, ymax} = {max(lo - pad, 0), hi + pad}
+    plot_h = c.h - c.top - c.bottom
+    step = (c.w - c.left - c.right) / max(length(t.weeks) - 1, 1)
+    y = fn v -> Float.round(c.top + (ymax - v) / max(ymax - ymin, 1) * plot_h, 1) end
 
     points =
       t.weeks
       |> Enum.with_index()
       |> Enum.map(fn {w, i} ->
+        v = Map.fetch!(w, key)
+
         Map.merge(w, %{
-          x: Float.round(20 + i * step, 1),
-          y: Float.round(100 - (w.total - lo) / span * 80, 1),
-          partial?: w.covered < t.campuses
+          x: Float.round(c.left + i * step, 1),
+          value: v,
+          y: v && y.(v)
         })
       end)
 
-    %{campuses: t.campuses, points: points, shown?: Enum.count(points, &(&1.covered > 0)) >= 2}
+    # One polyline per run of consecutive plotted weeks: a gap breaks the line.
+    segments =
+      points
+      |> Enum.chunk_by(&(&1.value == nil))
+      |> Enum.reject(&(hd(&1).value == nil))
+      |> Enum.map(fn run -> Enum.map_join(run, " ", &"#{&1.x},#{&1.y}") end)
+
+    %{
+      points: points,
+      segments: segments,
+      step: step,
+      count: length(values),
+      ticks:
+        for f <- [0, 1 / 3, 2 / 3, 1] do
+          v = round(ymin + (ymax - ymin) * f)
+          %{label: v, y: y.(v)}
+        end
+    }
   end
 
-  defp signed(n), do: "#{if n >= 0, do: "+"}#{Float.round(n * 1.0, 1)}"
+  defp week_tip(p, :recorded, cohort) do
+    if p.recorded_total,
+      do:
+        gettext("Week of %{date}: %{n} recorded, %{c} of %{all} campuses reported",
+          date: long_date(p.monday),
+          n: fmt(p.recorded_total),
+          c: p.recorded_campuses,
+          all: cohort
+        ),
+      else: gettext("Week of %{date}: nothing recorded", date: long_date(p.monday))
+  end
+
+  defp week_tip(p, :comparable, cohort) do
+    if p.comparable_total,
+      do:
+        gettext("Week of %{date}: %{n} (all %{all} campuses reported)",
+          date: long_date(p.monday),
+          n: fmt(p.comparable_total),
+          all: cohort
+        ),
+      else:
+        gettext("Week of %{date}: not comparable, %{c} of %{all} campuses reported",
+          date: long_date(p.monday),
+          c: p.covered,
+          all: cohort
+        )
+  end
+
+  defp long_date(d), do: Calendar.strftime(d, "%b %-d, %Y")
+
+  defp short_date(d), do: Calendar.strftime(d, "%b %-d")
+
+  defp org_name do
+    case Ash.read!(ReportesCm.Setup.Organization, authorize?: false) do
+      [org | _] -> org.name
+      [] -> "CM AIde"
+    end
+  end
+
+  # Entry points into the assistant; plain questions, no computed claims.
+  defp suggested_questions do
+    [
+      {gettext("Needs follow-up"), gettext("Which campuses need pastoral follow-up this week?")},
+      {gettext("Celebrate progress"), gettext("What progress should we celebrate this week?")},
+      {gettext("12-week trend"),
+       gettext("How has network attendance changed over the last 12 weeks?")},
+      {gettext("Missing records"), gettext("Which campuses have no attendance record this week?")}
+    ]
+  end
+
+  # Whole numbers without decimals; zero is neutral (no sign).
+  defp signed(n) when n == 0, do: "0"
+  defp signed(n), do: "#{if n > 0, do: "+"}#{fmt(n)}"
+
+  defp fmt(n) when is_float(n), do: if(n == Float.round(n), do: trunc(n), else: Float.round(n, 1))
+  defp fmt(n), do: n
+
+  defp coverage_pct(%{reported: r, missing: m}) when r + m > 0, do: round(r / (r + m) * 100)
+  defp coverage_pct(_), do: 0
 
   defp names(list) when length(list) <= 6, do: Enum.join(list, ", ")
 
@@ -123,19 +246,18 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      active={:dashboard}
-      counts={@counts}
-      title={gettext("Overview")}
-      subtitle={
-        if @counts.whatsapp,
-          do: gettext("%{n} report(s) in the last 7 days", n: @week),
-          else: gettext("Week of %{date}", date: @net.monday)
-      }
-    >
+    <Layouts.app flash={@flash} active={:dashboard} counts={@counts} wide>
+      <header id="dashboard-header" class="flex flex-wrap items-baseline justify-between gap-3">
+        <h1 class="font-serif text-3xl font-medium tracking-tight">{gettext("Overview")}</h1>
+        <p id="reporting-period" class="text-sm text-base-content/70">
+          {@org_name} · {gettext("Reporting period")}: {short_date(@net.monday)} – {short_date(
+            Date.add(@net.monday, 6)
+          )}
+        </p>
+      </header>
+
       <section
-        :if={@no_totals?}
+        :if={@no_totals? and !@demo?}
         id="setup-warning"
         class="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm"
       >
@@ -147,7 +269,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
       </section>
 
       <section
-        :if={match?({:failed, _}, @history)}
+        :if={match?({:failed, _}, @history) and !@demo?}
         id="history-failed"
         class="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm"
       >
@@ -155,167 +277,355 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
           <.icon name="hero-exclamation-triangle" class="size-5 text-warning" />
           {gettext("Could not import past reports. It will retry tonight.")}
         </p>
-        <p class="mt-1 text-base-content/60">{elem(@history, 1)}</p>
+        <p class="mt-1 text-base-content/70">{elem(@history, 1)}</p>
         <button type="button" id="retry-history" phx-click="retry_history" class="btn btn-xs mt-2">
           {gettext("Retry")}
         </button>
       </section>
 
-      <section id="network" class="overflow-hidden rounded-xl border border-base-300 bg-base-100">
-        <h2 class="border-b border-base-300 px-4 py-3 text-sm font-semibold">
-          {gettext("Network, last complete week")}
-        </h2>
-        <p :if={@net.sin_datos} id="network-empty" class="px-4 py-6 text-sm text-base-content/60">
+      <section id="ask-assistant" aria-labelledby="ask-title" class="space-y-2.5">
+        <h2 id="ask-title" class="sr-only">{gettext("Ask AIde")}</h2>
+        <form
+          action={~p"/assistant"}
+          method="get"
+          class="flex items-center gap-3 rounded-2xl border-[1.5px] border-primary bg-base-100 py-2.5 pl-4 pr-2.5"
+        >
+          <label for="ask-input" class="sr-only">{gettext("Your question")}</label>
+          <input
+            id="ask-input"
+            name="q"
+            type="text"
+            maxlength="300"
+            placeholder={gettext("Ask about your campuses…")}
+            class="min-w-0 flex-1 border-0 bg-transparent font-serif text-lg placeholder:text-base-content/70 focus:outline-none"
+          />
+          <button
+            type="submit"
+            class="rounded-[10px] bg-primary px-[18px] py-2 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            {gettext("Ask AIde")}
+          </button>
+        </form>
+        <ul id="suggested-questions" class="flex flex-wrap gap-2">
+          <li :for={{{label, q}, i} <- Enum.with_index(@questions)}>
+            <.link
+              id={"suggested-#{i}"}
+              title={q}
+              navigate={~p"/assistant?#{[q: q]}"}
+              class="block rounded-full border border-base-300 bg-base-100 px-3 py-0.5 text-[17px] text-base-content/70 transition hover:border-primary hover:text-primary"
+            >
+              {label}
+            </.link>
+          </li>
+        </ul>
+      </section>
+
+      <section id="network" aria-label={gettext("Key indicators")}>
+        <p :if={@net.sin_datos} id="network-empty" class="text-sm text-base-content/70">
           {gettext("No data for this week yet. It syncs from Church Metrics every day.")}
         </p>
-        <div :if={!@net.sin_datos} class="space-y-1 px-4 py-4">
-          <p id="network-total" class="text-3xl font-semibold tabular-nums">
-            {@ov.headline.total}
-            <span class="text-base font-normal text-base-content/60">{gettext("people")}</span>
-          </p>
-          <p
-            :if={@ov.headline.delta_pct}
-            id="network-delta"
-            class={[
-              "text-sm",
-              if(@ov.headline.delta >= 0, do: "text-success", else: "text-warning")
-            ]}
-          >
-            {gettext("%{pct}% vs the previous week", pct: signed(@ov.headline.delta_pct))}
-            <span class="text-base-content/60">
-              · {gettext("campuses that reported both weeks: %{n}", n: @ov.headline.compared)}
-            </span>
-          </p>
-          <p id="network-captured" class="text-sm text-base-content/70">
-            {gettext("Campuses with numbers: %{n} of %{total}",
-              n: @ov.headline.reported,
-              total: @ov.headline.reported + @ov.headline.missing
-            )}
-          </p>
-        </div>
-      </section>
-
-      <section
-        :if={@trend && @trend.shown?}
-        id="network-trend"
-        class="overflow-hidden rounded-xl border border-base-300 bg-base-100"
-      >
-        <h2 class="border-b border-base-300 px-4 py-3 text-sm font-semibold">
-          {gettext("Last 12 weeks")}
-        </h2>
-        <div class="px-4 py-3">
-          <svg
-            viewBox="0 0 600 120"
-            class="w-full text-primary"
-            role="img"
-            aria-label={gettext("Network attendance over the last 12 weeks")}
-          >
-            <line x1="20" y1="100" x2="580" y2="100" class="stroke-base-300" stroke-width="1" />
-            <polyline
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linejoin="round"
-              stroke-linecap="round"
-              points={Enum.map_join(@trend.points, " ", &"#{&1.x},#{&1.y}")}
-            />
-            <circle
-              :for={p <- @trend.points}
-              cx={p.x}
-              cy={p.y}
-              r="4"
-              stroke="currentColor"
-              stroke-width="2"
-              class={if(p.partial?, do: "fill-base-100", else: "fill-current")}
+        <dl :if={!@net.sin_datos} class="grid grid-cols-3 gap-2 sm:gap-3">
+          <div class="min-w-0 space-y-1 rounded-xl border border-base-300 bg-base-100 px-3 py-3 sm:px-4">
+            <dt class="text-xs text-base-content/70 sm:text-sm">{gettext("Attendance")}</dt>
+            <dd id="network-total" class="font-serif text-2xl font-medium tabular-nums sm:text-3xl">
+              {fmt(@net.totals[:asistencia]) || "—"}
+            </dd>
+            <dd class="text-[11px] leading-tight text-base-content/70">
+              {gettext("Recorded counts, not unique people")}
+            </dd>
+          </div>
+          <div class="min-w-0 space-y-1 rounded-xl border border-base-300 bg-base-100 px-3 py-3 sm:px-4">
+            <dt class="text-xs text-base-content/70 sm:text-sm">{gettext("Weekly change")}</dt>
+            <dd id="network-delta-block">
+              <span
+                :if={@ov.headline.delta_pct}
+                id="network-delta"
+                class={[
+                  "font-serif text-2xl font-medium tabular-nums sm:text-3xl",
+                  cond do
+                    @ov.headline.delta_pct == 0 -> "text-base-content"
+                    @ov.headline.delta_pct > 0 -> "text-success"
+                    true -> "text-warning"
+                  end
+                ]}
+              >
+                {signed(@ov.headline.delta_pct)}%
+              </span>
+              <span :if={!@ov.headline.delta_pct} class="text-sm text-base-content/70">—</span>
+              <span class="mt-1 block text-[11px] leading-tight text-base-content/70">
+                <%= if @ov.headline.delta_pct do %>
+                  {gettext("Like-for-like: %{n} campuses reporting both weeks",
+                    n: @ov.headline.compared
+                  )}
+                <% else %>
+                  {gettext("Not enough comparable records")}
+                <% end %>
+              </span>
+            </dd>
+          </div>
+          <div class="min-w-0 space-y-1 rounded-xl border border-base-300 bg-base-100 px-3 py-3 sm:px-4">
+            <dt class="text-xs text-base-content/70 sm:text-sm">{gettext("Coverage")}</dt>
+            <dd id="network-captured" class="font-serif text-2xl font-medium tabular-nums sm:text-3xl">
+              {@ov.headline.reported}<span class="text-base font-normal text-base-content/70"> / {@ov.headline.reported +
+                @ov.headline.missing}</span>
+            </dd>
+            <dd
+              id="coverage-bar"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow={coverage_pct(@ov.headline)}
+              aria-label={gettext("Campuses with numbers")}
+              class="h-1.5 overflow-hidden rounded-full bg-base-300"
             >
-              <title>
-                {gettext("Week of %{date}: %{total} people, %{n} of %{all} campuses",
-                  date: p.monday,
-                  total: p.total,
-                  n: p.covered,
-                  all: @trend.campuses
+              <div
+                class="h-full rounded-full bg-primary"
+                style={"width: #{coverage_pct(@ov.headline)}%"}
+              >
+              </div>
+            </dd>
+            <dd class="text-[11px] leading-tight text-base-content/70">
+              {gettext("Campuses with numbers")}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <div class="grid gap-4 lg:grid-cols-[1.25fr_1fr] lg:items-start">
+        <section
+          :if={@trend && @trend.shown?}
+          id="network-trend"
+          class="rounded-xl border border-base-300 bg-base-100"
+        >
+          <h2 class="border-b border-base-300 px-5 py-3 text-sm font-semibold">
+            {gettext("Last 12 weeks")}
+          </h2>
+          <div class="px-5 py-4">
+            <div
+              id="trend-view"
+              role="group"
+              aria-label={gettext("Chart view")}
+              class="mb-3 inline-flex rounded-lg border border-base-300 bg-base-200/60 p-0.5 text-xs font-medium"
+            >
+              <button
+                :for={
+                  {key, label} <- [recorded: gettext("Recorded"), comparable: gettext("Comparable")]
+                }
+                type="button"
+                id={"trend-view-#{key}"}
+                phx-click="trend_view"
+                phx-value-view={key}
+                aria-pressed={to_string(@trend_view == key)}
+                class={[
+                  "rounded-md px-3 py-1.5 transition-colors",
+                  if(@trend_view == key,
+                    do: "bg-base-100 text-primary shadow-sm",
+                    else: "text-base-content/70 hover:text-base-content"
+                  )
+                ]}
+              >
+                {label}
+              </button>
+            </div>
+            <% v = Map.fetch!(@trend.views, @trend_view) %>
+            <svg
+              viewBox="0 0 720 240"
+              class="w-full text-primary"
+              role="img"
+              aria-label={gettext("Network attendance over the last 12 weeks")}
+            >
+              <g :for={t <- v.ticks}>
+                <line
+                  x1={@trend.left}
+                  x2={@trend.right}
+                  y1={t.y}
+                  y2={t.y}
+                  class="stroke-base-300"
+                  stroke-width="1"
+                />
+                <text
+                  x={@trend.left - 8}
+                  y={t.y + 4}
+                  text-anchor="end"
+                  class="fill-base-content/70 text-[17px]"
+                >
+                  {t.label}
+                </text>
+              </g>
+              <polyline
+                :for={seg <- v.segments}
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.75"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                points={seg}
+              />
+              <line
+                x1={@trend.left}
+                x2={@trend.right}
+                y1={@trend.base_y}
+                y2={@trend.base_y}
+                class="stroke-base-content/30"
+                stroke-width="1"
+              />
+              <%= for {p, i} <- Enum.with_index(v.points) do %>
+                <circle
+                  :if={p.value}
+                  cx={p.x}
+                  cy={p.y}
+                  r={if(@trend_pick == i, do: 6, else: 4)}
+                  class="fill-current"
+                />
+                <text
+                  :if={rem(i, 2) == 0}
+                  x={p.x}
+                  y={@trend.base_y + 22}
+                  text-anchor="middle"
+                  class="fill-base-content/70 text-[17px]"
+                >
+                  {short_date(p.monday)}
+                </text>
+                <%!-- Hover (title) and tap (readout below) target --%>
+                <rect
+                  id={"trend-week-#{i}"}
+                  phx-click="trend_pick"
+                  phx-value-i={i}
+                  x={p.x - v.step / 2}
+                  y="0"
+                  width={v.step}
+                  height="240"
+                  fill="transparent"
+                  class="cursor-pointer"
+                >
+                  <title>{week_tip(p, @trend_view, @trend.campuses)}</title>
+                </rect>
+              <% end %>
+            </svg>
+            <p id="trend-readout" class="mt-1 min-h-5 text-sm font-medium text-base-content">
+              <%= if @trend_pick do %>
+                {week_tip(Enum.at(v.points, @trend_pick), @trend_view, @trend.campuses)}
+              <% else %>
+                <span class="font-normal text-base-content/60">
+                  {gettext("Tap or hover a week for details.")}
+                </span>
+              <% end %>
+            </p>
+            <p id="trend-note" class="mt-2 text-xs text-base-content/70">
+              <%= if @trend_view == :recorded do %>
+                {gettext(
+                  "Totals may vary with how many campuses reported that week. Gaps mean nothing was recorded."
                 )}
-              </title>
-            </circle>
-          </svg>
-          <p class="mt-1 text-xs text-base-content/60">
-            {gettext(
-              "Always the same %{n} campuses that reported last week. Hollow dots: some of them did not report that week.",
-              n: @trend.campuses
-            )}
-          </p>
-          <table class="sr-only" id="network-trend-table">
-            <tr :for={p <- @trend.points}>
-              <th>{p.monday}</th>
-              <td>{p.total}</td>
-              <td>{p.covered}/{@trend.campuses}</td>
-            </tr>
-          </table>
+              <% else %>
+                {gettext(
+                  "Same %{n} campuses every week. Gaps are weeks when at least one of them did not report.",
+                  n: @trend.campuses
+                )}
+              <% end %>
+            </p>
+            <table class="sr-only" id="network-trend-table">
+              <tr :for={p <- @trend.views.comparable.points}>
+                <th>{p.monday}</th>
+                <td>{p.comparable_total || gettext("incomplete")}</td>
+                <td>{p.recorded_total || gettext("nothing recorded")}</td>
+                <td>{p.covered}/{@trend.campuses}</td>
+              </tr>
+            </table>
+          </div>
+        </section>
+
+        <div :if={!@net.sin_datos} class="space-y-4">
+          <section id="accompany" class="rounded-xl border border-base-300 bg-base-100">
+            <h2 class="border-b border-base-300 px-5 py-3 text-sm font-semibold">
+              {gettext("Opportunities for pastoral follow-up")}
+            </h2>
+            <p class="px-5 pt-3 text-xs text-base-content/70">
+              {gettext(
+                "Statistical signals on recorded attendance. They say nothing about spiritual health."
+              )}
+            </p>
+            <p :if={@ov.accompany == []} class="px-5 py-4 text-sm text-base-content/70">
+              {gettext("No campus is below its own recent average this week.")}
+            </p>
+            <ul class="divide-y divide-base-300">
+              <li :for={c <- @ov.accompany} class="flex items-center gap-3 px-5 py-3 text-sm">
+                <span class="h-9 w-1 shrink-0 rounded-full bg-warning" aria-hidden="true"></span>
+                <div class="min-w-0 flex-1">
+                  <.link
+                    navigate={~p"/admin/campuses/#{c.name}"}
+                    class="block truncate font-medium hover:text-primary"
+                  >{c.name}</.link>
+                  <p class="text-xs text-base-content/70 tabular-nums">
+                    {gettext("%{n} recorded", n: fmt(c[:current]))}
+                    <span :if={c[:change]}>
+                      · {gettext("%{n} vs the previous record", n: signed(c.change.diff))}
+                    </span>
+                  </p>
+                </div>
+                <span
+                  :if={c[:avg_diff_pct]}
+                  class="shrink-0 rounded-full bg-warning/15 px-2 py-0.5 text-xs font-semibold tabular-nums text-base-content"
+                >
+                  {gettext("%{pct}% vs avg", pct: signed(c.avg_diff_pct))}
+                </span>
+              </li>
+            </ul>
+            <p
+              :if={@ov.accompany_total > length(@ov.accompany)}
+              class="border-t border-base-300 px-5 py-2 text-xs text-base-content/70"
+            >
+              {gettext("Showing %{n} of %{total}; ask CM AIde for the rest.",
+                n: length(@ov.accompany),
+                total: @ov.accompany_total
+              )}
+            </p>
+          </section>
+
+          <div class="space-y-4">
+            <section id="celebrate" class="rounded-xl border border-base-300 bg-base-100">
+              <h2 class="border-b border-base-300 px-5 py-3 text-sm font-semibold">
+                {gettext("To celebrate")}
+              </h2>
+              <p :if={@ov.celebrate == []} class="px-5 py-4 text-sm text-base-content/70">
+                {gettext("No clear growth to report this week.")}
+              </p>
+              <ul class="divide-y divide-base-300">
+                <li :for={c <- @ov.celebrate} class="flex items-center gap-3 px-5 py-3 text-sm">
+                  <.icon name="hero-arrow-trending-up" class="size-5 text-success" />
+                  <.link
+                    navigate={~p"/admin/campuses/#{c.name}"}
+                    class="flex-1 truncate hover:text-primary"
+                  >{c.name}</.link>
+                  <span class="text-base-content/70 tabular-nums">
+                    {gettext("+%{n}", n: fmt(c.change.diff))}
+                  </span>
+                </li>
+              </ul>
+            </section>
+
+            <section
+              id="network-notes"
+              class="space-y-2 rounded-xl border border-base-300 bg-base-100 px-5 py-4 text-sm"
+            >
+              <h2 class="text-sm font-semibold">{gettext("Data completeness")}</h2>
+              <p :if={@ov.missing == [] and @ov.few_data == 0} class="text-base-content/70">
+                {gettext("Every campus has a record and enough history.")}
+              </p>
+              <p :if={@ov.missing != []} id="network-missing" class="text-base-content/70">
+                {gettext("No attendance record this week")}: {names(@ov.missing)}
+              </p>
+              <p :if={@ov.few_data > 0} id="network-few-data" class="text-base-content/70">
+                {gettext("%{n} campus(es) do not have enough weeks yet to judge a trend.",
+                  n: @ov.few_data
+                )}
+              </p>
+            </section>
+          </div>
         </div>
-      </section>
+      </div>
 
       <section
-        :if={!@net.sin_datos and @ov.celebrate != []}
-        id="celebrate"
-        class="overflow-hidden rounded-xl border border-base-300 bg-base-100"
-      >
-        <h2 class="border-b border-base-300 px-4 py-3 text-sm font-semibold">
-          {gettext("To celebrate")}
-        </h2>
-        <ul class="divide-y divide-base-300">
-          <li :for={c <- @ov.celebrate} class="flex items-center gap-3 px-4 py-3 text-sm">
-            <.icon name="hero-arrow-trending-up" class="size-5 text-success" />
-            <span class="flex-1 truncate">{c.name}</span>
-            <span class="text-base-content/60">
-              {gettext("+%{n} people", n: c.change.diff)}
-            </span>
-          </li>
-        </ul>
-      </section>
-
-      <section
-        :if={!@net.sin_datos and @ov.accompany != []}
-        id="accompany"
-        class="overflow-hidden rounded-xl border border-base-300 bg-base-100"
-      >
-        <h2 class="border-b border-base-300 px-4 py-3 text-sm font-semibold">
-          {gettext("To accompany")}
-        </h2>
-        <ul class="divide-y divide-base-300">
-          <li :for={c <- @ov.accompany} class="flex items-center gap-3 px-4 py-3 text-sm">
-            <.icon name="hero-heart" class="size-5 text-warning" />
-            <span class="flex-1 truncate">{c.name}</span>
-            <span :if={c[:avg_diff_pct]} class="text-base-content/60">
-              {gettext("%{pct}% vs their average", pct: signed(c.avg_diff_pct))}
-            </span>
-          </li>
-        </ul>
-      </section>
-
-      <section
-        :if={!@net.sin_datos and (@ov.missing != [] or @ov.few_data > 0)}
-        id="network-notes"
-        class="space-y-1 rounded-xl border border-base-300 bg-base-100 px-4 py-3 text-sm text-base-content/70"
-      >
-        <p :if={@ov.missing != []} id="network-missing">
-          {gettext("No report this week")}: {names(@ov.missing)}
-        </p>
-        <p :if={@ov.few_data > 0} id="network-few-data">
-          {gettext("%{n} campus(es) do not have enough weeks yet to judge a trend.",
-            n: @ov.few_data
-          )}
-        </p>
-      </section>
-
-      <section :if={!@net.sin_datos} id="ask-assistant">
-        <.link navigate={~p"/assistant"} class="btn btn-primary btn-soft w-full">
-          <.icon name="hero-sparkles" class="size-5" />
-          {gettext("Ask the assistant a question")}
-        </.link>
-      </section>
-
-      <section
-        :if={@counts.whatsapp}
+        :if={@counts.whatsapp and !@demo?}
         id="attention"
         class="overflow-hidden rounded-xl border border-base-300 bg-base-100"
       >
@@ -363,14 +673,14 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
       </section>
 
       <section
-        :if={@counts.whatsapp}
+        :if={@counts.whatsapp and !@demo?}
         id="recent"
         class="overflow-hidden rounded-xl border border-base-300 bg-base-100"
       >
         <h2 class="border-b border-base-300 px-4 py-3 text-sm font-semibold">
           {gettext("Recent reports")}
         </h2>
-        <p :if={@recent == []} id="recent-empty" class="px-4 py-6 text-sm text-base-content/60">
+        <p :if={@recent == []} id="recent-empty" class="px-4 py-6 text-sm text-base-content/70">
           {gettext(
             "No reports yet. When an authorized leader messages the bot, it will show up here."
           )}
@@ -383,7 +693,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
           >
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium">{snippet(r.text)}</p>
-              <p class="text-xs text-base-content/60">{name || r.chat_id} · {ago(r.received_at)}</p>
+              <p class="text-xs text-base-content/70">{name || r.chat_id} · {ago(r.received_at)}</p>
               <p
                 :for={note <- notes(r)}
                 id={"note-#{r.id}"}

@@ -23,6 +23,8 @@ config :reportes_cm, ReportesCm.Repo,
   encoding: "UTF8",
   database: "reportes_cm_test#{System.get_env("MIX_TEST_PARTITION")}",
   pool: Ecto.Adapters.SQL.Sandbox,
+  # Live evals (`mix assistant.eval`) hold one sandbox connection for minutes.
+  ownership_timeout: 1_800_000,
   pool_size: System.schedulers_online() * 2
 
 # We don't run a server during test. If one is required,

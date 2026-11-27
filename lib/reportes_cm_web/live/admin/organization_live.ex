@@ -6,7 +6,7 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
   """
   use ReportesCmWeb, :live_view
 
-  on_mount {ReportesCmWeb.LiveUserAuth, :live_admin_required}
+  on_mount {ReportesCmWeb.LiveUserAuth, :live_demo_readonly}
 
   alias ReportesCm.ChurchMetrics.Sync
   alias ReportesCm.Setup.Organization
@@ -118,17 +118,33 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
   defp days, do: Enum.map(@days, &Gettext.gettext(ReportesCmWeb.Gettext, &1))
 
   defp load(socket) do
-    org = Ash.read!(Organization) |> List.first()
+    demo? = ReportesCm.Demo.Mode.enabled?()
+    # Demo: sanitized sample values, never the stored organization (credentials, URLs, group ids).
+    org = if demo?, do: nil, else: Ash.read!(Organization) |> List.first()
 
     values =
-      if org,
-        do: Map.new(@plain, &{&1, Map.get(org, String.to_existing_atom(&1))}),
-        else: %{"timezone" => "America/Mexico_City", "language" => "en", "currency" => "MXN"}
+      cond do
+        demo? ->
+          ReportesCm.Demo.Mode.sample_org()
+
+        org ->
+          Map.new(@plain, &{&1, Map.get(org, String.to_existing_atom(&1))})
+
+        true ->
+          %{"timezone" => "America/Mexico_City", "language" => "en", "currency" => "MXN"}
+      end
 
     socket
     |> assign(:org, org)
-    |> assign(:configured, configured(org))
-    |> assign(:webhook_url, ReportesCmWeb.Endpoint.url() <> "/webhooks/waha")
+    |> assign(:demo?, demo?)
+    |> assign(:configured, if(demo?, do: Map.new(@secret, &{&1, true}), else: configured(org)))
+    |> assign(
+      :webhook_url,
+      if(demo?,
+        do: "https://demo.example.invalid/webhooks/waha",
+        else: ReportesCmWeb.Endpoint.url() <> "/webhooks/waha"
+      )
+    )
     |> assign(:form, to_form(values, as: :org))
     |> assign(sessions: [], groups: [])
   end
@@ -153,174 +169,191 @@ defmodule ReportesCmWeb.Admin.OrganizationLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} active={:organization} counts={assigns[:nav_counts] || %{}}>
-      <div class="mx-auto max-w-3xl">
+    <Layouts.app
+      flash={@flash}
+      active={:organization}
+      counts={assigns[:nav_counts] || %{}}
+      title={gettext("Organization")}
+    >
+      <div class="space-y-6">
+        <Layouts.read_only_notice
+          :if={@demo?}
+          text={
+            gettext(
+              "Sample values: credentials, the Church Metrics sync and the WhatsApp connection are not available in the demo."
+            )
+          }
+        />
         <.link
+          :if={!@demo?}
           id="open-wizard"
           navigate={~p"/admin/onboarding"}
           class="mb-6 flex items-center justify-between rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm transition hover:bg-primary/10"
         >
           <span>
             <strong class="block">{gettext("First time? Use the step-by-step wizard")}</strong>
-            <span class="text-base-content/60">{gettext("This page is for advanced settings.")}</span>
+            <span class="text-base-content/70">{gettext("This page is for advanced settings.")}</span>
           </span>
           <.icon name="hero-arrow-right" class="size-5" />
         </.link>
-        <h1 class="text-2xl font-semibold mb-2">{gettext("Organization")}</h1>
         <.form for={@form} id="org-form" phx-change="validate" phx-submit="save" class="space-y-6">
-          <.section title={gettext("General")} icon="hero-building-office">
-            <div class="grid gap-x-4 sm:grid-cols-2">
-              <div class="sm:col-span-2"><.input field={@form[:name]} label={gettext("Name")} /></div>
-              <.input
-                field={@form[:language]}
-                type="select"
-                label={gettext("Language")}
-                options={[{"English", "en"}, {"Español", "es"}]}
-              />
-              <.input
-                field={@form[:currency]}
-                label={gettext("Currency (ISO code, e.g. MXN)")}
-                maxlength="3"
-              />
-              <div class="sm:col-span-2">
-                <.input field={@form[:timezone]} label={gettext("Time zone (IANA)")} />
-              </div>
-            </div>
-          </.section>
-
-          <.section title={gettext("Church Metrics")} icon="hero-chart-bar">
-            <div class="grid gap-x-4 sm:grid-cols-2">
-              <.input field={@form[:cm_email]} label={gettext("Church Metrics email")} />
-              <.secret
-                name="cm_api_key"
-                label={gettext("Church Metrics API key")}
-                set?={@configured["cm_api_key"]}
-              />
-              <div class="sm:col-span-2">
+          <fieldset disabled={@demo?} class="contents">
+            <.section title={gettext("General")} icon="hero-building-office">
+              <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+                <div class="sm:col-span-2">
+                  <.input field={@form[:name]} label={gettext("Name")} />
+                </div>
                 <.input
-                  field={@form[:publish_notes]}
-                  type="checkbox"
-                  label={
-                    gettext("Publish report notes to Church Metrics (no phone numbers or emails)")
-                  }
-                />
-              </div>
-            </div>
-            <button
-              :if={@org}
-              id="sync-org"
-              type="button"
-              phx-click="sync"
-              phx-disable-with={gettext("Syncing…")}
-              class="btn btn-sm"
-            >
-              <.icon name="hero-arrow-path" class="size-4" />
-              {gettext("Sync with Church Metrics")}
-            </button>
-          </.section>
-
-          <.section title={gettext("WhatsApp (WAHA)")} icon="hero-chat-bubble-left-right">
-            <p class="text-sm text-base-content/70">
-              {gettext("Webhook URL for WAHA:")}
-              <code id="webhook-url" class="rounded bg-base-200 px-1.5 py-0.5">{@webhook_url}</code>
-            </p>
-            <div class="grid gap-x-4 sm:grid-cols-2">
-              <.input field={@form[:waha_url]} label={gettext("WAHA URL")} />
-              <.secret
-                name="waha_api_key"
-                label={gettext("WAHA API key")}
-                set?={@configured["waha_api_key"]}
-              />
-              <.secret
-                name="waha_webhook_secret"
-                label={gettext("Webhook secret (HMAC)")}
-                set?={@configured["waha_webhook_secret"]}
-              />
-              <%= if @sessions == [] do %>
-                <.input field={@form[:waha_session]} label={gettext("WAHA session")} />
-              <% else %>
-                <.input
-                  field={@form[:waha_session]}
+                  field={@form[:language]}
                   type="select"
-                  label={gettext("WAHA session")}
-                  options={
-                    options(Enum.map(@sessions, &%{id: &1, name: &1}), @form[:waha_session].value)
-                  }
+                  label={gettext("Language")}
+                  options={[{"English", "en"}, {"Español", "es"}]}
                 />
-              <% end %>
-              <div class="sm:col-span-2">
-                <%= if @groups == [] do %>
-                  <.input field={@form[:report_chat_id]} label={gettext("Group chat (…@g.us)")} />
+                <.input
+                  field={@form[:currency]}
+                  label={gettext("Currency (ISO code, e.g. MXN)")}
+                  maxlength="3"
+                />
+                <div class="sm:col-span-2">
+                  <.input field={@form[:timezone]} label={gettext("Time zone (IANA)")} />
+                </div>
+              </div>
+            </.section>
+
+            <.section title={gettext("Church Metrics")} icon="hero-chart-bar">
+              <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+                <.input field={@form[:cm_email]} label={gettext("Church Metrics email")} />
+                <.secret
+                  name="cm_api_key"
+                  label={gettext("Church Metrics API key")}
+                  set?={@configured["cm_api_key"]}
+                />
+                <div class="sm:col-span-2">
+                  <.input
+                    field={@form[:publish_notes]}
+                    type="checkbox"
+                    label={
+                      gettext("Publish report notes to Church Metrics (no phone numbers or emails)")
+                    }
+                  />
+                </div>
+              </div>
+              <button
+                :if={@org || @demo?}
+                id="sync-org"
+                type="button"
+                phx-click="sync"
+                phx-disable-with={gettext("Syncing…")}
+                class="btn btn-sm"
+              >
+                <.icon name="hero-arrow-path" class="size-4" />
+                {gettext("Sync with Church Metrics")}
+              </button>
+            </.section>
+
+            <.section title={gettext("WhatsApp (WAHA)")} icon="hero-chat-bubble-left-right">
+              <p class="text-sm text-base-content/70">
+                {gettext("Webhook URL for WAHA:")}
+                <code id="webhook-url" class="rounded bg-base-200 px-1.5 py-0.5">{@webhook_url}</code>
+              </p>
+              <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+                <.input field={@form[:waha_url]} label={gettext("WAHA URL")} />
+                <.secret
+                  name="waha_api_key"
+                  label={gettext("WAHA API key")}
+                  set?={@configured["waha_api_key"]}
+                />
+                <.secret
+                  name="waha_webhook_secret"
+                  label={gettext("Webhook secret (HMAC)")}
+                  set?={@configured["waha_webhook_secret"]}
+                />
+                <%= if @sessions == [] do %>
+                  <.input field={@form[:waha_session]} label={gettext("WAHA session")} />
                 <% else %>
                   <.input
-                    field={@form[:report_chat_id]}
+                    field={@form[:waha_session]}
                     type="select"
-                    label={gettext("Group where the bot posts reports")}
-                    prompt={gettext("Choose a group")}
-                    options={options(@groups, @form[:report_chat_id].value)}
+                    label={gettext("WAHA session")}
+                    options={
+                      options(Enum.map(@sessions, &%{id: &1, name: &1}), @form[:waha_session].value)
+                    }
                   />
                 <% end %>
+                <div class="sm:col-span-2">
+                  <%= if @groups == [] do %>
+                    <.input field={@form[:report_chat_id]} label={gettext("Group chat (…@g.us)")} />
+                  <% else %>
+                    <.input
+                      field={@form[:report_chat_id]}
+                      type="select"
+                      label={gettext("Group where the bot posts reports")}
+                      prompt={gettext("Choose a group")}
+                      options={options(@groups, @form[:report_chat_id].value)}
+                    />
+                  <% end %>
+                </div>
               </div>
-            </div>
-            <button
-              :if={@org}
-              id="discover-waha"
-              type="button"
-              phx-click="discover"
-              class="btn btn-sm"
-            >
-              <.icon name="hero-arrow-path" class="size-4" />
-              {gettext("Load sessions and groups from WAHA")}
-            </button>
-          </.section>
+              <button
+                :if={@org || @demo?}
+                id="discover-waha"
+                type="button"
+                phx-click="discover"
+                class="btn btn-sm"
+              >
+                <.icon name="hero-arrow-path" class="size-4" />
+                {gettext("Load sessions and groups from WAHA")}
+              </button>
+            </.section>
 
-          <.section title={gettext("Reports")} icon="hero-document-chart-bar">
-            <div class="grid gap-x-4 sm:grid-cols-2">
-              <div class="sm:col-span-2">
+            <.section title={gettext("Reports")} icon="hero-document-chart-bar">
+              <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+                <div class="sm:col-span-2">
+                  <.input
+                    field={@form[:summary_day]}
+                    type="select"
+                    label={
+                      gettext(
+                        "Day of the weekly summary (8:00). To the WhatsApp group, or by email to the admins if there is none"
+                      )
+                    }
+                    options={[
+                      {gettext("Disabled"), ""} | Enum.with_index(days(), fn d, i -> {d, i} end)
+                    ]}
+                  />
+                </div>
                 <.input
-                  field={@form[:summary_day]}
-                  type="select"
-                  label={
-                    gettext(
-                      "Day of the weekly summary (8:00). To the WhatsApp group, or by email to the admins if there is none"
-                    )
-                  }
-                  options={[
-                    {gettext("Disabled"), ""} | Enum.with_index(days(), fn d, i -> {d, i} end)
-                  ]}
-                />
-              </div>
-              <.input
-                field={@form[:correction_window_days]}
-                type="number"
-                min="1"
-                max="60"
-                label={gettext("Days to correct an already published report")}
-              />
-              <.input
-                field={@form[:outlier_min_weeks]}
-                type="number"
-                min="1"
-                max="52"
-                label={gettext("Minimum weeks of history for that check")}
-              />
-              <div class="sm:col-span-2">
-                <.input
-                  field={@form[:outlier_factor]}
+                  field={@form[:correction_window_days]}
                   type="number"
-                  min="2"
-                  max="20"
-                  label={
-                    gettext("Ask for confirmation if a figure exceeds N times the campus's usual")
-                  }
+                  min="1"
+                  max="60"
+                  label={gettext("Days to correct an already published report")}
                 />
+                <.input
+                  field={@form[:outlier_min_weeks]}
+                  type="number"
+                  min="1"
+                  max="52"
+                  label={gettext("Minimum weeks of history for that check")}
+                />
+                <div class="sm:col-span-2">
+                  <.input
+                    field={@form[:outlier_factor]}
+                    type="number"
+                    min="2"
+                    max="20"
+                    label={
+                      gettext("Ask for confirmation if a figure exceeds N times the campus's usual")
+                    }
+                  />
+                </div>
               </div>
-            </div>
-          </.section>
+            </.section>
 
-          <div class="sticky bottom-0 -mx-1 flex justify-end border-t border-base-300 bg-base-100/90 px-1 py-3 backdrop-blur">
-            <button id="save-org" type="submit" class="btn btn-primary">{gettext("Save")}</button>
-          </div>
+            <div class="sticky bottom-0 -mx-1 flex justify-end border-t border-base-300 bg-base-100/90 px-1 py-3 backdrop-blur">
+              <button id="save-org" type="submit" class="btn btn-primary">{gettext("Save")}</button>
+            </div>
+          </fieldset>
         </.form>
       </div>
     </Layouts.app>

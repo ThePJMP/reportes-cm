@@ -1,12 +1,12 @@
-# ReportesCm
+# CM AIde
 
 **Better information. Better pastoral care.**
 
-ReportesCm brings Church Metrics data, attendance analytics, weekly summaries, and an AI-powered conversational assistant together in one application. Optionally, it also lets leaders report through WhatsApp.
+CM AIde brings Church Metrics data, attendance analytics, weekly summaries, and an AI-powered conversational assistant together in one application. Optionally, it also lets leaders report through WhatsApp.
 
 It helps church leaders spend less time reconciling numbers and more time understanding what is happening across their campuses. It synchronizes the information already recorded in [Church Metrics](https://churchmetrics.com), lets pastors explore metrics and ministry notes in natural language, and, if the organization wants it, takes in leader reports from a familiar messaging app.
 
-ReportesCm is designed to adapt to each church's existing Church Metrics configuration, rather than require a particular ministry structure or reporting template.
+CM AIde is designed to adapt to each church's existing Church Metrics configuration, rather than require a particular ministry structure or reporting template.
 
 ## At a glance
 
@@ -17,7 +17,7 @@ ReportesCm is designed to adapt to each church's existing Church Metrics configu
 
 ## How it works
 
-Church Metrics remains the source of truth for published metrics. ReportesCm synchronizes that information and makes it easier to explore. Reports can reach Church Metrics in two independent ways, and both converge in the same synchronized data.
+Church Metrics remains the source of truth for published metrics. CM AIde synchronizes that information and makes it easier to explore. Reports can reach Church Metrics in two independent ways, and both converge in the same synchronized data.
 
 ```mermaid
 flowchart TD
@@ -44,7 +44,7 @@ Scheduled jobs synchronize campuses, categories, and historical metrics from Chu
 
 ### 2. Ministry analytics and weekly summaries
 
-Dashboards show weekly totals, differences from recent averages, campus trends, and reporting coverage. A weekly summary lists the results, including campuses with no captured attendance report. It goes to the designated WhatsApp group when one is configured, and otherwise by email to active administrators.
+Dashboards show weekly totals, differences from recent averages, campus trends, and reporting coverage. A weekly summary lists the results, including campuses with no attendance record. It goes to the designated WhatsApp group when one is configured, and otherwise by email to active administrators.
 
 ### 3. Ministry intelligence
 
@@ -66,6 +66,8 @@ The exact categories and vocabulary depend on the organization's configuration.
 | --- | --- |
 | Church Metrics integration | Synchronize campuses, categories, and historical metrics; publish validated records and use replacement semantics for corrections. |
 | Ministry analytics | Weekly totals, differences from recent averages, campus trends, and reporting coverage, based on the categories the administrator marks as attendance. |
+| Campuses map and exploration | Campus list with filters, a markers/heatmap map (CARTO basemap, OpenStreetMap fallback), campus detail pages and attendance history (recorded vs comparable). |
+| Public read-only demo | `DEMO_MODE=true`: per-visitor sessions and conversations, synthetic English data, read-only administrative screens, lower assistant limits. See [demo deployment](docs/DEMO_DEPLOYMENT.md). |
 | Conversational assistant | Read-only, tool-backed access to metrics and recent report text, within the user's campus permissions. |
 | Weekly summaries | Scheduled summary sent to the WhatsApp group when configured, otherwise by email to active administrators. |
 | Organization settings | English or Spanish interface, configured currency, time zone, integration credentials, and reporting preferences. WhatsApp replies and summaries use the organization's configured language. |
@@ -102,7 +104,7 @@ Access is scoped to the authenticated user: administrators can see the network, 
 
 ## Adaptable by design
 
-Churches use different names for campuses, attendance categories, volunteer roles, and other ministry indicators. ReportesCm uses synchronized Church Metrics metadata and administrator-managed mappings to accommodate these differences.
+Churches use different names for campuses, attendance categories, volunteer roles, and other ministry indicators. CM AIde uses synchronized Church Metrics metadata and administrator-managed mappings to accommodate these differences.
 
 The current deployment model is one organization per installation. Category-specific analytics and missing-data semantics are areas of ongoing improvement; not every configured category should be assumed to have complete historical coverage.
 
@@ -181,6 +183,8 @@ Only for organizations that want leaders to report by WhatsApp:
 | --- | --- |
 | `VAULT_KEY` | Base64-encoded 32-byte encryption key for stored credentials. Required in production; preserve it securely to retain access to encrypted keys. |
 | `ANTHROPIC_API_KEY` | Optional environment override for the Anthropic API key configured in the admin UI. |
+| `DEMO_MODE` | `true` enables the public read-only demo (synthetic database only; see [demo deployment](docs/DEMO_DEPLOYMENT.md)). |
+| `CARTO_BASEMAP_API_KEY` | Optional free CARTO key for the Campuses map basemap; without it the map uses OpenStreetMap. |
 | `ANTHROPIC_MODEL` | Optional environment override for the configured model. Use a model supported by the current application. |
 | `ASSISTANT_MONTHLY_TOKENS` | Global monthly token budget (default 1,000,000). Values set in `/admin/settings` take priority. |
 | `ASSISTANT_DAILY_QUESTIONS` | Questions per user per day (default 30). Also configurable in `/admin/settings`. |
@@ -226,6 +230,7 @@ mix assistant.eval
 
 ## Project documentation
 
+- [Demo deployment runbook](docs/DEMO_DEPLOYMENT.md)
 - [Product vision and decisions](docs/PRODUCT.md)
 - [Assistant improvement plan](docs/superpowers/plans/2026-11-26-ministry-intelligence-assistant.md)
 - [Original hackathon plan (historical)](docs/PLAN.md)
@@ -247,4 +252,4 @@ These are development directions, not promises of currently available features. 
 
 ---
 
-**ReportesCm is built around a simple principle: ministry data should help leaders care for people, not merely count them.**
+**CM AIde is built around a simple principle: ministry data should help leaders care for people, not merely count them.**
