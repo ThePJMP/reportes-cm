@@ -472,7 +472,7 @@ defmodule ReportesCmWeb.AssistantLive do
             </div>
           </div>
           <div class="chat-header">
-            {if m.role == :user, do: display_name(@current_user), else: gettext("Assistant")}
+            {if m.role == :user, do: display_name(@current_user), else: gettext("AIde")}
             <time class="text-xs opacity-50">{Calendar.strftime(m.inserted_at, "%H:%M")}</time>
           </div>
           <div class={
@@ -546,6 +546,20 @@ defmodule ReportesCmWeb.AssistantLive do
         </button>
       </div>
 
+      <section :if={@history == [] and not @pending?} id="aide-welcome" class="flex items-start gap-3">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <.icon name="hero-sparkles" class="size-5" />
+        </span>
+        <div>
+          <h2 class="font-serif text-xl font-medium tracking-tight">{gettext("Meet AIde")}</h2>
+          <p class="mt-0.5 text-sm text-base-content/70">
+            {gettext(
+              "AIde is the AI-powered ministry assistant of CM AIde. Ask about attendance, trends and recent reports across your campuses."
+            )}
+          </p>
+        </div>
+      </section>
+
       <div
         :if={@history == [] and not @pending?}
         id="suggested-questions"
@@ -575,7 +589,7 @@ defmodule ReportesCmWeb.AssistantLive do
             <.icon name="hero-sparkles" class="size-5" />
           </div>
         </div>
-        <div class="chat-header">{gettext("Assistant")}</div>
+        <div class="chat-header">{gettext("AIde")}</div>
         <div
           class="chat-bubble flex items-center gap-1.5 bg-transparent p-0 before:hidden"
           aria-label={gettext("Thinking…")}

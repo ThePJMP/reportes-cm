@@ -126,7 +126,7 @@ defmodule ReportesCmWeb.Admin.CampusLive do
           }
           class="rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-white transition hover:brightness-110"
         >
-          {gettext("Ask about %{name}", name: @name)}
+          {gettext("Ask AIde about %{name}", name: @name)}
         </.link>
       </header>
 

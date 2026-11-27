@@ -284,7 +284,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
       </section>
 
       <section id="ask-assistant" aria-labelledby="ask-title" class="space-y-2.5">
-        <h2 id="ask-title" class="sr-only">{gettext("Ask CM AIde")}</h2>
+        <h2 id="ask-title" class="sr-only">{gettext("Ask AIde")}</h2>
         <form
           action={~p"/assistant"}
           method="get"
@@ -303,7 +303,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
             type="submit"
             class="rounded-[10px] bg-primary px-[18px] py-2 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            {gettext("Ask")}
+            {gettext("Ask AIde")}
           </button>
         </form>
         <ul id="suggested-questions" class="flex flex-wrap gap-2">

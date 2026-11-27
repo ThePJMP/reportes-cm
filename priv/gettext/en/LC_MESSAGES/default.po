@@ -1852,3 +1852,23 @@ msgstr ""
 
 msgid "%{n} of %{total} campuses have a location."
 msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "AIde"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Ask AIde"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Ask AIde about %{name}"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "Meet AIde"
+msgstr ""
+
+#, elixir-autogen, elixir-format
+msgid "AIde is the AI-powered ministry assistant of CM AIde. Ask about attendance, trends and recent reports across your campuses."
+msgstr ""

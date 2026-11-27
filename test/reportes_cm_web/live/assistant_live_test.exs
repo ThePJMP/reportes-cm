@@ -50,6 +50,25 @@ defmodule ReportesCmWeb.AssistantLiveTest do
     assert has_element?(view2, "#messages", "Norte va bien.")
   end
 
+  test "the welcome state introduces AIde and its answers are authored by AIde", %{conn: conn} do
+    AssistantFixtures.seed!()
+
+    stub_ask(fn _actor, _messages, _opts ->
+      {:ok, %{answer: "Norte va bien.", tool_calls: [], usage: %{input: 1, output: 1}}}
+    end)
+
+    {:ok, view, _} = live(log_in(conn, "pastor@iglesia.mx"), "/assistant")
+
+    assert has_element?(view, "#aide-welcome", "AIde")
+    assert has_element?(view, "#suggested-questions")
+
+    view |> form("#assistant-form", %{"question" => "hola"}) |> render_submit()
+    render_async(view)
+
+    refute has_element?(view, "#aide-welcome")
+    assert has_element?(view, "#messages .chat-header", "AIde")
+  end
+
   test "the UI locale is passed to the agent as the response language", %{conn: conn} do
     AssistantFixtures.seed!()
     me = self()

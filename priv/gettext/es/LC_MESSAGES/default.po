@@ -1852,3 +1852,23 @@ msgstr "Valor registrado, no salud"
 
 msgid "%{n} of %{total} campuses have a location."
 msgstr "%{n} de %{total} campus tienen ubicación."
+
+#, elixir-autogen, elixir-format
+msgid "AIde"
+msgstr "AIde"
+
+#, elixir-autogen, elixir-format
+msgid "Ask AIde"
+msgstr "Pregúntale a AIde"
+
+#, elixir-autogen, elixir-format
+msgid "Ask AIde about %{name}"
+msgstr "Pregúntale a AIde sobre %{name}"
+
+#, elixir-autogen, elixir-format
+msgid "Meet AIde"
+msgstr "Conoce a AIde"
+
+#, elixir-autogen, elixir-format
+msgid "AIde is the AI-powered ministry assistant of CM AIde. Ask about attendance, trends and recent reports across your campuses."
+msgstr "AIde es el asistente ministerial con IA de CM AIde. Pregunta por la asistencia, las tendencias y los reportes recientes de tus campus."
