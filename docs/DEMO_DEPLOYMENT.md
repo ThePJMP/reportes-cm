@@ -116,3 +116,7 @@ Visitor users (`visitor-*@demo.invalid`) can be deleted at any time.
 ## Not included
 
 No hosting-specific config (compose, Fly, Render, ...); pick the target environment first.
+
+## Technical debt: temporary `assent` override
+
+`mix.exs` overrides `assent` to `~> 0.3.2` (fix for EEF-CVE-2026-117656, Sign in with Apple) because `ash_authentication` 4.15.x pins `assent < 0.3.0`. Only the password strategy is used, and no OAuth flow is covered by tests. After the hackathon: upgrade `ash_authentication` to a release that allows `assent >= 0.3.2` and remove the `override: true` line and its comment.

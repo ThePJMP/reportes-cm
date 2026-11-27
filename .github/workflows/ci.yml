@@ -45,13 +45,17 @@ jobs:
       - run: mix format --check-formatted
       - run: mix compile --warnings-as-errors
       - run: mix deps.audit
-      # hex.audit also lists retired packages: those only warn, but any security advisory fails the job.
+      # Fail closed: a non-zero exit only passes (with a warning) when the output is a retired-packages
+      # report with no advisories; advisories or any unexpected error (network, crash) fail the job.
       - name: mix hex.audit
         shell: bash
         run: |
           set +e
           mix hex.audit | tee audit.txt
           status=${PIPESTATUS[0]}
-          if grep -qi "security advisor" audit.txt; then echo "::error::Security advisories found"; exit 1; fi
-          if [ "$status" -ne 0 ]; then echo "::warning::Retired packages found (no security advisories)"; fi
+          [ "$status" -eq 0 ] && exit 0
+          if ! grep -qi "security advisories" audit.txt && grep -qi "retired packages" audit.txt; then
+            echo "::warning::Retired packages found (no security advisories)"; exit 0
+          fi
+          echo "::error::hex.audit failed (advisories or unexpected error)"; exit 1
       - run: mix test
