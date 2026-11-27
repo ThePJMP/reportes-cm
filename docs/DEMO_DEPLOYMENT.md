@@ -32,20 +32,43 @@ The Campuses map uses CARTO Positron (Dark Matter in dark mode), which requires 
 - Assistant limits: 8 questions per visitor per day, 300,000 tokens per month across all visitors
   (`ReportesCm.Assistant.Budget`; env config can override).
 
-## First deploy
+## Container image (Docker / GHCR)
 
-1. Create the database, set the variables above, and run migrations (`mix ecto.migrate`, or the release equivalent).
-2. Complete the setup wizard once at `/admin/onboarding` (before enabling `DEMO_MODE`, since demo mode closes it).
-3. Load the synthetic English dataset: `mix reportes.demo --demo` (40 New York small groups, 14 weeks of history, leader notes).
-   Do not pass `--cm` or `--history`: those write to a real Church Metrics account.
-4. Restart with `DEMO_MODE=true`.
-5. Share `https://<PHX_HOST>/demo`.
+The `Dockerfile` builds a Mix release (Debian bookworm, runs as `nobody`). `.github/workflows/docker.yml`
+builds it on pull requests and publishes `ghcr.io/<owner>/<repo>` (lowercase) from `main` (tag `main`, `sha-*`)
+and from `v*` tags. The image is the same for the demo; only the environment differs.
+
+- The server listens on port 4000 (override with `PORT`). Terminate TLS in front of it and send
+  `X-Forwarded-Proto: https` (production redirects plain HTTP).
+- Commands inside the image (`/app/bin/...`):
+  - `migrate`: apply database migrations.
+  - `seed_demo`: demo initializer, no Mix needed (see below).
+  - `server`: start the web server (the image default).
+
+## First deploy (container)
+
+1. Create an empty dedicated Postgres database and set the variables above (`DEMO_MODE=true` included).
+2. Run migrations: `docker run --rm --env-file demo.env <image> /app/bin/migrate`.
+3. Load the synthetic data: `docker run --rm --env-file demo.env <image> /app/bin/seed_demo`.
+   It creates the "Demo Church" organization (English, USD) if none exists, loads 40 New York small groups,
+   14 weeks of history and leader notes, and is safe to repeat. It refuses to run without `DEMO_MODE=true`
+   or on an organization that has Church Metrics/WAHA settings. No setup wizard is needed.
+4. Start the server (default command) and share `https://<PHX_HOST>/demo`.
+5. Health check: `GET /sign-in` (does not create visitors; `/demo` creates one per call).
+
+## First deploy (from source, without containers)
+
+1. Create the database, set the variables above, and run migrations (`mix ecto.migrate`).
+2. Complete the setup wizard once at `/admin/onboarding` (before enabling `DEMO_MODE`, since demo mode closes it),
+   then `mix reportes.demo --demo`. Do not pass `--cm` or `--history`: those write to a real Church Metrics account.
+3. Restart with `DEMO_MODE=true` and share `https://<PHX_HOST>/demo`.
 
 ## Reset between audiences
 
-`mix reportes.demo --reset --yes` deletes only local demo data, then reload with `--demo`.
+`mix reportes.demo --reset --yes` deletes only local demo data, then reload with `--demo` (or `bin/seed_demo` in the image,
+after a reset from a one-off `bin/reportes_cm eval` / Mix shell).
 Visitor users (`visitor-*@demo.invalid`) can be deleted at any time.
 
 ## Not included
 
-No Dockerfile or hosting-specific config exists in the repo yet.
+No hosting-specific config (compose, Fly, Render, ...); pick the target environment first.
