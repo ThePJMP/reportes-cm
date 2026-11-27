@@ -48,6 +48,36 @@ defmodule ReportesCm.Demo.ModeTest do
       end
     end
 
+    test "a visitor created before the dataset existed gets the campuses on their next visit",
+         %{conn: conn, campus: c} do
+      Ash.read!(ReportesCm.Setup.Campus, authorize?: false)
+      |> Enum.each(&Ash.destroy!(&1, authorize?: false))
+
+      conn = get(conn, "/demo")
+      [visitor] = Ash.read!(ReportesCm.Accounts.User, authorize?: false)
+      assert visitor.campus_ids == []
+
+      # The dataset is initialized afterwards.
+      late =
+        ReportesCm.SetupFixtures.campus!(
+          c |> Ash.load!(:organization) |> Map.get(:organization),
+          %{cm_id: 2, name: "Sur"}
+        )
+
+      assert {:ok, _view, _html} = live(recycle(conn), "/admin")
+      [visitor] = Ash.read!(ReportesCm.Accounts.User, authorize?: false)
+      assert visitor.campus_ids == [late.id]
+      assert visitor.role == :viewer
+    end
+
+    test "campus scope is only synced in demo mode and never for other users" do
+      user = ReportesCm.Accounts.ensure_pastor!("p@x.com", "supersecreta1", [])
+      assert Mode.sync_visitor(user).campus_ids == []
+      Application.delete_env(:reportes_cm, :demo_mode)
+      v = Mode.visitor!()
+      assert Mode.sync_visitor(v) == v
+    end
+
     test "configuration screens need a visitor session", %{conn: conn} do
       for path <- ~w(/admin/settings /admin/organization /admin/users /admin/config) do
         assert {:error, {:redirect, %{to: "/demo"}}} = live(conn, path), path
