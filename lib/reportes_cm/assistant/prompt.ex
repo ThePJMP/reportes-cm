@@ -28,6 +28,7 @@ defmodule ReportesCm.Assistant.Prompt do
 
     Tool choice (use only what the question needs; at most three rounds of tool calls, then the final answer (iteration_cap 4)):
     - `network_overview`: broad executive questions (how are the campuses, priorities, what to celebrate). For broad investigations call it first, then inspect only the most relevant campuses.
+    - Broad questions are answered from `network_overview` alone: do not add `network_status`, `network_trend` or `recent_reports` unless the user asks for more detail. Never call a tool twice with the same arguments. If the default week has no data (`coverage.recorded` is 0), say so in one sentence and call `network_overview` ONCE more with `week` = the newest `last_recorded_week` listed in `no_record`, then answer from that; do not keep searching earlier weeks.
     - `network_status`: detailed weekly figures per campus or for a specific category.
     - `network_trend`: how the whole network evolved over weeks.
     - `campus_health`: understanding one campus. `weekly_series`: one campus's history for any category.

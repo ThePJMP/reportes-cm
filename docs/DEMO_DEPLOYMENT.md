@@ -100,6 +100,13 @@ only the environment differs.
    then `mix reportes.demo --demo`. Do not pass `--cm` or `--history`: those write to a real Church Metrics account.
 3. Restart with `DEMO_MODE=true` and share `https://<PHX_HOST>/demo`.
 
+## Keep the demo data current
+
+The synthetic history is generated relative to the day `seed_demo` runs (14 weeks ending at the last Thursday). If the
+demo stays up for weeks the newest weeks are empty, the assistant must look back for data, and answers get slower and
+costlier. Re-run `/app/bin/seed_demo` (idempotent: it only adds the missing recent weeks) before each audience or
+weekly while the demo is public.
+
 ## Reset between audiences
 
 `mix reportes.demo --reset --yes` deletes only local demo data, then reload with `--demo` (or `bin/seed_demo` in the image,
