@@ -693,3 +693,7 @@ Scope: prompt, empty-state questions, tests. No new tool, agent, migration, depe
 - Empty state: four localized questions (en/es via gettext): how are my campuses doing, pastoral follow-up, attendance over the last 12 weeks, progress to celebrate.
 - Tests: one new prompt test (intents, all nine tool names, qualitative and integrity rules, renderer formats). `mix precommit`: 615 tests, 0 failures, 10 excluded.
 - Not verified: behavior with a real model (no paid eval run). The "Try:" hint line in the empty state still uses the older "this week" wording.
+
+## Phase 6 report (focused live evaluation)
+
+Full write-up: `docs/assistant-eval-phase6.md` (answers: `docs/assistant-eval-phase6-answers.md`). 15 live scenarios on synthetic data with `claude-sonnet-5`: 13/15 manual pass on the first run, 0 critical failures; two quality failures (incomplete-week framing, missing source/date attribution) fixed with prompt-only edits and re-evaluated; an intermittent "only a `next` block" answer was found and guarded in the prompt. Measured cost about $1.02 (plus one crashed attempt, estimated at most $0.6). `iteration_cap` 4 is now described to the model as three tool rounds plus the final answer. Test config gained `ownership_timeout` for live evals. `mix precommit`: 616 tests, 0 failures, 11 excluded. Not run: English live eval, multi-campus notes, Phase 3C.

@@ -421,7 +421,7 @@ defmodule ReportesCmWeb.AssistantLive do
         class="space-y-3"
       >
         <div id="messages-empty" class="hidden text-sm text-base-content/60 only:block">
-          {gettext("No messages yet. Try: \"How are my campuses doing this week?\"")}
+          {gettext("No messages yet. Try: \"How are my campuses doing?\"")}
         </div>
         <div
           :for={{id, m} <- @streams.messages}

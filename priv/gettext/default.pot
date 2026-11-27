@@ -156,7 +156,7 @@ msgstr ""
 
 #: lib/reportes_cm_web/live/assistant_live.ex:424
 #, elixir-autogen, elixir-format
-msgid "No messages yet. Try: \"How are my campuses doing this week?\""
+msgid "No messages yet. Try: \"How are my campuses doing?\""
 msgstr ""
 
 #: lib/reportes_cm_web/live/admin/dashboard_live.ex:374

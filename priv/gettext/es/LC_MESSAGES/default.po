@@ -156,8 +156,8 @@ msgstr "Aún no hay llave configurada"
 
 #: lib/reportes_cm_web/live/assistant_live.ex:424
 #, elixir-autogen, elixir-format
-msgid "No messages yet. Try: \"How are my campuses doing this week?\""
-msgstr "Aún no hay mensajes. Prueba: «¿Cómo van mis campus esta semana?»"
+msgid "No messages yet. Try: \"How are my campuses doing?\""
+msgstr "Aún no hay mensajes. Prueba: «¿Cómo van mis campus?»"
 
 #: lib/reportes_cm_web/live/admin/dashboard_live.ex:374
 #, elixir-autogen, elixir-format
