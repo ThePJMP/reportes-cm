@@ -77,7 +77,11 @@ defmodule ReportesCmWeb.Layouts do
             @assistant_nav,
         else: @assistant_nav
 
-    assigns = assign(assigns, :nav, nav)
+    # Demo visitors never see configuration/users; the backend enforces it too (LiveUserAuth).
+    demo? = ReportesCm.Demo.Mode.enabled?()
+    nav = if demo?, do: Keyword.take(nav, [:dashboard, :campuses, :assistant]), else: nav
+
+    assigns = assign(assigns, nav: nav, demo?: demo?)
 
     ~H"""
     <div class={["min-h-screen", @menu && "lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]"]}>
@@ -88,12 +92,13 @@ defmodule ReportesCmWeb.Layouts do
       >
         <div class="flex items-center justify-between gap-3 px-4 py-3 lg:py-5">
           <.link
-            navigate={if(@admin, do: ~p"/admin", else: ~p"/assistant")}
+            navigate={if(@admin or @demo?, do: ~p"/admin", else: ~p"/assistant")}
             class="flex items-center gap-2.5 font-semibold text-white"
           >
-            <img src={~p"/images/logo.svg"} width="26" alt="" /> SG Attendance
+            <img src={~p"/images/logo.svg"} width="26" alt="" /> CM AIde
           </.link>
           <.link
+            :if={!@demo?}
             href={~p"/sign-out"}
             id="nav-sign-out-mobile"
             class="rounded-lg p-2 text-white/60 transition hover:bg-white/10 hover:text-white lg:hidden"
@@ -133,9 +138,18 @@ defmodule ReportesCmWeb.Layouts do
           </.link>
         </nav>
 
+        <p
+          :if={@demo?}
+          id="demo-badge"
+          class="mx-3 mb-3 rounded-lg border border-[#E8A33D]/40 px-3 py-2 text-xs text-[#F2C27A]"
+        >
+          {gettext("Demo environment")} · {gettext("synthetic data, read-only")}
+        </p>
+
         <div class="hidden items-center justify-between gap-2 border-t border-white/10 p-3 lg:flex">
           <.theme_toggle />
           <.link
+            :if={!@demo?}
             href={~p"/sign-out"}
             id="nav-sign-out"
             class="rounded-lg p-2 text-white/60 transition hover:bg-white/10 hover:text-white"
@@ -153,7 +167,7 @@ defmodule ReportesCmWeb.Layouts do
             navigate={~p"/admin"}
             class="flex items-center gap-2.5 font-semibold"
           >
-            <img src={~p"/images/logo.svg"} width="26" alt="" /> SG Attendance
+            <img src={~p"/images/logo.svg"} width="26" alt="" /> CM AIde
           </.link>
           <div
             :if={@in_config?}

@@ -80,5 +80,28 @@ defmodule ReportesCm.Demo.ModeTest do
       assert Budget.config(:user_daily_questions) == 8
       assert Budget.config(:global_monthly_tokens) == 300_000
     end
+
+    test "the daily cap is per visitor and the global cap stops everyone" do
+      a = Mode.visitor!()
+      b = Mode.visitor!()
+
+      for _ <- 1..8, do: Budget.record(a, 10, 10)
+      assert {:error, :user_daily} = Budget.check(a)
+      assert :ok = Budget.check(b)
+
+      Budget.record(b, 200_000, 100_000)
+      assert {:error, :global_monthly} = Budget.check(b)
+    end
+
+    test "a visitor reaches the assistant and the menu has no admin entries", %{conn: conn} do
+      conn = get(conn, "/demo")
+      {:ok, view, _} = live(recycle(conn), "/assistant")
+
+      assert has_element?(view, "#nav-assistant")
+      assert has_element?(view, "#demo-badge")
+      refute has_element?(view, "#nav-users")
+      refute has_element?(view, "#nav-config")
+      refute has_element?(view, "#nav-sign-out")
+    end
   end
 end

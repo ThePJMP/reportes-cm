@@ -20,7 +20,7 @@ defmodule ReportesCmWeb.AuthOverrides do
     set :dark_image_url, nil
     set :image_class, "hidden"
     set :dark_image_class, "hidden"
-    set :text, "SG Attendance"
+    set :text, "CM AIde"
     set :text_class, "text-2xl font-bold text-[#0F2E2A]"
   end
 
