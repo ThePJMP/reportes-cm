@@ -12,7 +12,7 @@ defmodule ReportesCmWeb.AssistantLive do
   @context 12
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(params, _session, socket) do
     user = socket.assigns.current_user
 
     messages =
@@ -20,10 +20,19 @@ defmodule ReportesCmWeb.AssistantLive do
 
     {:ok,
      socket
-     |> assign(history: messages, pending?: false, error: nil, form: to_form(%{"question" => ""}))
+     |> assign(
+       history: messages,
+       pending?: false,
+       error: nil,
+       form: to_form(%{"question" => prefill(params)})
+     )
      |> assign(:next, messages |> List.last() |> next_questions())
      |> stream(:messages, messages)}
   end
+
+  # `/assistant?q=...` (suggested questions on the overview) pre-fills the box; it never sends.
+  defp prefill(%{"q" => q}) when is_binary(q), do: String.slice(q, 0, 300)
+  defp prefill(_), do: ""
 
   @impl true
   def handle_event("new_conversation", _params, socket) do

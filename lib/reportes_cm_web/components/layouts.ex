@@ -35,15 +35,21 @@ defmodule ReportesCmWeb.Layouts do
   attr :counts, :map, default: %{}, doc: "pending counts shown next to the menu"
   attr :admin, :boolean, default: true, doc: "false: assistant-only menu (pastors)"
   attr :menu, :boolean, default: true, doc: "false: focused page (wizard) without the side menu"
+  attr :wide, :boolean, default: false, doc: "use the full desktop width (dashboard)"
   attr :title, :string, default: nil
   attr :subtitle, :string, default: nil
 
   slot :inner_block, required: true
 
-  @nav [
+  # Core product experience first; administration is a separate group (never shown in demo mode).
+  @core_nav [
     dashboard: {gettext_noop("Overview"), "/admin", "hero-squares-2x2", nil},
+    assistant: {gettext_noop("AI Assistant"), "/assistant", "hero-chat-bubble-left-right", nil},
+    campuses: {"Campus", "/admin/campuses", "hero-map-pin", nil}
+  ]
+
+  @admin_nav [
     leaders: {gettext_noop("Leaders"), "/admin/leaders", "hero-user-group", :leaders},
-    campuses: {"Campus", "/admin/campuses", "hero-map-pin", nil},
     review: {gettext_noop("Review"), "/admin/review", "hero-inbox", :review},
     config: {gettext_noop("Configuration"), "/admin/config", "hero-cog-6-tooth", :names},
     users: {gettext_noop("Users"), "/admin/users", "hero-users", nil}
@@ -59,29 +65,26 @@ defmodule ReportesCmWeb.Layouts do
     settings: {gettext_noop("AI and limits"), "/admin/settings"}
   ]
 
-  @assistant_nav [
-    assistant: {gettext_noop("Assistant"), "/assistant", "hero-chat-bubble-left-right", nil}
-  ]
-
   def app(assigns) do
     assigns =
       assign(assigns, :config_tabs, @config_tabs)
       |> assign(:in_config?, Keyword.has_key?(@config_tabs, assigns.active))
 
     whatsapp? = assigns.counts[:whatsapp] == true
-
-    nav =
-      if assigns.admin,
-        do:
-          Enum.reject(@nav, fn {key, _} -> key in @whatsapp_only and not whatsapp? end) ++
-            @assistant_nav,
-        else: @assistant_nav
-
-    # Demo visitors never see configuration/users; the backend enforces it too (LiveUserAuth).
     demo? = ReportesCm.Demo.Mode.enabled?()
-    nav = if demo?, do: Keyword.take(nav, [:dashboard, :campuses, :assistant]), else: nav
 
-    assigns = assign(assigns, nav: nav, demo?: demo?)
+    admin_nav =
+      if assigns.admin and not demo?,
+        do: Enum.reject(@admin_nav, fn {key, _} -> key in @whatsapp_only and not whatsapp? end),
+        else: []
+
+    # A pastor (non-admin) only gets the assistant; demo visitors get the whole core experience.
+    core_nav =
+      if assigns.admin or demo?,
+        do: @core_nav,
+        else: Keyword.take(@core_nav, [:assistant])
+
+    assigns = assign(assigns, core_nav: core_nav, admin_nav: admin_nav, demo?: demo?)
 
     ~H"""
     <div class={["min-h-screen", @menu && "lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]"]}>
@@ -112,30 +115,28 @@ defmodule ReportesCmWeb.Layouts do
           class="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-visible lg:pb-0"
           aria-label={gettext("Administration")}
         >
-          <.link
-            :for={{key, {label, path, icon, badge}} <- @nav}
-            id={"nav-#{key}"}
-            navigate={path}
-            aria-current={if(@active == key or (key == :config and @in_config?), do: "page")}
-            class={[
-              "group flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm transition-colors",
-              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A33D]",
-              if(@active == key or (key == :config and @in_config?),
-                do: "bg-white/12 font-medium text-white",
-                else: "hover:bg-white/8 hover:text-white"
-              )
-            ]}
+          <.nav_link
+            :for={{key, item} <- @core_nav}
+            key={key}
+            item={item}
+            active={@active}
+            in_config?={@in_config?}
+            counts={@counts}
+          />
+          <p
+            :if={@admin_nav != []}
+            class="mt-4 hidden px-3 text-[11px] font-medium uppercase tracking-wider text-white/40 lg:block"
           >
-            <.icon name={icon} class="size-[18px] shrink-0" />
-            <span class="flex-1">{Gettext.gettext(ReportesCmWeb.Gettext, label)}</span>
-            <span
-              :if={badge && Map.get(@counts, badge, 0) > 0}
-              id={"nav-#{key}-count"}
-              class="rounded-full bg-[#E8A33D] px-1.5 text-xs font-semibold text-[#2A1C00] tabular-nums"
-            >
-              {Map.get(@counts, badge)}
-            </span>
-          </.link>
+            {gettext("Administration")}
+          </p>
+          <.nav_link
+            :for={{key, item} <- @admin_nav}
+            key={key}
+            item={item}
+            active={@active}
+            in_config?={@in_config?}
+            counts={@counts}
+          />
         </nav>
 
         <p
@@ -161,7 +162,7 @@ defmodule ReportesCmWeb.Layouts do
       </aside>
 
       <main class={["min-w-0 px-4 py-6 sm:px-8 lg:py-10", @menu && "bg-base-200/50"]}>
-        <div class="mx-auto max-w-3xl space-y-6">
+        <div class={["mx-auto space-y-6", if(@wide, do: "max-w-7xl", else: "max-w-3xl")]}>
           <.link
             :if={!@menu}
             navigate={~p"/admin"}
@@ -197,6 +198,46 @@ defmodule ReportesCmWeb.Layouts do
     </div>
 
     <.flash_group flash={@flash} />
+    """
+  end
+
+  attr :key, :atom, required: true
+  attr :item, :any, required: true
+  attr :active, :atom, default: nil
+  attr :in_config?, :boolean, default: false
+  attr :counts, :map, default: %{}
+
+  defp nav_link(assigns) do
+    {label, path, icon, badge} = assigns.item
+    current? = assigns.active == assigns.key or (assigns.key == :config and assigns.in_config?)
+
+    assigns =
+      assign(assigns, label: label, path: path, icon: icon, badge: badge, current?: current?)
+
+    ~H"""
+    <.link
+      id={"nav-#{@key}"}
+      navigate={@path}
+      aria-current={if(@current?, do: "page")}
+      class={[
+        "group flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm transition-colors",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A33D]",
+        if(@current?,
+          do: "bg-white/12 font-medium text-white",
+          else: "hover:bg-white/8 hover:text-white"
+        )
+      ]}
+    >
+      <.icon name={@icon} class="size-[18px] shrink-0" />
+      <span class="flex-1">{Gettext.gettext(ReportesCmWeb.Gettext, @label)}</span>
+      <span
+        :if={@badge && Map.get(@counts, @badge, 0) > 0}
+        id={"nav-#{@key}-count"}
+        class="rounded-full bg-[#E8A33D] px-1.5 text-xs font-semibold text-[#2A1C00] tabular-nums"
+      >
+        {Map.get(@counts, @badge)}
+      </span>
+    </.link>
     """
   end
 

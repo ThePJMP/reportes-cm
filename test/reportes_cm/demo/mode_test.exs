@@ -48,6 +48,18 @@ defmodule ReportesCm.Demo.ModeTest do
       end
     end
 
+    test "the overview shows the demo badge, the assistant entry and no admin menu", %{conn: conn} do
+      conn = get(conn, "/demo")
+      {:ok, view, _} = live(recycle(conn), "/admin")
+
+      assert has_element?(view, "#demo-badge")
+      assert has_element?(view, "#ask-assistant")
+      assert has_element?(view, "#suggested-0")
+      assert has_element?(view, "#nav-assistant")
+      refute has_element?(view, "#nav-users")
+      refute has_element?(view, "#nav-config")
+    end
+
     test "the webhook is refused and outbound calls never leave", %{conn: conn} do
       assert post(conn, "/webhooks/waha", %{}).status == 404
       assert {:error, :demo_read_only} = Mode.request(url: "http://127.0.0.1:1")
