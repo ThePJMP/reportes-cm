@@ -2,7 +2,7 @@ defmodule ReportesCmWeb.Admin.UsersLive do
   @moduledoc "Admin-only user management: create users, change role and campuses, (de)activate."
   use ReportesCmWeb, :live_view
 
-  on_mount {ReportesCmWeb.LiveUserAuth, :live_admin_required}
+  on_mount {ReportesCmWeb.LiveUserAuth, :live_demo_readonly}
 
   alias ReportesCm.Accounts
   alias ReportesCm.Setup.Campus
@@ -15,12 +15,19 @@ defmodule ReportesCmWeb.Admin.UsersLive do
   @impl true
   def mount(_params, _session, socket) do
     campuses = Campus |> Ash.read!(authorize?: false) |> Enum.sort_by(&{!&1.active, &1.name})
+    demo? = ReportesCm.Demo.Mode.enabled?()
+
+    # Demo: fictitious accounts only; the real table holds other visitors' identities.
+    users =
+      if demo?,
+        do: ReportesCm.Demo.Mode.sample_users(for(c <- campuses, c.active, do: c.id)),
+        else: Accounts.list_users(socket.assigns.current_user)
 
     {:ok,
      socket
-     |> assign(campuses: campuses, error: nil, form: new_form())
+     |> assign(campuses: campuses, error: nil, form: new_form(), demo?: demo?)
      |> assign(nav_counts: ReportesCm.AdminSummary.counts())
-     |> stream(:users, Accounts.list_users(socket.assigns.current_user))}
+     |> stream(:users, users)}
   end
 
   @impl true
@@ -176,6 +183,14 @@ defmodule ReportesCmWeb.Admin.UsersLive do
       subtitle={gettext("Who can sign in, with what role and which campuses.")}
     >
       <div class="space-y-4">
+        <Layouts.read_only_notice
+          :if={@demo?}
+          text={
+            gettext(
+              "These are sample accounts. Creating users and changing roles or campuses is disabled."
+            )
+          }
+        />
         <p
           :if={@error}
           id="users-error"
@@ -185,145 +200,151 @@ defmodule ReportesCmWeb.Admin.UsersLive do
           {@error}
         </p>
 
-        <details
-          id="new-user"
-          phx-mounted={JS.ignore_attributes(["open"])}
-          class="group rounded-xl border border-base-300 p-3"
-        >
-          <summary class="btn btn-sm btn-outline list-none [&::-webkit-details-marker]:hidden">
-            <.icon name="hero-plus" class="size-4 transition-transform group-open:rotate-45" />
-            {gettext("New user")}
-          </summary>
-          <.form for={@form} id="new-user-form" phx-submit="create" class="mt-3 space-y-2">
-            <div class="grid gap-2 sm:grid-cols-3">
-              <.input field={@form[:email]} type="email" label={gettext("Email")} required />
-              <.input
-                field={@form[:password]}
-                type="password"
-                label={gettext("Password")}
-                autocomplete="new-password"
-                required
-              />
-              <.input
-                field={@form[:role]}
-                type="select"
-                label={gettext("Role")}
-                options={@role_options}
-              />
-            </div>
-            <fieldset>
-              <legend class="label mb-1">{gettext("Campuses")}</legend>
-              <.campus_picker
-                id="new-user-campuses"
-                name="user[campus_ids][]"
-                campuses={@campuses}
-                selected={List.wrap(@form[:campus_ids].value)}
-              />
-            </fieldset>
-            <p class="text-xs text-base-content/70">
-              {gettext("No email is sent: give the user their password yourself.")}
-            </p>
-            <button id="create-user" class="btn btn-sm btn-primary">
-              {gettext("Create user")}
-            </button>
-          </.form>
-        </details>
-
-        <ul
-          id="users-table"
-          phx-update="stream"
-          class="divide-y divide-base-300 overflow-hidden rounded-xl border border-base-300 bg-base-100"
-        >
-          <li
-            :for={{id, u} <- @streams.users}
-            id={id}
-            class={["p-4 transition-opacity sm:px-5", !u.active && "opacity-60"]}
+        <fieldset disabled={@demo?} class="contents">
+          <details
+            id="new-user"
+            phx-mounted={JS.ignore_attributes(["open"])}
+            class="group rounded-xl border border-base-300 p-3"
           >
-            <div class="flex flex-wrap items-center gap-3">
-              <span
-                aria-hidden="true"
-                class="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary uppercase"
-              >
-                {u.email |> to_string() |> String.first()}
-              </span>
-              <div class="min-w-0 flex-1">
-                <p class="truncate font-medium">{to_string(u.email)}</p>
-                <div class="mt-0.5 flex items-center gap-1.5">
-                  <span class={["badge badge-sm", role_class(u.role)]}>{role_label(u.role)}</span>
-                  <span :if={!u.active} class="badge badge-sm badge-ghost">
-                    {gettext("Inactive")}
-                  </span>
-                </div>
+            <summary class="btn btn-sm btn-outline list-none [&::-webkit-details-marker]:hidden">
+              <.icon name="hero-plus" class="size-4 transition-transform group-open:rotate-45" />
+              {gettext("New user")}
+            </summary>
+            <.form for={@form} id="new-user-form" phx-submit="create" class="mt-3 space-y-2">
+              <div class="grid gap-2 sm:grid-cols-3">
+                <.input field={@form[:email]} type="email" label={gettext("Email")} required />
+                <.input
+                  field={@form[:password]}
+                  type="password"
+                  label={gettext("Password")}
+                  autocomplete="new-password"
+                  required
+                />
+                <.input
+                  field={@form[:role]}
+                  type="select"
+                  label={gettext("Role")}
+                  options={@role_options}
+                />
               </div>
-              <div class="flex items-center gap-2">
-                <form id={"user-#{u.id}-role-form"} phx-change="set_role">
-                  <input type="hidden" name="user_id" value={u.id} />
-                  <select
-                    id={"user-#{u.id}-role"}
-                    name="role"
-                    aria-label={gettext("Role")}
-                    class="select select-sm"
-                  >
-                    <option :for={{l, v} <- @role_options} value={v} selected={v == to_string(u.role)}>
-                      {l}
-                    </option>
-                  </select>
-                </form>
-                <button
-                  id={"user-#{u.id}-toggle-active"}
-                  phx-click="toggle_active"
-                  phx-value-user_id={u.id}
-                  class="btn btn-sm btn-ghost"
-                >
-                  {if u.active, do: gettext("Deactivate"), else: gettext("Activate")}
-                </button>
-              </div>
-            </div>
-
-            <div class="mt-3 sm:pl-12">
-              <p :if={u.role == :admin} class="text-sm text-base-content/70">
-                {gettext("All campuses")}
+              <fieldset>
+                <legend class="label mb-1">{gettext("Campuses")}</legend>
+                <.campus_picker
+                  id="new-user-campuses"
+                  name="user[campus_ids][]"
+                  campuses={@campuses}
+                  selected={List.wrap(@form[:campus_ids].value)}
+                />
+              </fieldset>
+              <p class="text-xs text-base-content/70">
+                {gettext("No email is sent: give the user their password yourself.")}
               </p>
-              <details
-                :if={u.role != :admin}
-                id={"user-#{u.id}-campuses-details"}
-                phx-mounted={JS.ignore_attributes(["open"])}
-                class="group"
-              >
-                <summary class="flex cursor-pointer list-none items-center gap-2 rounded-md text-sm text-base-content/70 hover:text-base-content [&::-webkit-details-marker]:hidden">
-                  <.icon
-                    name="hero-chevron-right"
-                    class="size-4 shrink-0 transition-transform group-open:rotate-90"
-                  />
-                  <span class="font-medium">{campus_summary(u, @campuses)}</span>
-                  <span class="flex flex-wrap gap-1 group-open:hidden">
-                    <span
-                      :for={c <- selected_campuses(u, @campuses) |> Enum.take(3)}
-                      class="rounded-full bg-base-200 px-2 py-0.5 text-xs"
-                    >
-                      {c.name}
+              <button id="create-user" class="btn btn-sm btn-primary">
+                {gettext("Create user")}
+              </button>
+            </.form>
+          </details>
+
+          <ul
+            id="users-table"
+            phx-update="stream"
+            class="divide-y divide-base-300 overflow-hidden rounded-xl border border-base-300 bg-base-100"
+          >
+            <li
+              :for={{id, u} <- @streams.users}
+              id={id}
+              class={["p-4 transition-opacity sm:px-5", !u.active && "opacity-60"]}
+            >
+              <div class="flex flex-wrap items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  class="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary uppercase"
+                >
+                  {u.email |> to_string() |> String.first()}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate font-medium">{to_string(u.email)}</p>
+                  <div class="mt-0.5 flex items-center gap-1.5">
+                    <span class={["badge badge-sm", role_class(u.role)]}>{role_label(u.role)}</span>
+                    <span :if={!u.active} class="badge badge-sm badge-ghost">
+                      {gettext("Inactive")}
                     </span>
-                    <span
-                      :if={length(u.campus_ids) > 3}
-                      class="rounded-full bg-base-200 px-2 py-0.5 text-xs"
-                    >
-                      +{length(u.campus_ids) - 3}
-                    </span>
-                  </span>
-                </summary>
-                <div class="mt-2">
-                  <.campus_picker
-                    id={"user-#{u.id}-campuses"}
-                    name="campus_ids[]"
-                    campuses={@campuses}
-                    selected={u.campus_ids}
-                    user_id={u.id}
-                  />
+                  </div>
                 </div>
-              </details>
-            </div>
-          </li>
-        </ul>
+                <div class="flex items-center gap-2">
+                  <form id={"user-#{u.id}-role-form"} phx-change="set_role">
+                    <input type="hidden" name="user_id" value={u.id} />
+                    <select
+                      id={"user-#{u.id}-role"}
+                      name="role"
+                      aria-label={gettext("Role")}
+                      class="select select-sm"
+                    >
+                      <option
+                        :for={{l, v} <- @role_options}
+                        value={v}
+                        selected={v == to_string(u.role)}
+                      >
+                        {l}
+                      </option>
+                    </select>
+                  </form>
+                  <button
+                    id={"user-#{u.id}-toggle-active"}
+                    phx-click="toggle_active"
+                    phx-value-user_id={u.id}
+                    class="btn btn-sm btn-ghost"
+                  >
+                    {if u.active, do: gettext("Deactivate"), else: gettext("Activate")}
+                  </button>
+                </div>
+              </div>
+
+              <div class="mt-3 sm:pl-12">
+                <p :if={u.role == :admin} class="text-sm text-base-content/70">
+                  {gettext("All campuses")}
+                </p>
+                <details
+                  :if={u.role != :admin}
+                  id={"user-#{u.id}-campuses-details"}
+                  phx-mounted={JS.ignore_attributes(["open"])}
+                  class="group"
+                >
+                  <summary class="flex cursor-pointer list-none items-center gap-2 rounded-md text-sm text-base-content/70 hover:text-base-content [&::-webkit-details-marker]:hidden">
+                    <.icon
+                      name="hero-chevron-right"
+                      class="size-4 shrink-0 transition-transform group-open:rotate-90"
+                    />
+                    <span class="font-medium">{campus_summary(u, @campuses)}</span>
+                    <span class="flex flex-wrap gap-1 group-open:hidden">
+                      <span
+                        :for={c <- selected_campuses(u, @campuses) |> Enum.take(3)}
+                        class="rounded-full bg-base-200 px-2 py-0.5 text-xs"
+                      >
+                        {c.name}
+                      </span>
+                      <span
+                        :if={length(u.campus_ids) > 3}
+                        class="rounded-full bg-base-200 px-2 py-0.5 text-xs"
+                      >
+                        +{length(u.campus_ids) - 3}
+                      </span>
+                    </span>
+                  </summary>
+                  <div class="mt-2">
+                    <.campus_picker
+                      id={"user-#{u.id}-campuses"}
+                      name="campus_ids[]"
+                      campuses={@campuses}
+                      selected={u.campus_ids}
+                      user_id={u.id}
+                    />
+                  </div>
+                </details>
+              </div>
+            </li>
+          </ul>
+        </fieldset>
 
         <script :type={Phoenix.LiveView.ColocatedHook} name=".CampusFilter">
           export default {

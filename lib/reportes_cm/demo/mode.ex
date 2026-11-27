@@ -6,8 +6,11 @@ defmodule ReportesCm.Demo.Mode do
 
     * each visitor gets their own ephemeral pastor-level user (`visitor!/0`), so conversation
       history is never shared and no admin policy ever applies to them;
-    * configuration/admin LiveViews redirect, and the workspace LiveViews (overview, campuses)
-      only accept the events in `allowed_events/0` (`ReportesCmWeb.LiveUserAuth`);
+    * the workspace LiveViews (overview, campuses) only accept the events in `allowed_events/0`;
+      the configuration screens (names, organization, AI and limits, users) render *sanitized
+      sample data* (`sample_org/0`, `sample_users/1`, never the stored credentials or other
+      visitors) and accept no events at all (`ReportesCmWeb.LiveUserAuth`, `:live_demo_readonly`);
+      onboarding and the WhatsApp-only screens (leaders, review) stay unreachable;
     * outbound calls to Church Metrics and WhatsApp are refused (`request/1`), the WhatsApp
       webhook is a 404 and no sync jobs are scheduled;
     * assistant limits are lower (`Assistant.Budget`).
@@ -25,6 +28,52 @@ defmodule ReportesCm.Demo.Mode do
   def enabled?, do: Application.get_env(:reportes_cm, :demo_mode, false) == true
 
   def allowed_events, do: @allowed_events
+
+  @doc "Synthetic organization/WhatsApp configuration shown read-only in demo mode."
+  def sample_org do
+    %{
+      "name" => "Demo Church",
+      "language" => "en",
+      "currency" => "USD",
+      "timezone" => "America/New_York",
+      "cm_email" => "demo@example.invalid",
+      "waha_url" => "https://waha.example.invalid",
+      "waha_session" => "demo",
+      "report_chat_id" => "000000000000@g.us",
+      "summary_day" => 1,
+      "correction_window_days" => 14,
+      "outlier_factor" => 5,
+      "outlier_min_weeks" => 8,
+      "publish_notes" => false
+    }
+  end
+
+  @doc "Fixed fictitious accounts for the Users screen (never the real `users` table)."
+  def sample_users(campus_ids) do
+    [
+      %{
+        id: "demo-admin",
+        email: "admin@demo.invalid",
+        role: :admin,
+        active: true,
+        campus_ids: []
+      },
+      %{
+        id: "demo-viewer-1",
+        email: "pastor@demo.invalid",
+        role: :viewer,
+        active: true,
+        campus_ids: Enum.take(campus_ids, 5)
+      },
+      %{
+        id: "demo-viewer-2",
+        email: "former@demo.invalid",
+        role: :viewer,
+        active: false,
+        campus_ids: Enum.take(campus_ids, 2)
+      }
+    ]
+  end
 
   @doc "Every outbound HTTP call to a real account goes through here."
   def request(req_opts) do

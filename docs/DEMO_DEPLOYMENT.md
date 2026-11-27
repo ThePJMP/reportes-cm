@@ -27,7 +27,7 @@ The Campuses map uses CARTO Positron (Dark Matter in dark mode), which requires 
 ## Demo behavior (enforced in the backend)
 
 - `GET /demo` creates an ephemeral viewer per browser session, so conversations are never shared.
-- Config, users, review, leaders and onboarding pages redirect to `/admin`. Write events are rejected.
+- Configuration (names, organization, AI and limits) and Users are visible read-only: sanitized sample data (never stored credentials, the real organization or other visitors), a read-only notice, disabled controls, and every event refused in the backend. Review, leaders and onboarding redirect to `/admin`.
 - Outbound calls to Church Metrics and WhatsApp are refused, the WhatsApp webhook is a 404, and no cron jobs run.
 - Assistant limits: 8 questions per visitor per day, 300,000 tokens per month across all visitors
   (`ReportesCm.Assistant.Budget`; env config can override).

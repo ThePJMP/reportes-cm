@@ -39,16 +39,115 @@ defmodule ReportesCm.Demo.ModeTest do
       assert {:ok, _view, _html} = live(recycle(conn), "/admin")
     end
 
-    test "configuration, users and credentials are unreachable", %{conn: conn} do
+    test "onboarding and the WhatsApp-only screens stay unreachable", %{conn: conn} do
       conn = get(conn, "/demo")
 
-      for path <- ~w(/admin/settings /admin/organization /admin/users /admin/config
-                     /admin/leaders /admin/review /admin/onboarding) do
-        assert {:error, {:redirect, %{to: "/admin"}}} = live(recycle(conn), path), path
+      for path <- ~w(/admin/leaders /admin/review /admin/onboarding) do
+        assert {:error, {kind, %{to: "/admin"}}} = live(recycle(conn), path)
+        assert kind in [:redirect, :live_redirect], path
       end
     end
 
-    test "the overview shows the demo badge, the assistant entry and no admin menu", %{conn: conn} do
+    test "configuration screens need a visitor session", %{conn: conn} do
+      for path <- ~w(/admin/settings /admin/organization /admin/users /admin/config) do
+        assert {:error, {:redirect, %{to: "/demo"}}} = live(conn, path), path
+      end
+    end
+
+    test "configuration screens are read-only: notice, disabled controls, sample data", %{
+      conn: conn
+    } do
+      org = hd(Ash.read!(ReportesCm.Setup.Organization, authorize?: false))
+
+      Ash.update!(
+        org,
+        %{
+          cm_api_key: "SECRET-CM-KEY",
+          waha_api_key: "SECRET-WAHA-KEY",
+          waha_url: "https://real.example.org",
+          name: "Real Church"
+        },
+        authorize?: false
+      )
+
+      ReportesCm.Setup.Settings.save(%{"anthropic_api_key" => "sk-real-9999"}, nil)
+      conn = get(conn, "/demo")
+
+      for path <- ~w(/admin/settings /admin/organization /admin/users /admin/config) do
+        {:ok, view, html} = live(recycle(conn), path)
+        assert has_element?(view, "#read-only-notice"), path
+        assert has_element?(view, "fieldset[disabled]"), path
+        refute html =~ "SECRET", path
+        refute html =~ "9999", path
+        refute html =~ "real.example.org", path
+        refute html =~ "Real Church", path
+      end
+
+      {:ok, view, _} = live(recycle(conn), "/admin/organization")
+      assert has_element?(view, "fieldset[disabled] #sync-org")
+      assert has_element?(view, "#webhook-url", "example.invalid")
+    end
+
+    test "the users screen lists only sample accounts, not other visitors", %{conn: conn} do
+      other = Mode.visitor!()
+      conn = get(conn, "/demo")
+      {:ok, view, html} = live(recycle(conn), "/admin/users")
+
+      assert has_element?(view, "#users-table li", "admin@demo.invalid")
+      refute html =~ to_string(other.email)
+      refute html =~ "visitor-"
+    end
+
+    test "the full navigation is shown, without WhatsApp-only entries", %{conn: conn} do
+      conn = get(conn, "/demo")
+      {:ok, view, _} = live(recycle(conn), "/admin")
+
+      for id <- ~w(nav-dashboard nav-assistant nav-campuses nav-config nav-users tab-more),
+          do: assert(has_element?(view, "##{id}"), id)
+
+      refute has_element?(view, "#nav-leaders")
+      refute has_element?(view, "#nav-review")
+    end
+
+    test "every write event on the configuration screens is refused in the backend", %{
+      conn: conn,
+      campus: c
+    } do
+      conn = get(conn, "/demo")
+      before_users = length(Ash.read!(ReportesCm.Accounts.User, authorize?: false))
+
+      before_limits =
+        {Budget.config(:user_daily_questions), Budget.config(:global_monthly_tokens)}
+
+      events = [
+        {"/admin/users", "create",
+         %{"user" => %{"email" => "x@y.z", "password" => "password123"}}},
+        {"/admin/users", "set_role", %{"user_id" => "demo-viewer-1", "role" => "admin"}},
+        {"/admin/users", "toggle_active", %{"user_id" => "demo-admin"}},
+        {"/admin/settings", "save", %{"settings" => %{"user_daily_questions" => "999"}}},
+        {"/admin/organization", "save", %{"org" => %{"name" => "Hacked"}}},
+        {"/admin/organization", "sync", %{}},
+        {"/admin/organization", "discover", %{}},
+        {"/admin/config", "add_name",
+         %{"kind" => "campus", "entity" => c.id, "name" => "Hacked alias"}},
+        {"/admin/config", "remove_name", %{"kind" => "campus", "id" => c.id, "name" => "x"}}
+      ]
+
+      for {path, event, params} <- events do
+        {:ok, view, _} = live(recycle(conn), path)
+        assert render_hook(view, event, params) =~ "Not available in the demo environment", event
+      end
+
+      assert length(Ash.read!(ReportesCm.Accounts.User, authorize?: false)) == before_users
+
+      assert before_limits ==
+               {Budget.config(:user_daily_questions), Budget.config(:global_monthly_tokens)}
+
+      assert Ash.get!(ReportesCm.Setup.Campus, c.id, authorize?: false).aliases == c.aliases
+      assert hd(Ash.read!(ReportesCm.Setup.Organization, authorize?: false)).name != "Hacked"
+    end
+
+    test "the overview shows the demo badge and the assistant entry", %{conn: conn} do
       conn = get(conn, "/demo")
       {:ok, view, _} = live(recycle(conn), "/admin")
 
@@ -56,8 +155,6 @@ defmodule ReportesCm.Demo.ModeTest do
       assert has_element?(view, "#ask-assistant")
       assert has_element?(view, "#suggested-0")
       assert has_element?(view, "#nav-assistant")
-      refute has_element?(view, "#nav-users")
-      refute has_element?(view, "#nav-config")
     end
 
     test "a campus page renders for a visitor and an unknown one goes back to the list", %{
@@ -69,13 +166,12 @@ defmodule ReportesCm.Demo.ModeTest do
       assert has_element?(view, "#campus-stats")
       assert has_element?(view, "#campus-history")
       assert has_element?(view, "#ask-about-campus")
-      refute has_element?(view, "#nav-users")
 
       assert {:error, {:live_redirect, %{to: "/admin/campuses"}}} =
                live(recycle(conn), "/admin/campuses/Nope")
     end
 
-    test "the campuses list is read-only exploration: no admin area, no More menu", %{
+    test "the campuses list is read-only exploration: no campus administration", %{
       conn: conn,
       campus: c
     } do
@@ -89,7 +185,6 @@ defmodule ReportesCm.Demo.ModeTest do
       assert has_element?(view, "#campus-filter")
       refute has_element?(view, "#campus-admin")
       refute has_element?(view, "#sync-campuses")
-      refute has_element?(view, "#tab-more")
       assert has_element?(view, "#tab-campuses[aria-current=page]")
       refute has_element?(view, "#tab-assistant[aria-current]")
     end
@@ -187,14 +282,12 @@ defmodule ReportesCm.Demo.ModeTest do
       assert {:error, :global_monthly} = Budget.check(b)
     end
 
-    test "a visitor reaches the assistant and the menu has no admin entries", %{conn: conn} do
+    test "a visitor reaches the assistant and cannot sign out", %{conn: conn} do
       conn = get(conn, "/demo")
       {:ok, view, _} = live(recycle(conn), "/assistant")
 
       assert has_element?(view, "#nav-assistant")
       assert has_element?(view, "#demo-badge")
-      refute has_element?(view, "#nav-users")
-      refute has_element?(view, "#nav-config")
       refute has_element?(view, "#nav-sign-out")
     end
   end

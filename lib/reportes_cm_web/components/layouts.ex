@@ -11,6 +11,24 @@ defmodule ReportesCmWeb.Layouts do
   # and other static content.
   embed_templates "layouts/*"
 
+  attr :text, :string, required: true
+
+  @doc "Read-only demo notice; the controls below it are disabled."
+  def read_only_notice(assigns) do
+    ~H"""
+    <p
+      id="read-only-notice"
+      class="flex items-start gap-2 rounded-lg border border-[#ecd9a8] bg-[#faf0d9] p-3 text-sm text-[#6b4608]"
+    >
+      <.icon name="hero-lock-closed" class="mt-0.5 size-4 shrink-0" />
+      <span>
+        <b class="font-semibold">{gettext("Read-only demo")}.</b>
+        {@text}
+      </span>
+    </p>
+    """
+  end
+
   @doc """
   Renders your app layout.
 
@@ -41,7 +59,7 @@ defmodule ReportesCmWeb.Layouts do
 
   slot :inner_block, required: true
 
-  # Core product experience first; administration is a separate group (never shown in demo mode).
+  # Core product experience first; administration is a separate group (read-only in demo mode).
   @core_nav [
     dashboard: {gettext_noop("Overview"), "/admin", "hero-squares-2x2", nil},
     assistant: {gettext_noop("AI Assistant"), "/assistant", "hero-chat-bubble-left-right", nil},
@@ -70,11 +88,13 @@ defmodule ReportesCmWeb.Layouts do
       assign(assigns, :config_tabs, @config_tabs)
       |> assign(:in_config?, Keyword.has_key?(@config_tabs, assigns.active))
 
-    whatsapp? = assigns.counts[:whatsapp] == true
     demo? = ReportesCm.Demo.Mode.enabled?()
 
+    # Demo: the WhatsApp-only entries (real leaders' phones) never show; WAHA settings are read-only.
+    whatsapp? = assigns.counts[:whatsapp] == true and not demo?
+
     admin_nav =
-      if assigns.admin and not demo?,
+      if assigns.admin or demo?,
         do: Enum.reject(@admin_nav, fn {key, _} -> key in @whatsapp_only and not whatsapp? end),
         else: []
 
@@ -165,7 +185,7 @@ defmodule ReportesCmWeb.Layouts do
           <.icon name="hero-arrow-right-start-on-rectangle" class="size-5" />
         </.link>
       </header>
-      <%!-- "More" (administrators only, never in demo): the administrative destinations --%>
+      <%!-- "More" (administrators and demo visitors): the administrative destinations --%>
       <div
         :if={@menu and @admin_nav != []}
         id="more-sheet"
