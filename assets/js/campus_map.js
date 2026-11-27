@@ -9,10 +9,11 @@ export const CampusMap = {
     this.map = L.map(this.el, {scrollWheelZoom: false})
     this.layer = L.layerGroup().addTo(this.map)
 
-    this.tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "&copy; OpenStreetMap"
-    }).addTo(this.map)
+    // CARTO basemaps (Positron / Dark Matter) follow the app theme, same in both map modes.
+    this.tiles = null
+    this.setBasemap()
+    this.observer = new MutationObserver(() => this.setBasemap())
+    this.observer.observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]})
 
     // Legend is server-rendered outside this element; start collapsed on small screens.
     if (window.matchMedia("(max-width: 639px)").matches)
@@ -22,13 +23,25 @@ export const CampusMap = {
     this.handleEvent("markers", ({markers, mode}) => this.draw(markers, mode, false))
   },
 
+  destroyed() {
+    this.observer?.disconnect()
+  },
+
+  setBasemap() {
+    const dark = document.documentElement.getAttribute("data-theme") === "dark"
+    if (this.tiles && this.dark === dark) return
+    this.dark = dark
+    this.tiles?.remove()
+    this.tiles = L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? "dark_all" : "light_all"}/{z}/{x}/{y}{r}.png`, {
+      maxZoom: 19,
+      subdomains: "abcd",
+      attribution: "&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors &copy; <a href='https://carto.com/attributions'>CARTO</a>"
+    }).addTo(this.map)
+  },
+
   draw(markers, mode, fit) {
     this.layer.clearLayers()
     const heat = mode === "heatmap"
-
-    // Muted basemap in heatmap mode (CSS filter on OSM tiles) so the heat reads clearly.
-    this.tiles.getContainer().style.filter = heat ? "grayscale(1) contrast(0.85) brightness(1.08)" : ""
-    this.tiles.setOpacity(heat ? 0.7 : 1)
 
     if (heat) {
       // Only recorded values (including explicit 0): campuses without a record are left out.
