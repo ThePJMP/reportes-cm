@@ -82,7 +82,10 @@ defmodule ReportesCm.Demo.ModeTest do
       conn = get(conn, "/demo")
       {:ok, view, _} = live(recycle(conn), "/admin/campuses")
 
-      assert has_element?(view, "#campus-explore-#{c.id}")
+      assert has_element?(view, "#campus-row-#{c.id}")
+      assert has_element?(view, "#status-filter")
+      refute has_element?(view, "#campus-menu-#{c.id}")
+      refute has_element?(view, "#new-campus")
       assert has_element?(view, "#campus-filter")
       refute has_element?(view, "#campus-admin")
       refute has_element?(view, "#sync-campuses")
@@ -117,6 +120,54 @@ defmodule ReportesCm.Demo.ModeTest do
 
       assert [_] = Assistant.recent_messages!(a.id, 10, authorize?: false)
       assert [] = Assistant.recent_messages!(b.id, 10, authorize?: false)
+    end
+
+    test "two independent visitors get separate identities, conversations and quotas" do
+      Application.put_env(:reportes_cm, :assistant_ask, fn _actor, messages, _opts ->
+        {:ok,
+         %{
+           answer: "echo: " <> List.last(messages).content,
+           tool_calls: [],
+           usage: %{input: 1, output: 1}
+         }}
+      end)
+
+      on_exit(fn -> Application.delete_env(:reportes_cm, :assistant_ask) end)
+
+      # Two browser contexts = two separate cookie jars.
+      a = get(build_conn(), "/demo")
+      b = get(build_conn(), "/demo")
+      assert [_, _] = Ash.read!(ReportesCm.Accounts.User, authorize?: false)
+
+      {:ok, va, _} = live(recycle(a), "/assistant")
+      {:ok, vb, _} = live(recycle(b), "/assistant")
+
+      va |> form("#assistant-form", %{"question" => "question from A"}) |> render_submit()
+      render_async(va)
+      assert render(va) =~ "echo: question from A"
+      refute render(vb) =~ "question from A"
+
+      # A reload keeps A's own session and conversation; B still sees nothing of A.
+      {:ok, va2, _} = live(recycle(a), "/assistant")
+      assert render(va2) =~ "echo: question from A"
+      {:ok, vb2, _} = live(recycle(b), "/assistant")
+      refute render(vb2) =~ "question from A"
+
+      # B asks too; A starting over deletes only A's conversation.
+      vb2 |> form("#assistant-form", %{"question" => "question from B"}) |> render_submit()
+      render_async(vb2)
+      va2 |> element("#assistant-new") |> render_click()
+      refute render(va2) =~ "question from A"
+      {:ok, vb3, _} = live(recycle(b), "/assistant")
+      assert render(vb3) =~ "echo: question from B"
+
+      # Quota is per visitor: exhausting A's day leaves B able to ask.
+      [ua, ub] = Ash.read!(ReportesCm.Accounts.User, authorize?: false)
+
+      for u <- [ua, ub], do: assert(:ok = Budget.check(u))
+      for _ <- 1..8, do: Budget.record(ua, 10, 10)
+      assert {:error, :user_daily} = Budget.check(ua)
+      assert :ok = Budget.check(ub)
     end
 
     test "assistant limits are the demo ones" do

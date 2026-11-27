@@ -446,7 +446,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
 
   defp title(:leaders), do: gettext("Leaders")
   defp title(:review), do: gettext("Review")
-  defp title(:config), do: gettext("Names")
+  defp title(:config), do: gettext("Names & aliases")
 
   defp subtitle(:leaders), do: gettext("Who can report via WhatsApp and for which campus.")
   defp subtitle(:review), do: gettext("What the bot couldn't resolve on its own.")
@@ -770,7 +770,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           >
             {gettext("Campuses")}
             <span class="badge badge-sm badge-ghost">{length(@campuses)}</span>
-            <span :if={@campus_synonyms != []} class="badge badge-sm badge-info">
+            <span :if={@campus_synonyms != []} class="badge badge-sm badge-primary badge-soft">
               {length(@campus_synonyms)}
             </span>
           </.link>
@@ -782,14 +782,16 @@ defmodule ReportesCmWeb.Admin.MappingLive do
           >
             {gettext("Categories")}
             <span class="badge badge-sm badge-ghost">{length(Category.leaves(@categories))}</span>
-            <span :if={@synonyms != []} class="badge badge-sm badge-info">{length(@synonyms)}</span>
+            <span :if={@synonyms != []} class="badge badge-sm badge-primary badge-soft">{length(
+              @synonyms
+            )}</span>
           </.link>
         </div>
 
         <section
           :if={@live_action == :config and @tab == "categories" and @synonyms != []}
           id="synonym-suggestions"
-          class="space-y-3 rounded-xl border border-info/40 bg-info/5 p-4"
+          class="space-y-3 rounded-xl border border-primary/25 bg-primary/5 p-4"
         >
           <h2 class="text-lg font-semibold">{gettext("Suggested names")}</h2>
           <p class="text-sm text-base-content/70">
@@ -837,7 +839,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
               @campuses != []
           }
           id="campus-suggestions"
-          class="space-y-3 rounded-xl border border-info/40 bg-info/5 p-4"
+          class="space-y-3 rounded-xl border border-primary/25 bg-primary/5 p-4"
         >
           <h2 class="text-lg font-semibold">{gettext("Suggested campus names")}</h2>
           <p class="text-sm text-base-content/70">
@@ -935,7 +937,7 @@ defmodule ReportesCmWeb.Admin.MappingLive do
               id={"campus-#{c.id}"}
               class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-base-300 py-1.5"
             >
-              <span class="w-36 shrink-0 truncate text-sm font-medium" title={c.name}>{c.name}</span>
+              <span class="w-full shrink-0 break-words text-sm font-medium sm:w-44">{c.name}</span>
               <.names_field kind="campus" id={c.id} names={c.aliases} />
             </li>
           </ul>

@@ -97,6 +97,8 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
       ticks: ticks,
       base_y: c.h - c.bottom,
       left: c.left,
+      step: step,
+      top: c.top,
       right: c.w - c.right,
       incomplete: Enum.count(points, & &1.partial?),
       shown?: Enum.count(points, &(not &1.partial?)) >= 2
@@ -115,14 +117,23 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
   # Entry points into the assistant; plain questions, no computed claims.
   defp suggested_questions do
     [
-      gettext("Which campuses need pastoral follow-up this week?"),
-      gettext("What progress should we celebrate this week?"),
-      gettext("How has network attendance changed over the last 12 weeks?"),
-      gettext("Which campuses have no attendance record this week?")
+      {gettext("Needs follow-up"), gettext("Which campuses need pastoral follow-up this week?")},
+      {gettext("Celebrate progress"), gettext("What progress should we celebrate this week?")},
+      {gettext("12-week trend"),
+       gettext("How has network attendance changed over the last 12 weeks?")},
+      {gettext("Missing records"), gettext("Which campuses have no attendance record this week?")}
     ]
   end
 
-  defp signed(n), do: "#{if n >= 0, do: "+"}#{Float.round(n * 1.0, 1)}"
+  # Whole numbers without decimals; zero is neutral (no sign).
+  defp signed(n) when n == 0, do: "0"
+  defp signed(n), do: "#{if n > 0, do: "+"}#{fmt(n)}"
+
+  defp fmt(n) when is_float(n), do: if(n == Float.round(n), do: trunc(n), else: Float.round(n, 1))
+  defp fmt(n), do: n
+
+  defp coverage_pct(%{reported: r, missing: m}) when r + m > 0, do: round(r / (r + m) * 100)
+  defp coverage_pct(_), do: 0
 
   defp names(list) when length(list) <= 6, do: Enum.join(list, ", ")
 
@@ -214,64 +225,6 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
         </button>
       </section>
 
-      <section id="network" aria-label={gettext("Key indicators")}>
-        <p :if={@net.sin_datos} id="network-empty" class="text-sm text-base-content/70">
-          {gettext("No data for this week yet. It syncs from Church Metrics every day.")}
-        </p>
-        <dl
-          :if={!@net.sin_datos}
-          class="grid gap-3 sm:grid-cols-3"
-        >
-          <div class="space-y-1 rounded-xl border border-base-300 bg-base-100 px-4 py-3">
-            <dt class="text-sm text-base-content/70">
-              {gettext("Recorded attendance")}
-            </dt>
-            <dd id="network-total" class="font-serif text-3xl font-medium tabular-nums">
-              {@net.totals[:asistencia] || "—"}
-              <span class="text-base font-normal text-base-content/70">{gettext("people")}</span>
-            </dd>
-          </div>
-          <div class="space-y-1 rounded-xl border border-base-300 bg-base-100 px-4 py-3">
-            <dt class="text-sm text-base-content/70">
-              {gettext("Change vs previous week")}
-            </dt>
-            <dd id="network-delta-block">
-              <span
-                :if={@ov.headline.delta_pct}
-                id="network-delta"
-                class={[
-                  "font-serif text-3xl font-medium tabular-nums",
-                  if(@ov.headline.delta >= 0, do: "text-success", else: "text-warning")
-                ]}
-              >
-                {gettext("%{pct}% vs the previous week", pct: signed(@ov.headline.delta_pct))}
-              </span>
-              <span :if={!@ov.headline.delta_pct} class="text-sm text-base-content/70">
-                {gettext("Not enough comparable records")}
-              </span>
-              <span :if={@ov.headline.delta_pct} class="mt-1 block text-xs text-base-content/70">
-                {gettext("campuses that reported both weeks: %{n}", n: @ov.headline.compared)}
-              </span>
-            </dd>
-          </div>
-          <div class="space-y-1 rounded-xl border border-base-300 bg-base-100 px-4 py-3">
-            <dt class="text-sm text-base-content/70">
-              {gettext("Reporting coverage")}
-            </dt>
-            <dd id="network-captured" class="font-serif text-3xl font-medium tabular-nums">
-              {@ov.headline.reported}<span class="text-base font-normal text-base-content/70"> / {@ov.headline.reported +
-                @ov.headline.missing}</span>
-              <span class="block text-xs font-normal text-base-content/70">
-                {gettext("Campuses with numbers: %{n} of %{total}",
-                  n: @ov.headline.reported,
-                  total: @ov.headline.reported + @ov.headline.missing
-                )}
-              </span>
-            </dd>
-          </div>
-        </dl>
-      </section>
-
       <section id="ask-assistant" aria-labelledby="ask-title" class="space-y-2.5">
         <h2 id="ask-title" class="sr-only">{gettext("Ask CM AIde")}</h2>
         <form
@@ -296,16 +249,88 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
           </button>
         </form>
         <ul id="suggested-questions" class="flex flex-wrap gap-2">
-          <li :for={{q, i} <- Enum.with_index(@questions)}>
+          <li :for={{{label, q}, i} <- Enum.with_index(@questions)}>
             <.link
               id={"suggested-#{i}"}
+              title={q}
               navigate={~p"/assistant?#{[q: q]}"}
               class="block rounded-full border border-base-300 bg-base-100 px-3 py-0.5 text-[13px] text-base-content/70 transition hover:border-primary hover:text-primary"
             >
-              {q}
+              {label}
             </.link>
           </li>
         </ul>
+      </section>
+
+      <section id="network" aria-label={gettext("Key indicators")}>
+        <p :if={@net.sin_datos} id="network-empty" class="text-sm text-base-content/70">
+          {gettext("No data for this week yet. It syncs from Church Metrics every day.")}
+        </p>
+        <dl :if={!@net.sin_datos} class="grid grid-cols-3 gap-2 sm:gap-3">
+          <div class="min-w-0 space-y-1 rounded-xl border border-base-300 bg-base-100 px-3 py-3 sm:px-4">
+            <dt class="text-xs text-base-content/70 sm:text-sm">{gettext("Attendance")}</dt>
+            <dd id="network-total" class="font-serif text-2xl font-medium tabular-nums sm:text-3xl">
+              {fmt(@net.totals[:asistencia]) || "—"}
+            </dd>
+            <dd class="text-[11px] leading-tight text-base-content/70">
+              {gettext("Recorded counts, not unique people")}
+            </dd>
+          </div>
+          <div class="min-w-0 space-y-1 rounded-xl border border-base-300 bg-base-100 px-3 py-3 sm:px-4">
+            <dt class="text-xs text-base-content/70 sm:text-sm">{gettext("Weekly change")}</dt>
+            <dd id="network-delta-block">
+              <span
+                :if={@ov.headline.delta_pct}
+                id="network-delta"
+                class={[
+                  "font-serif text-2xl font-medium tabular-nums sm:text-3xl",
+                  cond do
+                    @ov.headline.delta_pct == 0 -> "text-base-content"
+                    @ov.headline.delta_pct > 0 -> "text-success"
+                    true -> "text-warning"
+                  end
+                ]}
+              >
+                {signed(@ov.headline.delta_pct)}%
+              </span>
+              <span :if={!@ov.headline.delta_pct} class="text-sm text-base-content/70">—</span>
+              <span class="mt-1 block text-[11px] leading-tight text-base-content/70">
+                <%= if @ov.headline.delta_pct do %>
+                  {gettext("Like-for-like: %{n} campuses reporting both weeks",
+                    n: @ov.headline.compared
+                  )}
+                <% else %>
+                  {gettext("Not enough comparable records")}
+                <% end %>
+              </span>
+            </dd>
+          </div>
+          <div class="min-w-0 space-y-1 rounded-xl border border-base-300 bg-base-100 px-3 py-3 sm:px-4">
+            <dt class="text-xs text-base-content/70 sm:text-sm">{gettext("Coverage")}</dt>
+            <dd id="network-captured" class="font-serif text-2xl font-medium tabular-nums sm:text-3xl">
+              {@ov.headline.reported}<span class="text-base font-normal text-base-content/70"> / {@ov.headline.reported +
+                @ov.headline.missing}</span>
+            </dd>
+            <dd
+              id="coverage-bar"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow={coverage_pct(@ov.headline)}
+              aria-label={gettext("Campuses with numbers")}
+              class="h-1.5 overflow-hidden rounded-full bg-base-300"
+            >
+              <div
+                class="h-full rounded-full bg-primary"
+                style={"width: #{coverage_pct(@ov.headline)}%"}
+              >
+              </div>
+            </dd>
+            <dd class="text-[11px] leading-tight text-base-content/70">
+              {gettext("Campuses with numbers")}
+            </dd>
+          </div>
+        </dl>
       </section>
 
       <div class="grid gap-4 lg:grid-cols-[1.25fr_1fr] lg:items-start">
@@ -324,6 +349,17 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
               role="img"
               aria-label={gettext("Network attendance over the last 12 weeks")}
             >
+              <defs>
+                <pattern
+                  id="gap-hatch"
+                  width="6"
+                  height="6"
+                  patternUnits="userSpaceOnUse"
+                  patternTransform="rotate(45)"
+                >
+                  <line x1="0" y1="0" x2="0" y2="6" class="stroke-base-content/30" stroke-width="2" />
+                </pattern>
+              </defs>
               <g :for={t <- @trend.ticks}>
                 <line
                   x1={@trend.left}
@@ -337,7 +373,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
                   x={@trend.left - 8}
                   y={t.y + 4}
                   text-anchor="end"
-                  class="fill-base-content/60 text-[11px]"
+                  class="fill-base-content/70 text-[11px]"
                 >
                   {t.label}
                 </text>
@@ -360,7 +396,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
                   class="fill-current"
                 >
                   <title>
-                    {gettext("Week of %{date}: %{total} people, %{n} of %{all} campuses",
+                    {gettext("Week of %{date}: total %{total}, %{n} of %{all} campuses",
                       date: p.monday,
                       total: p.comparable_total,
                       n: p.covered,
@@ -369,14 +405,12 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
                   </title>
                 </circle>
                 <g :if={p.partial?}>
-                  <line
-                    x1={p.x}
-                    x2={p.x}
-                    y1={@trend.base_y - 6}
-                    y2={@trend.base_y}
-                    class="stroke-warning"
-                    stroke-width="2"
-                    stroke-dasharray="2 2"
+                  <rect
+                    x={p.x - @trend.step / 2}
+                    y={@trend.top}
+                    width={@trend.step}
+                    height={@trend.base_y - @trend.top}
+                    fill="url(#gap-hatch)"
                   />
                   <title>
                     {gettext("Week of %{date}: incomplete, not plotted", date: p.monday)}
@@ -387,7 +421,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
                   x={p.x}
                   y={@trend.base_y + 18}
                   text-anchor="middle"
-                  class="fill-base-content/60 text-[11px]"
+                  class="fill-base-content/70 text-[11px]"
                 >
                   {short_date(p.monday)}
                 </text>
@@ -413,7 +447,9 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
                 )}
               </li>
               <li :if={@trend.incomplete > 0} class="flex items-center gap-1.5">
-                <span class="inline-block h-3 w-0 border-l-2 border-dashed border-warning"></span>
+                <svg viewBox="0 0 12 12" class="size-3" aria-hidden="true">
+                  <rect width="12" height="12" fill="url(#gap-hatch)" class="stroke-base-content/30" />
+                </svg>
                 {gettext("Week with missing records (%{n}): not plotted, never shown as zero.",
                   n: @trend.incomplete
                 )}
@@ -443,23 +479,26 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
               {gettext("No campus is below its own recent average this week.")}
             </p>
             <ul class="divide-y divide-base-300">
-              <li :for={c <- @ov.accompany} class="flex items-start gap-3 px-5 py-3 text-sm">
-                <.icon name="hero-heart" class="mt-0.5 size-5 shrink-0 text-warning" />
+              <li :for={c <- @ov.accompany} class="flex items-center gap-3 px-5 py-3 text-sm">
+                <span class="h-9 w-1 shrink-0 rounded-full bg-warning" aria-hidden="true"></span>
                 <div class="min-w-0 flex-1">
                   <.link
                     navigate={~p"/admin/campuses/#{c.name}"}
                     class="block truncate font-medium hover:text-primary"
                   >{c.name}</.link>
                   <p class="text-xs text-base-content/70 tabular-nums">
-                    {gettext("%{n} people recorded", n: c[:current])}
-                    <span :if={c[:avg_diff_pct]}>
-                      · {gettext("%{pct}% vs their average", pct: signed(c.avg_diff_pct))}
-                    </span>
+                    {gettext("%{n} recorded", n: fmt(c[:current]))}
                     <span :if={c[:change]}>
                       · {gettext("%{n} vs the previous record", n: signed(c.change.diff))}
                     </span>
                   </p>
                 </div>
+                <span
+                  :if={c[:avg_diff_pct]}
+                  class="shrink-0 rounded-full bg-warning/15 px-2 py-0.5 text-xs font-semibold tabular-nums text-base-content"
+                >
+                  {gettext("%{pct}% vs avg", pct: signed(c.avg_diff_pct))}
+                </span>
               </li>
             </ul>
             <p
@@ -489,7 +528,7 @@ defmodule ReportesCmWeb.Admin.DashboardLive do
                     class="flex-1 truncate hover:text-primary"
                   >{c.name}</.link>
                   <span class="text-base-content/70 tabular-nums">
-                    {gettext("+%{n} people", n: c.change.diff)}
+                    {gettext("+%{n}", n: fmt(c.change.diff))}
                   </span>
                 </li>
               </ul>

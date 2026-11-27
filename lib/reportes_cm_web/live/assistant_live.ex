@@ -432,8 +432,15 @@ defmodule ReportesCmWeb.AssistantLive do
         phx-update="stream"
         class="space-y-3"
       >
-        <div id="messages-empty" class="hidden text-sm text-base-content/70 only:block">
-          {gettext("No messages yet. Try: \"How are my campuses doing?\"")}
+        <div id="messages-empty" class="hidden space-y-1.5 pb-2 pt-4 only:block">
+          <h2 class="font-serif text-2xl font-medium tracking-tight sm:text-3xl">
+            {gettext("What would you like to understand about your ministry?")}
+          </h2>
+          <p class="max-w-xl text-sm text-base-content/70">
+            {gettext(
+              "Explore your attendance, discover meaningful changes, and find opportunities for pastoral follow-up."
+            )}
+          </p>
         </div>
         <div
           :for={{id, m} <- @streams.messages}
@@ -533,7 +540,7 @@ defmodule ReportesCmWeb.AssistantLive do
           type="button"
           phx-click="ask"
           phx-value-question={q}
-          class="btn btn-sm btn-outline rounded-full"
+          class="rounded-full border border-base-300 bg-base-100 px-3.5 py-1.5 text-[13px] text-base-content/80 transition hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
         >
           {q}
         </button>
@@ -542,17 +549,23 @@ defmodule ReportesCmWeb.AssistantLive do
       <div
         :if={@history == [] and not @pending?}
         id="suggested-questions"
-        class="flex flex-wrap gap-2"
+        class="grid gap-3 sm:grid-cols-2"
       >
         <button
-          :for={{q, i} <- Enum.with_index(suggestions())}
+          :for={{{icon, title, q}, i} <- Enum.with_index(suggestions())}
           id={"suggested-question-#{i}"}
           type="button"
           phx-click="ask"
           phx-value-question={q}
-          class="btn btn-sm btn-outline rounded-full"
+          class="group flex items-start gap-3 rounded-xl border border-base-300 bg-base-100 p-4 text-left transition hover:border-primary hover:shadow-sm focus-visible:outline-2 focus-visible:outline-primary"
         >
-          {q}
+          <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <.icon name={icon} class="size-5" />
+          </span>
+          <span class="min-w-0">
+            <span class="block text-sm font-semibold">{title}</span>
+            <span class="mt-0.5 block text-[13px] leading-snug text-base-content/70">{q}</span>
+          </span>
         </button>
       </div>
 
@@ -594,7 +607,12 @@ defmodule ReportesCmWeb.AssistantLive do
         <.icon name="hero-plus" class="size-4" /> {gettext("New conversation")}
       </button>
 
-      <.form for={@form} id="assistant-form" phx-submit="ask" class="flex gap-2">
+      <.form
+        for={@form}
+        id="assistant-form"
+        phx-submit="ask"
+        class="sticky bottom-[4.5rem] z-10 flex gap-2 bg-base-200/90 py-2 backdrop-blur lg:bottom-0"
+      >
         <input
           type="text"
           name="question"
@@ -632,10 +650,12 @@ defmodule ReportesCmWeb.AssistantLive do
   # falling back to the organization language (see `Prompt`).
   defp suggestions do
     [
-      gettext("How are my campuses doing?"),
-      gettext("Which campuses could benefit from pastoral follow-up?"),
-      gettext("How has attendance changed over the last 12 weeks?"),
-      gettext("What progress can we celebrate?")
+      {"hero-squares-2x2", gettext("Ministry overview"), gettext("How are my campuses doing?")},
+      {"hero-heart", gettext("Pastoral follow-up"),
+       gettext("Which campuses could benefit from pastoral follow-up?")},
+      {"hero-chart-bar", gettext("Attendance trends"),
+       gettext("How has attendance changed over the last 12 weeks?")},
+      {"hero-sparkles", gettext("Celebrate progress"), gettext("What progress can we celebrate?")}
     ]
   end
 end

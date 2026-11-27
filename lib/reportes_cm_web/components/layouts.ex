@@ -60,7 +60,7 @@ defmodule ReportesCmWeb.Layouts do
 
   # Pages grouped under the single "Configuration" menu entry, shown as tabs.
   @config_tabs [
-    config: {gettext_noop("Names"), "/admin/config"},
+    config: {gettext_noop("Names & aliases"), "/admin/config"},
     organization: {gettext_noop("Organization"), "/admin/organization"},
     settings: {gettext_noop("AI and limits"), "/admin/settings"}
   ]
@@ -317,12 +317,6 @@ defmodule ReportesCmWeb.Layouts do
         "flex items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm transition-colors",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
         cond do
-          @key == :assistant and @current? ->
-            "bg-primary font-semibold text-white"
-
-          @key == :assistant ->
-            "border-[1.5px] border-primary font-semibold text-primary hover:bg-primary/5"
-
           @current? ->
             "bg-primary/10 font-semibold text-primary"
 

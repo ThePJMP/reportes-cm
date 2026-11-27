@@ -40,8 +40,9 @@ defmodule ReportesCmWeb.Admin.CampusesLiveTest do
     assert has_element?(view, "#campus-row-#{campus.id}", "SG 518")
     assert has_element?(view, "#campus-row-#{campus.id}", "Ana")
     assert has_element?(view, "#sync-campuses")
-    assert has_element?(view, "#campus-admin #campus-row-#{campus.id}")
-    assert has_element?(view, "#campus-explore-#{campus.id}")
+    assert has_element?(view, "#campus-admin #new-campus-toggle")
+    assert has_element?(view, "#campus-menu-#{campus.id} #deactivate-#{campus.id}")
+    assert has_element?(view, "#campus-row-#{campus.id} a[href='/admin/campuses/SG%20518']")
     assert has_element?(view, "#tab-more")
   end
 
@@ -188,6 +189,14 @@ defmodule ReportesCmWeb.Admin.CampusesLiveTest do
     view |> element("#unreported") |> render_click()
     assert has_element?(view, "#campus-row-#{silent.id}")
     refute has_element?(view, "#campus-row-#{reported.id}")
+    # The map follows the same filter as the list.
+    assert_push_event(view, "markers", %{markers: [%{name: "SG 94", value: nil}]})
+    assert has_element?(view, "#status-no_record[aria-pressed=true]")
+
+    view |> element("#status-positive") |> render_click()
+    refute has_element?(view, "#campus-row-#{silent.id}")
+    view |> element("#status-all") |> render_click()
+    assert has_element?(view, "#campus-row-#{reported.id}")
 
     view |> form("#map-controls", %{"metric" => "103"}) |> render_change()
     assert_push_event(view, "markers", %{markers: [%{value: 0} | _]})
