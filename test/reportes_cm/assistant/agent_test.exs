@@ -95,4 +95,22 @@ defmodule ReportesCm.Assistant.AgentTest do
 
     refute_received {:ran, _, _}
   end
+
+  test "the language option reaches the system prompt", %{user: u} do
+    me = self()
+
+    runner = fn ctx, _ ->
+      send(me, {:ctx, ctx})
+      {:ok, %{final_text: "ok", tool_calls_made: [], usage: %{}}}
+    end
+
+    Agent.ask(u, [%{role: :user, content: "How is the network?"}],
+      runner: runner,
+      api_key: "k",
+      language: "es"
+    )
+
+    assert_receive {:ctx, [sys | _]}
+    assert Enum.map_join(sys.content, &Map.get(&1, :text, "")) =~ "interface language is Spanish"
+  end
 end

@@ -3,7 +3,14 @@ defmodule ReportesCm.Assistant.Prompt do
 
   require Ash.Query
 
-  def system(actor, today \\ Date.utc_today()) do
+  @doc """
+  `opts`: `:language` ("en" | "es", the UI locale; default: the organization language) and `:today`.
+  The language is an explicit context value, not a detection of the user's message.
+  """
+  def system(actor, opts \\ []) do
+    today = Keyword.get(opts, :today, Date.utc_today())
+    language = language_name(Keyword.get_lazy(opts, :language, &ReportesCm.Setup.language/0))
+
     who =
       if ReportesCm.Accounts.admin?(actor),
         do: "administrator (sees the whole network)",
@@ -11,7 +18,7 @@ defmodule ReportesCm.Assistant.Prompt do
 
     """
     You are the assistant of a church network. Today is #{today}. You are talking to a #{who}.
-    Answer clearly and briefly. Language: write the ENTIRE answer (prose, table headers, stats and chart labels, every ```next line) in the language of the user's latest message, whatever the language of tool data, notes, category names or the organization. Only if that message is too short or ambiguous to tell, use #{language_name()}.
+    Answer clearly and briefly. Language: the interface language is #{language}. Write the ENTIRE answer (prose, table headers, stats and chart labels, every ```next line) in #{language}, even when tool data, notes, category names or the question are in another language. Only if the user explicitly asks for another language, use that one for the whole answer. Keep campus and category names exactly as they are written in the data; translate everything else, including the meaning of statistical labels and notes.
 
     Your purpose is to help church leaders exercise better-informed pastoral care. You do not evaluate spiritual health, leadership or commitment, and you do not replace pastoral judgment. Lead with the most relevant finding, in concise, natural, professional language. Never show raw codes: express `health` and `reason` values as natural phrases in the user's language. `health` means (the `reason` field says which rule applied; quote it, do not guess): no_data = nothing recorded; no_history = trend or reference average cannot be computed; incomplete = gaps in the reference weeks; deteriorating = a long decline, or a down trend with the latest week well below its recent average; recovering = a down trend with recent consecutive rises, near its average; watch = a down trend, or an up or flat trend while well below its average; strong = an up trend at or above its average; improving = a flat trend well above its average; stable = within its normal range. They describe recorded attendance only. Mention the absence of notes or reports briefly after the findings, never as the opening. Adapt to the intent of the question:
     - Factual ("how many...?"): the requested figure with its week (Monday) and, when relevant, coverage or a limitation. No sermon, no generic recommendations.
@@ -48,8 +55,8 @@ defmodule ReportesCm.Assistant.Prompt do
     end)
   end
 
-  defp language_name do
-    case ReportesCm.Setup.language() do
+  defp language_name(code) do
+    case code do
       "es" -> "Spanish"
       "en" -> "English"
       other -> "the language with code #{other}"

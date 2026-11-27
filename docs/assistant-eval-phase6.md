@@ -96,3 +96,26 @@ English fully clean: 1/5 (103); body in English: 3/5 (101, 103, 105); no run pro
 Cost of this run: 5 questions, 85,378 input / 6,398 output tokens approx, $0.215 (from the per-question costs). Cumulative estimate about $2.1 including the interrupted first attempt (estimated), within the $2 plus $0.50 authorization.
 
 Language drift persists and is documented, not further optimized (per instruction). Observations for later: the `next` block is the most affected part; short, data-heavy questions (102, 104) flipped entirely; Spanish synthetic notes and category names remain in the tool results. Not verified: whether Spanish fixture data is the driver (an English fixture run would separate it), or whether the drift is a model tendency on short questions. Options if it matters after the hackathon: pass the detected UI/user language into the system prompt, or add an English fixture variant to the eval. Demo in Spanish, or in English with questions 103 and 101 (and expect Spanish follow-up suggestions).
+
+## Language reliability: explicit language context (checkpoint 0b2b50e)
+
+**Request inspection** (synthetic data, mocked runner, rendered system prompt and the nine tool schemas):
+- Confirmed: the system prompt contained exactly one language rule, no Spanish text and no Spanish examples; the only Spanish in it is the category name "Líderes". Tool descriptions contain no language text. The eval runner and the LiveView path build the same context via `Agent.ask`; single-turn evals had no history. The old rule ("language of the user's latest message, org language as fallback") gave the model a judgement call and no explicit signal.
+- Not confirmed (hypotheses): Spanish tool data (category names, notes) pulling the answer into Spanish; short data-heavy questions being most affected.
+
+**Language selection policy.** The response language is an explicit context value: the UI locale (which equals the organization language, `Setup.language()`; there is no per-user locale). The LiveView captures it before `start_async` (the Gettext locale is per process) and passes `language:` to `Agent.ask/3`, which passes it to `Prompt.system(actor, language:)`. The prompt states the interface language, tells the model to write all prose, tables, stats/chart labels and `next` lines in it even if data or the question are in another language, to keep campus and category names as written, to translate the meaning of statistical labels and notes, and to switch only when the user explicitly asks for another language. The locale does **not** detect the language of an arbitrary message: a user writing Spanish in an English-locale organization gets English unless they ask otherwise. No detection service, no extra model call.
+
+**Controlled live evaluation** (claude-sonnet-5, synthetic, 4 questions per combination, whole responses read manually):
+
+| Combo | Question / locale / data | Fully in expected language | Figures correct |
+|---|---|---|---|
+| A | EN / EN / EN | 4/4 | 4/4 |
+| B | EN / EN / ES | 4/4 (incl. all `next` blocks) | 3/4 (see below) |
+| C | ES / ES / EN | 4/4 | 4/4 |
+| D | ES / ES / ES | 4/4 | 4/4 |
+
+16/16 responses were entirely in the expected language, including every `next` block, so `next` generation was left enabled. The previous prompt had 1/5 fully English (checkpoint 0b2b50e eval, different questions, same fixtures), so the change is associated with the improvement; the matrix has no same-day old-prompt control, so it does not isolate which sentence did it.
+
+Non-language findings: B-104 answered with a fragment about Norte's health and omitted the Church Metrics note it had fetched (final text lost the observation; English, figures right); B-101 first talked about the in-progress week of Nov 23 before giving the correct Nov 16 comparison; C-205 wrote "año-a-año" instead of week-to-week. Sample size is 16 runs; this is not proof of reliability.
+
+**Cost.** 278,624 input / 11,597 output tokens, about $0.67 (A $0.150, B $0.192, C $0.177, D $0.155), within the $1 budget. Tests: 618, 0 failures (3 new: prompt language context, Agent passes `:language`, LiveView passes the locale).

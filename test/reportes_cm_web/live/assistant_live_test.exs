@@ -32,7 +32,7 @@ defmodule ReportesCmWeb.AssistantLiveTest do
   test "a pastor asks and sees the answer; history persists", %{conn: conn} do
     AssistantFixtures.seed!()
 
-    stub_ask(fn _actor, messages ->
+    stub_ask(fn _actor, messages, _opts ->
       assert [%{role: :user, content: "¿Cómo va mi campus?"}] = messages
       {:ok, %{answer: "Norte va bien.", tool_calls: [], usage: %{input: 1, output: 1}}}
     end)
@@ -50,11 +50,29 @@ defmodule ReportesCmWeb.AssistantLiveTest do
     assert has_element?(view2, "#messages", "Norte va bien.")
   end
 
+  test "the UI locale is passed to the agent as the response language", %{conn: conn} do
+    AssistantFixtures.seed!()
+    me = self()
+
+    stub_ask(fn _actor, _messages, opts ->
+      send(me, {:opts, opts})
+      {:ok, %{answer: "ok", tool_calls: [], usage: %{input: 1, output: 1}}}
+    end)
+
+    {:ok, view, _} = live(log_in(conn, "pastor@iglesia.mx"), "/assistant")
+    view |> form("#assistant-form", %{"question" => "How are we?"}) |> render_submit()
+    render_async(view)
+
+    assert_receive {:opts, opts}
+    assert opts[:language] in ["en", "es"]
+    assert opts[:language] == ReportesCm.Setup.language()
+  end
+
   test "an empty conversation offers suggested questions; clicking one asks it", %{conn: conn} do
     AssistantFixtures.seed!()
     test_pid = self()
 
-    stub_ask(fn _actor, messages ->
+    stub_ask(fn _actor, messages, _opts ->
       send(test_pid, {:asked, List.last(messages).content})
       {:ok, %{answer: "ok", tool_calls: [], usage: %{input: 1, output: 1}}}
     end)
@@ -75,7 +93,7 @@ defmodule ReportesCmWeb.AssistantLiveTest do
     %{pastor: pastor} = AssistantFixtures.seed!()
     Budget.record(pastor, 10_000_000, 10_000_000)
 
-    stub_ask(fn actor, messages ->
+    stub_ask(fn actor, messages, _opts ->
       ReportesCm.Assistant.Agent.ask(actor, messages,
         runner: fn _, _ -> flunk("no debe llamar al modelo") end,
         api_key: "k"
@@ -101,7 +119,7 @@ defmodule ReportesCmWeb.AssistantLiveTest do
     answer =
       "Resumen\n\n| Semana | Total |\n|---|---|\n| 16 nov | **704** |\n\n```chart\n9 nov | 847\n16 nov | 704\n```"
 
-    stub_ask(fn _, _ ->
+    stub_ask(fn _, _, _ ->
       {:ok, %{answer: answer, tool_calls: [], usage: %{input: 1, output: 1}}}
     end)
 
@@ -120,7 +138,7 @@ defmodule ReportesCmWeb.AssistantLiveTest do
 
     answer = "Bajó.\n\n```stats\nEsta semana | $717 | MXN\nCambio | -15.8% | -$135\n```"
 
-    stub_ask(fn _, _ ->
+    stub_ask(fn _, _, _ ->
       {:ok, %{answer: answer, tool_calls: [], usage: %{input: 1, output: 1}}}
     end)
 
@@ -138,7 +156,7 @@ defmodule ReportesCmWeb.AssistantLiveTest do
     rows = for n <- 1..7, do: "| Campus #{n} | #{n * 2} | -#{n}.0% |"
     answer = Enum.join(["| Campus | Asistencia | % caída |", "|---|---|---|" | rows], "\n")
 
-    stub_ask(fn _, _ ->
+    stub_ask(fn _, _, _ ->
       {:ok, %{answer: answer, tool_calls: [], usage: %{input: 1, output: 1}}}
     end)
 
@@ -157,7 +175,7 @@ defmodule ReportesCmWeb.AssistantLiveTest do
     AssistantFixtures.seed!()
     answer = "Bajó.\n\n```next\n- ¿Y por campus?\nCompara con el mes pasado\n```"
 
-    stub_ask(fn _, _ ->
+    stub_ask(fn _, _, _ ->
       {:ok, %{answer: answer, tool_calls: [], usage: %{input: 1, output: 1}}}
     end)
 
@@ -178,7 +196,7 @@ defmodule ReportesCmWeb.AssistantLiveTest do
     AssistantFixtures.seed!()
     answer = "| A | B |\n|---|---|\n| uno | 2 | extra |"
 
-    stub_ask(fn _, _ ->
+    stub_ask(fn _, _, _ ->
       {:ok, %{answer: answer, tool_calls: [], usage: %{input: 1, output: 1}}}
     end)
 
@@ -191,7 +209,7 @@ defmodule ReportesCmWeb.AssistantLiveTest do
 
   test "stop cancels the question, restores the text and still counts it", %{conn: conn} do
     AssistantFixtures.seed!()
-    stub_ask(fn _, _ -> Process.sleep(:infinity) end)
+    stub_ask(fn _, _, _ -> Process.sleep(:infinity) end)
 
     {:ok, view, _} = live(log_in(conn, "pastor@iglesia.mx"), "/assistant")
     view |> form("#assistant-form", %{"question" => "tarda mucho"}) |> render_submit()
@@ -212,7 +230,7 @@ defmodule ReportesCmWeb.AssistantLiveTest do
   test "new conversation clears the history", %{conn: conn} do
     AssistantFixtures.seed!()
 
-    stub_ask(fn _, _ ->
+    stub_ask(fn _, _, _ ->
       {:ok, %{answer: "hola", tool_calls: [], usage: %{input: 1, output: 1}}}
     end)
 

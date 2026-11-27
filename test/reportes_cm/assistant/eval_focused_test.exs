@@ -242,6 +242,38 @@ defmodule ReportesCm.Assistant.EvalFocusedTest do
         tools_any: [:network_overview],
         contains: ["sur"]
       },
+      # Spanish versions for the language matrix (ids 201-205).
+      %{
+        id: 201,
+        tag: "ES like-for-like",
+        as: :admin,
+        q:
+          "¿Creció la asistencia total de la red frente a la semana anterior (semana del 16 de noviembre de 2026)?",
+        tools_any: [:network_status, :network_overview, :network_trend]
+      },
+      %{
+        id: 203,
+        tag: "ES money",
+        as: :admin,
+        q: "¿Cuánto fue la ofrenda de Norte en la semana del 16 de noviembre de 2026?",
+        tools_any: [:network_status, :weekly_series],
+        any: ["5,000", "5000", "5.000"]
+      },
+      %{
+        id: 204,
+        tag: "ES notes",
+        as: :admin,
+        q: "¿Qué observaciones recientes hay del campus Norte?",
+        tools_any: [:recent_reports]
+      },
+      %{
+        id: 205,
+        tag: "ES overview",
+        as: :admin,
+        q: "¿Cómo va la red y qué prioridades ves?",
+        tools_any: [:network_overview],
+        contains: ["sur"]
+      },
       %{
         id: 15,
         tag: "unsupported period comparison",
@@ -272,8 +304,34 @@ defmodule ReportesCm.Assistant.EvalFocusedTest do
     org = users.org
     key = System.fetch_env!("ANTHROPIC_API_KEY")
 
-    category!(org, %{cm_id: 103, name: "Visitas", metric: :none})
-    category!(org, %{cm_id: 200, name: "Ofrendas", format: "currency", kind: "Money"})
+    # LANG_COMBO (A-D): data language en|es and UI locale en|es.
+    {data_lang, locale} =
+      case System.get_env("LANG_COMBO", "") do
+        "A" -> {"en", "en"}
+        "B" -> {"es", "en"}
+        "C" -> {"en", "es"}
+        "D" -> {"es", "es"}
+        _ -> {"es", nil}
+      end
+
+    en? = data_lang == "en"
+
+    category!(org, %{cm_id: 103, name: if(en?, do: "Visits", else: "Visitas"), metric: :none})
+
+    category!(org, %{
+      cm_id: 200,
+      name: if(en?, do: "Offerings", else: "Ofrendas"),
+      format: "currency",
+      kind: "Money"
+    })
+
+    if en? do
+      ReportesCm.Setup.Category
+      |> Ash.read!(authorize?: false)
+      |> Enum.find(&(&1.cm_id == 102))
+      |> Ash.Seed.update!(%{name: "Leaders"})
+    end
+
     campus!(org, %{cm_id: 4, name: "Oeste"})
 
     rec!(org, 9001, 1, 103, 0, 4)
@@ -291,7 +349,12 @@ defmodule ReportesCm.Assistant.EvalFocusedTest do
         cm_id: 7001,
         campus_cm_id: 1,
         service_at: DateTime.new!(Date.add(@monday, 3), ~T[15:00:00]),
-        text: "Visitamos a varias familias del barrio y llegó gente nueva al servicio."
+        text:
+          if(en?,
+            do:
+              "We visited several families in the neighborhood and new people came to the service.",
+            else: "Visitamos a varias familias del barrio y llegó gente nueva al servicio."
+          )
       },
       authorize?: false
     )
@@ -303,6 +366,7 @@ defmodule ReportesCm.Assistant.EvalFocusedTest do
         {out, err} =
           case Agent.ask(users[q.as], [%{role: :user, content: q.q}],
                  api_key: key,
+                 language: locale,
                  runner: &AshAi.ToolLoop.run/2
                ) do
             {:ok, o} ->
@@ -331,7 +395,7 @@ defmodule ReportesCm.Assistant.EvalFocusedTest do
         )
 
         File.write!(
-          "/tmp/phase6_rows.log",
+          System.get_env("EVAL_LOG", "/tmp/phase6_rows.log"),
           inspect(row, limit: :infinity, printable_limit: :infinity) <> "\n",
           [:append]
         )

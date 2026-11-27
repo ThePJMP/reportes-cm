@@ -55,7 +55,10 @@ defmodule ReportesCmWeb.AssistantLive do
       context =
         history |> Enum.take(-@context) |> Enum.map(&%{role: &1.role, content: &1.content})
 
-      ask = Application.get_env(:reportes_cm, :assistant_ask, &Assistant.Agent.ask/2)
+      ask = Application.get_env(:reportes_cm, :assistant_ask, &Assistant.Agent.ask/3)
+
+      # The locale lives in the process dictionary; the async closure runs in another process.
+      language = Gettext.get_locale(ReportesCmWeb.Gettext)
 
       {:noreply,
        socket
@@ -67,7 +70,7 @@ defmodule ReportesCmWeb.AssistantLive do
          form: to_form(%{"question" => ""})
        )
        |> stream_insert(:messages, msg)
-       |> start_async(:ask, fn -> ask.(user, context) end)}
+       |> start_async(:ask, fn -> ask.(user, context, language: language) end)}
     end
   end
 

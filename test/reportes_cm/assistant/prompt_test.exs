@@ -18,17 +18,22 @@ defmodule ReportesCm.Assistant.PromptTest do
     refute Prompt.system(admin) =~ "Norte"
   end
 
-  test "answers in the user's language, the organization language only as fallback" do
+  test "the response language is an explicit context value with an explicit-request override" do
     %{admin: admin} = AssistantFixtures.seed!()
-    prompt = Prompt.system(admin)
+    es = Prompt.system(admin, language: "es")
+    en = Prompt.system(admin, language: "en")
 
-    assert prompt =~ "language of the user's latest message"
-    assert prompt =~ "too short or ambiguous"
-    refute prompt =~ "Respondes siempre en"
-    assert prompt =~ "in the same language as your answer"
-    refute prompt =~ "español"
-    refute prompt =~ "en deterioro"
-    assert prompt =~ "Never show raw codes"
+    assert es =~ "interface language is Spanish"
+    assert es =~ "Write the ENTIRE answer"
+    assert es =~ "in Spanish, even when"
+    assert es =~ "explicitly asks for another language"
+    assert es =~ "Keep campus and category names exactly"
+    assert en =~ "interface language is English"
+    refute en =~ "Spanish"
+    refute en =~ "language of the user's latest message"
+    assert en =~ "in the same language as your answer"
+    refute en =~ "español"
+    assert en =~ "Never show raw codes"
   end
 
   test "adaptive intents, tool guidance and integrity rules are present" do
