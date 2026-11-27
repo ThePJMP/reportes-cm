@@ -22,9 +22,13 @@ defmodule ReportesCm.Assistant.PromptTest do
     %{admin: admin} = AssistantFixtures.seed!()
     prompt = Prompt.system(admin)
 
-    assert prompt =~ "in the language the user writes in"
+    assert prompt =~ "language of the user's latest message"
+    assert prompt =~ "too short or ambiguous"
     refute prompt =~ "Respondes siempre en"
     assert prompt =~ "in the same language as your answer"
+    refute prompt =~ "español"
+    refute prompt =~ "en deterioro"
+    assert prompt =~ "Never show raw codes"
   end
 
   test "adaptive intents, tool guidance and integrity rules are present" do

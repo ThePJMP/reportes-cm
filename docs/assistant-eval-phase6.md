@@ -68,3 +68,14 @@ Spanish: all five verified in the first run and, for #4 and #5, again after the 
 - #11 flakiness (sample of 6 runs after edits: 4 good, but a small sample); no deterministic guard on empty-prose answers (prompt rule only).
 - Multi-campus note retrieval and Phase 3C remain deferred; the pastor-scope case was tested once, with a network-wide question.
 - Budget `question_input_tokens` still not enforced (operability debt from the plan).
+
+## English language drift: investigation and minimal fix (no new paid run)
+Findings:
+- Organization language is not the cause in the eval: the fixture organization defaults to `en`, so the fallback named English. Conversation history is not involved either (each question was a single message).
+- Contradiction: two language sentences overlapped ("the language the user writes in; if unclear, X" and a later "even if the organization language differs"), and the fallback was written as the Spanish word "español" inside an English prompt.
+- My earlier edits put Spanish text in the system prompt ("en deterioro", `write "el campus"`), a likely primer for Spanish. Together with Spanish data (notes, category names such as Ofrendas, Visitas) this is the leading hypothesis, but it is unconfirmed: no model run was made after the change.
+- Raw labels (`deteriorating`, `strong`, `no_history`) leak because the prompt only mentioned them by example.
+
+Changes (`lib/reportes_cm/assistant/prompt.ex`): one language rule (entire answer, including table headers, stats/chart labels and `next` lines, in the language of the user's latest message regardless of data or organization; the organization language, now named in English, only when the message is too short or ambiguous); no Spanish text left in the prompt; a glossary of the nine `health` states plus "never show raw codes, express `health` and `reason` as natural phrases". Analytical and pastoral safeguards untouched. `prompt_test.exs` updated; 169 assistant tests pass.
+
+Remaining uncertainty: effectiveness is not verified live. Re-run ids 101-105 (about $0.2) before relying on English in the demo. If drift persists, the next candidate is the Spanish content of the tool results (notes, category names), which cannot be translated by the prompt alone.
