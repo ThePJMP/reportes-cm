@@ -700,3 +700,6 @@ Full write-up: `docs/assistant-eval-phase6.md` (answers: `docs/assistant-eval-ph
 
 ### Phase 6 follow-up
 Current-week handling (pass `week` = today, state that the week is in progress, label any last-complete-week fallback) and notes attribution corrections re-evaluated: Spanish 15/15 manual pass. English demo questions: 2 clean, 1 partly Spanish, 2 answered in Spanish; language drift is open. Total spend about $1.9 (including the interrupted first attempt, estimated), at the $2 cap. See `docs/assistant-eval-phase6.md`.
+
+### Phase 6 final English verification
+Health glossary made neutral and aligned with `Metrics.classify` (reason-driven). English 101-105: figures, periods, comparable totals, attribution and labels correct; language still drifts (1/5 fully English, 3/5 English body, `next` lines Spanish). Documented in `docs/assistant-eval-phase6.md`; no further prompt cycle. Spend about $2.1 total.

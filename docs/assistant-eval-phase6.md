@@ -79,3 +79,20 @@ Findings:
 Changes (`lib/reportes_cm/assistant/prompt.ex`): one language rule (entire answer, including table headers, stats/chart labels and `next` lines, in the language of the user's latest message regardless of data or organization; the organization language, now named in English, only when the message is too short or ambiguous); no Spanish text left in the prompt; a glossary of the nine `health` states plus "never show raw codes, express `health` and `reason` as natural phrases". Analytical and pastoral safeguards untouched. `prompt_test.exs` updated; 169 assistant tests pass.
 
 Remaining uncertainty: effectiveness is not verified live. Re-run ids 101-105 (about $0.2) before relying on English in the demo. If drift persists, the next candidate is the Spanish content of the tool results (notes, category names), which cannot be translated by the prompt alone.
+
+## Final English verification (ids 101-105, after the glossary correction)
+Health glossary re-checked against `Metrics.classify` and made neutral: `deteriorating` = a long decline OR a down trend with the latest week well below its recent average; `watch` = a down trend, or an up or flat trend while well below its average; `reason` says which rule fired. No classification logic or thresholds changed.
+
+| # | Auto | Manual | Notes |
+|---|---|---|---|
+| 101 like-for-like | pass | PARTIAL | Prose, stats, 25 to 25 comparable and 55 as coverage-driven all correct and in English; the three `next` lines were Spanish |
+| 102 zero vs missing | FAIL | FAIL (language) | Figures right (explicit 0 on 2 Nov; no record 16 Nov) but the whole answer, including `next`, was Spanish |
+| 103 money | pass | PASS | $5,000 MXN, English |
+| 104 notes | FAIL | FAIL (language) | Right note, source (Church Metrics) and service date (19 Nov), no causal claim, but all in Spanish |
+| 105 overview | pass | PARTIAL | Correct figures and comparable-total reading; natural labels ("Strong (up trend at/above its average)", "Not yet classifiable") with no raw enum values; `next` lines in Spanish |
+
+English fully clean: 1/5 (103); body in English: 3/5 (101, 103, 105); no run produced a Spanish-free `next` block except 103 (which has none). Figures, periods, comparable totals, qualitative attribution and statistical labels were correct in every run; the defect is language only.
+
+Cost of this run: 5 questions, 85,378 input / 6,398 output tokens approx, $0.215 (from the per-question costs). Cumulative estimate about $2.1 including the interrupted first attempt (estimated), within the $2 plus $0.50 authorization.
+
+Language drift persists and is documented, not further optimized (per instruction). Observations for later: the `next` block is the most affected part; short, data-heavy questions (102, 104) flipped entirely; Spanish synthetic notes and category names remain in the tool results. Not verified: whether Spanish fixture data is the driver (an English fixture run would separate it), or whether the drift is a model tendency on short questions. Options if it matters after the hackathon: pass the detected UI/user language into the system prompt, or add an English fixture variant to the eval. Demo in Spanish, or in English with questions 103 and 101 (and expect Spanish follow-up suggestions).
