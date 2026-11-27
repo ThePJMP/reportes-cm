@@ -87,34 +87,28 @@ defmodule ReportesCmWeb.Layouts do
     assigns = assign(assigns, core_nav: core_nav, admin_nav: admin_nav, demo?: demo?)
 
     ~H"""
-    <div class={["min-h-screen", @menu && "lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]"]}>
+    <p
+      :if={@demo?}
+      id="demo-badge"
+      class="border-b border-[#ecd9a8] bg-[#faf0d9] px-4 py-1.5 text-xs text-[#6b4608]"
+    >
+      <b class="font-semibold">{gettext("Demo environment")}</b>
+      · {gettext("synthetic data, read-only")}
+    </p>
+    <div class={["min-h-screen", @menu && "lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]"]}>
       <aside
         :if={@menu}
         id="admin-nav"
-        class="bg-[#0F2E2A] text-white/80 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col"
+        class="hidden border-r border-base-300 bg-base-100 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:px-3.5 lg:py-5"
       >
-        <div class="flex items-center justify-between gap-3 px-4 py-3 lg:py-5">
-          <.link
-            navigate={if(@admin or @demo?, do: ~p"/admin", else: ~p"/assistant")}
-            class="flex items-center gap-2.5 font-semibold text-white"
-          >
-            <img src={~p"/images/logo.svg"} width="26" alt="" /> CM AIde
-          </.link>
-          <.link
-            :if={!@demo?}
-            href={~p"/sign-out"}
-            id="nav-sign-out-mobile"
-            class="rounded-lg p-2 text-white/60 transition hover:bg-white/10 hover:text-white lg:hidden"
-            aria-label={gettext("Sign out")}
-          >
-            <.icon name="hero-arrow-right-start-on-rectangle" class="size-5" />
-          </.link>
-        </div>
-
-        <nav
-          class="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-visible lg:pb-0"
-          aria-label={gettext("Administration")}
+        <.link
+          navigate={if(@admin or @demo?, do: ~p"/admin", else: ~p"/assistant")}
+          class="px-2.5 pb-5 font-serif text-xl tracking-tight"
         >
+          CM <b class="font-medium text-primary">AIde</b>
+        </.link>
+
+        <nav class="flex flex-1 flex-col gap-1" aria-label={gettext("Administration")}>
           <.nav_link
             :for={{key, item} <- @core_nav}
             key={key}
@@ -125,7 +119,7 @@ defmodule ReportesCmWeb.Layouts do
           />
           <p
             :if={@admin_nav != []}
-            class="mt-4 hidden px-3 text-[11px] font-medium uppercase tracking-wider text-white/40 lg:block"
+            class="mt-4 px-2.5 text-[11px] font-medium uppercase tracking-wider text-base-content/40"
           >
             {gettext("Administration")}
           </p>
@@ -139,21 +133,13 @@ defmodule ReportesCmWeb.Layouts do
           />
         </nav>
 
-        <p
-          :if={@demo?}
-          id="demo-badge"
-          class="mx-3 mb-3 rounded-lg border border-[#E8A33D]/40 px-3 py-2 text-xs text-[#F2C27A]"
-        >
-          {gettext("Demo environment")} · {gettext("synthetic data, read-only")}
-        </p>
-
-        <div class="hidden items-center justify-between gap-2 border-t border-white/10 p-3 lg:flex">
+        <div class="flex items-center justify-between gap-2 border-t border-base-300 pt-3">
           <.theme_toggle />
           <.link
             :if={!@demo?}
             href={~p"/sign-out"}
             id="nav-sign-out"
-            class="rounded-lg p-2 text-white/60 transition hover:bg-white/10 hover:text-white"
+            class="rounded-lg p-2 text-base-content/60 transition hover:bg-base-200 hover:text-base-content"
             aria-label={gettext("Sign out")}
           >
             <.icon name="hero-arrow-right-start-on-rectangle" class="size-5" />
@@ -161,7 +147,51 @@ defmodule ReportesCmWeb.Layouts do
         </div>
       </aside>
 
-      <main class={["min-w-0 px-4 py-6 sm:px-8 lg:py-10", @menu && "bg-base-200/50"]}>
+      <%!-- Mobile: brand bar + bottom tab bar (the assistant is the filled centre action) --%>
+      <header
+        :if={@menu}
+        class="flex items-center justify-between border-b border-base-300 bg-base-100 px-4 py-3 lg:hidden"
+      >
+        <span class="font-serif text-xl tracking-tight">
+          CM <b class="font-medium text-primary">AIde</b>
+        </span>
+        <.link
+          :if={!@demo?}
+          href={~p"/sign-out"}
+          id="nav-sign-out-mobile"
+          class="rounded-lg p-2 text-base-content/60"
+          aria-label={gettext("Sign out")}
+        >
+          <.icon name="hero-arrow-right-start-on-rectangle" class="size-5" />
+        </.link>
+      </header>
+      <nav
+        :if={@menu}
+        id="tab-bar"
+        class="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center overflow-x-auto border-t border-base-300 bg-base-100 px-2 text-center text-xs lg:hidden"
+        aria-label={gettext("Primary")}
+      >
+        <.link
+          :for={{key, {label, path, _icon, _badge}} <- @core_nav ++ @admin_nav}
+          id={"tab-#{key}"}
+          navigate={path}
+          aria-current={if(@active == key, do: "page")}
+          class={[
+            "min-w-24 flex-1 whitespace-nowrap px-2 py-2",
+            if(key == :assistant,
+              do: [
+                "mx-2 rounded-full border-[1.5px] border-primary text-sm font-semibold",
+                if(@active == key, do: "bg-primary text-white", else: "text-primary")
+              ],
+              else: if(@active == key, do: "font-semibold text-primary", else: "text-base-content/60")
+            )
+          ]}
+        >
+          {Gettext.gettext(ReportesCmWeb.Gettext, label)}
+        </.link>
+      </nav>
+
+      <main class={["min-w-0 px-4 py-6 pb-24 sm:px-8 lg:py-8 lg:pb-8", @menu && "bg-base-200"]}>
         <div class={["mx-auto space-y-6", if(@wide, do: "max-w-7xl", else: "max-w-3xl")]}>
           <.link
             :if={!@menu}
@@ -220,12 +250,21 @@ defmodule ReportesCmWeb.Layouts do
       navigate={@path}
       aria-current={if(@current?, do: "page")}
       class={[
-        "group flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm transition-colors",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8A33D]",
-        if(@current?,
-          do: "bg-white/12 font-medium text-white",
-          else: "hover:bg-white/8 hover:text-white"
-        )
+        "flex items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm transition-colors",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+        cond do
+          @key == :assistant and @current? ->
+            "bg-primary font-semibold text-white"
+
+          @key == :assistant ->
+            "border-[1.5px] border-primary font-semibold text-primary hover:bg-primary/5"
+
+          @current? ->
+            "bg-primary/10 font-semibold text-primary"
+
+          true ->
+            "text-base-content/70 hover:bg-base-200"
+        end
       ]}
     >
       <.icon name={@icon} class="size-[18px] shrink-0" />
@@ -233,7 +272,7 @@ defmodule ReportesCmWeb.Layouts do
       <span
         :if={@badge && Map.get(@counts, @badge, 0) > 0}
         id={"nav-#{@key}-count"}
-        class="rounded-full bg-[#E8A33D] px-1.5 text-xs font-semibold text-[#2A1C00] tabular-nums"
+        class="rounded-full bg-warning px-1.5 text-xs font-semibold text-white tabular-nums"
       >
         {Map.get(@counts, @badge)}
       </span>
