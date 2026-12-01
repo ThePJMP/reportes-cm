@@ -56,7 +56,7 @@ defmodule ReportesCm.MixProject do
       {:ash_authentication, "~> 4.0"},
       # EEF-CVE-2026-117656 (Apple sign-in) is fixed in assent 0.3.2, but ash_authentication 4.15 pins < 0.3.
       # Only the password strategy is used here. Drop the override once ash_authentication ships a release allowing >= 0.3.2.
-      {:assent, "~> 0.3.2", override: true},
+      {:assent, "~> 0.4.0", override: true},
       {:ash_phoenix, "~> 2.0"},
       {:ash_postgres, "~> 2.0"},
       {:ash, "~> 3.0"},
